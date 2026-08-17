@@ -1,0 +1,61 @@
+{
+  "common": {
+    "appName": "Tên ứng dụng",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "search": "Tìm kiếm",
+    "searchPlaceholder": "Bạn muốn tìm gì?",
+    "loading": "Đang tải...",
+    "systemError": "Lỗi hệ thống"
+  },
+  "menu": {
+    "home": "Trang chủ",
+    "account": "Tài khoản",
+    "login": "Đăng nhập",
+    "logout": "Đăng xuất",
+    "language": "Ngôn ngữ"
+  },
+  "language": {
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "login": {
+    "title": "Đăng nhập",
+    "subtitle": "Đăng nhập để tiếp tục ứng tuyển và theo dõi hồ sơ của bạn.",
+    "tagline": "Việc đúng với bạn, tìm nhanh hơn.",
+    "point1": "Gợi ý việc làm khớp với hồ sơ của bạn",
+    "point2": "Theo dõi trạng thái từng đơn ứng tuyển",
+    "point3": "Nhận thông báo khi có việc mới phù hợp",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "submit": "Đăng nhập",
+    "noAccount": "Chưa có tài khoản?",
+    "goRegister": "Đăng ký ngay",
+    "failed": "Đăng nhập thất bại"
+  },
+  "register": {
+    "title": "Đăng ký",
+    "name": "Họ tên",
+    "email": "Email",
+    "address": "Địa chỉ",
+    "password": "Mật khẩu",
+    "rePassword": "Nhập lại mật khẩu",
+    "submit": "Đăng ký",
+    "hasAccount": "Đã có tài khoản?",
+    "goLogin": "Đăng nhập",
+    "failed": "Đăng ký thất bại"
+  },
+  "home": {
+    "title": "Trang chủ",
+    "welcome": "Xin chào, đây là trang mẫu của bộ khung.",
+    "hint": "Thay nội dung này bằng màn hình đầu tiên của dự án."
+  },
+  "footer": {
+    "address": "Địa chỉ",
+    "phone": "Số điện thoại",
+    "addressValue": "Hà Nội, Việt Nam",
+    "phoneValue": "0000000000"
+  }
+}

@@ -1,0 +1,44 @@
+<div class="menu-bar">
+  <ul class="menu-ul">
+
+    <div class="menu-horizontal">
+      <li>
+        <a href="/home" class="menu-logo">{{ 'common.appName' | translate }}</a>
+      </li>
+
+      <ng-container *ngFor="let item of menu">
+        <li class="menu-item" (click)="onClickMenu(item)">
+          <span>{{ item.name }}</span>
+
+          <ul class="submenu" *ngIf="item.children && item.children.length > 0">
+            <ng-container *ngFor="let child of item.children">
+              <li class="submenu-item" (click)="onClickMenu(child)">
+                <span>{{ child.name }}</span>
+              </li>
+            </ng-container>
+          </ul>
+        </li>
+      </ng-container>
+    </div>
+
+    <form (ngSubmit)="onSearch()" #searchForm="ngForm" class="search-form">
+      <div class="input-group">
+        <input type="text" id="searchText" name="searchText" [(ngModel)]="searchText"
+               placeholder="{{ 'common.searchPlaceholder' | translate }}"/>
+        <button type="submit" class="search-button">{{ 'common.search' | translate }}</button>
+      </div>
+    </form>
+
+    <li class="menu-item menu-right">
+      <app-language-switcher></app-language-switcher>
+
+      <a *ngIf="isLoggedIn()" (click)="onLogOut()" class="menu-link">
+        {{ 'menu.logout' | translate }}
+      </a>
+
+      <a *ngIf="!isLoggedIn()" href="/login" class="menu-link">
+        {{ 'menu.login' | translate }}
+      </a>
+    </li>
+  </ul>
+</div>

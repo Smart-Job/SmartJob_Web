@@ -1,0 +1,31 @@
+body {
+  font-family: "Times New Roman", serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/*
+ * Footer luôn dính đáy màn hình khi nội dung ngắn, và bị đẩy xuống dưới
+ * nội dung khi trang dài. Mọi màn hình mới đều tự có, không cần khai báo lại.
+ */
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh; // trừ thanh địa chỉ trên mobile
+}
+
+// component do router nạp vào (router-outlet không chiếm chỗ nên loại ra)
+app-root > *:not(router-outlet) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+app-end-page {
+  margin-top: auto;
+}
