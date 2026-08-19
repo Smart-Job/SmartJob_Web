@@ -1,65 +1,64 @@
+@use '../auth-shared' as *;
+
+/* ============================================================
+ * Đăng ký: đảo bên so với trang đăng nhập — mảng thương hiệu
+ * bên PHẢI, form bên TRÁI. Chuyển qua lại giữa hai trang sẽ
+ * thấy hai mảng trượt ngược chiều nhau như đang đổi chỗ.
+ * ============================================================ */
+
 .auth-page {
-  position: relative;
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 0;
-  background-color: #f5f5f5;
+  flex-direction: row-reverse;
 }
 
+.auth-brand {
+  // Hoa văn và quầng sáng phải lật theo, nếu không cả hai dồn về
+  // cùng một phía và mảng bên trong bị tối một góc.
+  &::before {
+    right: auto;
+    left: -110px;
+    transform: rotate(12deg);
+  }
+
+  &::after {
+    right: auto;
+    left: -190px;
+  }
+}
+
+// Du phong cho trinh duyet chua ho tro View Transitions.
+@supports not (view-transition-name: none) {
+  .auth-brand {
+    animation: auth-from-right .62s cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .auth-main {
+    animation: auth-from-left .62s cubic-bezier(.22, 1, .36, 1) both;
+  }
+}
+
+// Form bên trái nên nút đổi ngôn ngữ cũng chuyển sang mép trái.
 .auth-language {
-  position: absolute;
-  top: 16px;
-  right: 16px;
+  right: auto;
+  left: 26px;
 }
 
+// Form đăng ký có 4 ô nên nới nhẹ bề ngang cho đỡ cao.
 .auth-form {
-  width: 100%;
-  max-width: 400px;
-  padding: 32px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  max-width: 424px;
+}
 
-  h2 {
-    margin-bottom: 24px;
-    text-align: center;
+/* ---------- Màn hẹp ---------- */
+
+@media (max-width: 900px) {
+  .auth-language {
+    left: auto;
+    right: 20px;
   }
 }
 
-.form-group {
-  margin-bottom: 16px;
-
-  label {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: bold;
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand,
+  .auth-main {
+    animation: none;
   }
-
-  input {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #e0e0e0;
-    border-radius: 4px;
-  }
-}
-
-.auth-button {
-  width: 100%;
-  padding: 10px;
-  border: none;
-  border-radius: 4px;
-  background-color: #1976d2;
-  color: #fff;
-  cursor: pointer;
-
-  &:hover {
-    background-color: #115293;
-  }
-}
-
-.auth-footer {
-  margin-top: 16px;
-  text-align: center;
 }

@@ -6,7 +6,9 @@
     "search": "Search",
     "searchPlaceholder": "What are you looking for?",
     "loading": "Loading...",
-    "systemError": "System error"
+    "systemError": "System error",
+    "networkError": "Cannot reach the server. Check your connection and try again.",
+    "close": "Close"
   },
   "menu": {
     "home": "Home",
@@ -33,7 +35,9 @@
     "submit": "Sign in",
     "noAccount": "Don't have an account?",
     "goRegister": "Sign up",
-    "failed": "Sign in failed"
+    "failed": "Sign in failed",
+    "or": "or",
+    "google": "Continue with Google"
   },
   "register": {
     "title": "Sign up",
@@ -45,7 +49,12 @@
     "submit": "Sign up",
     "hasAccount": "Already have an account?",
     "goLogin": "Sign in",
-    "failed": "Sign up failed"
+    "failed": "Sign up failed",
+    "subtitle": "Create an account and start applying in minutes.",
+    "tagline": "One profile, apply anywhere.",
+    "point1": "Build your profile once, use it for every posting",
+    "point2": "Let employers reach out to you first",
+    "point3": "Completely free for job seekers"
   },
   "home": {
     "title": "Home",

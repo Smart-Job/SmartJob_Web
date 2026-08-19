@@ -34,9 +34,20 @@ export class UserService {
       }));
   }
 
+  loginWithGoogle(googleToken: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'auth/google';
+    const googleLoginData = {
+      idToken: googleToken
+    };
+    return this.http.post<ResponseBackend>(this.apiUrl, googleLoginData, {headers: buildHeaders()})
+      .pipe(tap(response => {
+        if (response.success) {
+          this.updateUserData(response.data);
+        }
+      }));
+  }
+
   updateUserData(data: any): void{
-    // login trả về { accessToken, refreshToken, user }, còn refresh-token chỉ trả
-    // token. Nên phần user lấy từ data.user, thiếu thì giữ lại bản đã lưu.
     const stored = this.tokenService.getUser();
     const info: any = data.user ?? stored ?? {};
     const user: User = {
@@ -67,14 +78,13 @@ export class UserService {
       }));
   }
 
-  register(name: string, email: string, address: string, password: string, rePassword: string): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'register';
+  register(fullName: string, email: string, password: string, confirmPassword: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'auth/register';
     const registerData = {
-      name: name,
+      fullName: fullName,
       email: email,
-      address: address,
       password: password,
-      rePassword: rePassword
+      confirmPassword: confirmPassword
     };
     return this.http.post<ResponseBackend>(this.apiUrl, registerData, {headers: buildHeaders()});
   }

@@ -6,7 +6,9 @@
     "search": "Tìm kiếm",
     "searchPlaceholder": "Bạn muốn tìm gì?",
     "loading": "Đang tải...",
-    "systemError": "Lỗi hệ thống"
+    "systemError": "Lỗi hệ thống",
+    "networkError": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+    "close": "Đóng"
   },
   "menu": {
     "home": "Trang chủ",
@@ -33,7 +35,9 @@
     "submit": "Đăng nhập",
     "noAccount": "Chưa có tài khoản?",
     "goRegister": "Đăng ký ngay",
-    "failed": "Đăng nhập thất bại"
+    "failed": "Đăng nhập thất bại",
+    "or": "hoặc",
+    "google": "Đăng nhập với Google"
   },
   "register": {
     "title": "Đăng ký",
@@ -45,7 +49,12 @@
     "submit": "Đăng ký",
     "hasAccount": "Đã có tài khoản?",
     "goLogin": "Đăng nhập",
-    "failed": "Đăng ký thất bại"
+    "failed": "Đăng ký thất bại",
+    "subtitle": "Tạo tài khoản để bắt đầu ứng tuyển chỉ trong vài phút.",
+    "tagline": "Hồ sơ một lần, ứng tuyển mọi nơi.",
+    "point1": "Tạo hồ sơ một lần, dùng cho mọi tin tuyển dụng",
+    "point2": "Nhà tuyển dụng chủ động tìm đến bạn",
+    "point3": "Miễn phí hoàn toàn với người tìm việc"
   },
   "home": {
     "title": "Trang chủ",

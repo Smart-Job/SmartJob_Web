@@ -19,8 +19,10 @@ app-root {
   min-height: 100dvh; // trừ thanh địa chỉ trên mobile
 }
 
-// component do router nạp vào (router-outlet không chiếm chỗ nên loại ra)
-app-root > *:not(router-outlet) {
+// Chi ap dung cho component do router nap vao.
+// Phai loai router-outlet (khong chiem cho) va app-toast (thong bao dung
+// position: fixed, neu de no thanh flex item se an mot mang trang o day trang).
+app-root > *:not(router-outlet):not(app-toast) {
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
@@ -28,4 +30,44 @@ app-root > *:not(router-outlet) {
 
 app-end-page {
   margin-top: auto;
+}
+
+
+
+/* ============================================================
+ * CHUYEN CANH GIUA CAC ROUTE
+ * Bat bang withViewTransitions() trong app.config.ts.
+ *
+ * Cac pseudo-element ::view-transition-* nam o goc tai lieu, khong nam trong
+ * pham vi component, nen bat buoc khai bao o file style toan cuc nay.
+ *
+ * Chrome/Edge 111+, Safari 18+. Trinh duyet khac bo qua khoi nay va dung
+ * animation truot du phong khai bao trong tung trang.
+ * ============================================================ */
+
+/* Nen hai trang tan cheo vao nhau. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .3s;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
+}
+
+/*
+ * Mang thuong hieu duoc dat ten o ca hai trang nen trinh duyet hieu day la
+ * CUNG mot khoi, tu do noi chuyen dong khi no doi ben — thay vi tan cheo.
+ * Chi can co the, khong them keyframes rieng.
+ */
+::view-transition-group(auth-brand),
+::view-transition-group(auth-lang) {
+  animation-duration: .45s;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }

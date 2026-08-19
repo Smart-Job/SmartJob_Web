@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 58" width="44" height="58" role="img" aria-label="Thành công">
+  <defs>
+    <linearGradient id="rbT" x1="5" y1="11" x2="39" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6FA80F"/>
+      <stop offset="1" stop-color="#A8E93F"/>
+    </linearGradient>
+  </defs>
+  <style>
+    @keyframes rbCheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+    .rb-all{animation:rbCheer 1.6s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){*{animation:none !important}}
+  </style>
+
+  <g class="rb-all">
+    <path d="M22 10.5V7.2" stroke="#4D7C0F" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M22 .6c.171 2.064 1.024 2.917 3.088 3.088-2.064.171-2.917 1.024-3.088 3.088-.171-2.064-1.024-2.917-3.088-3.088 2.064-.171 2.917-1.024 3.088-3.088Z" fill="#4D7C0F"/>
+    <rect x="17.5" y="9.2" width="9" height="2.6" rx="1.3" fill="#4D7C0F"/>
+
+    <path d="M15 41q-6-2-7-8" fill="none" stroke="#4D7C0F" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M29 41q6-2 7-8" fill="none" stroke="#4D7C0F" stroke-width="4.2" stroke-linecap="round"/>
+
+    <rect x="1.8" y="21" width="3.6" height="8" rx="1.6" fill="#4D7C0F"/>
+    <rect x="38.6" y="21" width="3.6" height="8" rx="1.6" fill="#4D7C0F"/>
+
+    <rect x="15" y="38" width="14" height="13" rx="4" fill="url(#rbT)"/>
+    <rect x="19" y="41.5" width="6" height="4.5" rx="1.4" fill="#fff" fill-opacity=".92"/>
+
+    <rect x="5" y="11" width="34" height="28" rx="10" fill="url(#rbT)"/>
+    <rect x="10" y="16.4" width="24" height="17" rx="7" fill="#CFDDB6"/>
+    <rect x="10" y="17.4" width="24" height="17" rx="7" fill="#F6FBEA"/>
+    <path d="M13.5 27q3-4.4 6 0" stroke="#16240C" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M24.5 27q3-4.4 6 0" stroke="#16240C" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M19 30.4q3 3.8 6 0Z" fill="#16240C"/>
+  </g>
+</svg>

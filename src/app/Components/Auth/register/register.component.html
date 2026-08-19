@@ -1,41 +1,172 @@
 <div class="auth-page">
-  <div class="auth-language">
-    <app-language-switcher></app-language-switcher>
-  </div>
 
-  <form (ngSubmit)="onSubmit()" #registerForm="ngForm" class="auth-form">
-    <h2>{{ 'register.title' | translate }}</h2>
+  <aside class="auth-brand">
+    <div class="auth-brand-inner">
+      <img class="auth-brand-logo" src="assets/logo/smartjob-logo-light.svg" alt="SmartJob"/>
 
-    <div class="form-group">
-      <label for="name">{{ 'register.name' | translate }}</label>
-      <input type="text" id="name" name="name" [(ngModel)]="name" required/>
+      <h1 class="auth-brand-title">{{ 'register.tagline' | translate }}</h1>
+
+      <ul class="auth-brand-list">
+        <li>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3.5 8.4 3 3 6-6.8"/>
+          </svg>
+          <span>{{ 'register.point1' | translate }}</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3.5 8.4 3 3 6-6.8"/>
+          </svg>
+          <span>{{ 'register.point2' | translate }}</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3.5 8.4 3 3 6-6.8"/>
+          </svg>
+          <span>{{ 'register.point3' | translate }}</span>
+        </li>
+      </ul>
+    </div>
+  </aside>
+
+  <section class="auth-main">
+    <div class="auth-language">
+      <app-language-switcher></app-language-switcher>
     </div>
 
-    <div class="form-group">
-      <label for="email">{{ 'register.email' | translate }}</label>
-      <input type="email" id="email" name="email" [(ngModel)]="email" required/>
-    </div>
+    <form (ngSubmit)="onSubmit()" #registerForm="ngForm" class="auth-form">
+      <img class="auth-form-logo" src="assets/logo/smartjob-logo.svg" alt="SmartJob"/>
 
-    <div class="form-group">
-      <label for="address">{{ 'register.address' | translate }}</label>
-      <input type="text" id="address" name="address" [(ngModel)]="address" required/>
-    </div>
+      <h2>{{ 'register.title' | translate }}</h2>
+      <p class="auth-sub">{{ 'register.subtitle' | translate }}</p>
 
-    <div class="form-group">
-      <label for="password">{{ 'register.password' | translate }}</label>
-      <input type="password" id="password" name="password" [(ngModel)]="password" required/>
-    </div>
+      <div class="form-alert" role="alert" *ngIf="formMessage">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.6"/>
+          <path d="M10 6.4v4.2"/>
+          <circle cx="10" cy="13.6" r=".9" fill="currentColor" stroke="none"/>
+        </svg>
+        <div>
+          <strong>{{ formMessage }}</strong>
+          <ul *ngIf="generalErrors.length">
+            <li *ngFor="let item of generalErrors">{{ item }}</li>
+          </ul>
+        </div>
+      </div>
 
-    <div class="form-group">
-      <label for="rePassword">{{ 'register.rePassword' | translate }}</label>
-      <input type="password" id="rePassword" name="rePassword" [(ngModel)]="rePassword" required/>
-    </div>
 
-    <button type="submit" class="auth-button">{{ 'register.submit' | translate }}</button>
+      <div class="form-group" [class.has-error]="fieldErrors['fullName']">
+        <label for="fullName">{{ 'register.name' | translate }}</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="6.8" r="3.3"/>
+            <path d="M3.8 16.6a6.2 6.2 0 0 1 12.4 0"/>
+          </svg>
+          <input type="text" id="fullName" name="fullName" [(ngModel)]="fullName" (input)="clearFieldError('fullName')"
+                 placeholder="Nguyễn Văn A" autocomplete="name" required/>
+        </div>
 
-    <p class="auth-footer">
-      {{ 'register.hasAccount' | translate }}
-      <a href="/login">{{ 'register.goLogin' | translate }}</a>
-    </p>
-  </form>
+        <p class="field-error" *ngIf="fieldErrors['fullName']">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.1"/>
+            <path d="M8 5v3.4"/>
+            <circle cx="8" cy="10.9" r=".75" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>{{ fieldErrors['fullName'] }}</span>
+        </p>
+      </div>
+
+      <div class="form-group" [class.has-error]="fieldErrors['email']">
+        <label for="email">{{ 'register.email' | translate }}</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="4.5" width="15" height="11" rx="2.5"/>
+            <path d="m3.2 6.2 6.8 4.6 6.8-4.6"/>
+          </svg>
+          <input type="email" id="email" name="email" [(ngModel)]="email" (input)="clearFieldError('email')"
+                 placeholder="you@company.com" autocomplete="email" required/>
+        </div>
+
+        <p class="field-error" *ngIf="fieldErrors['email']">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.1"/>
+            <path d="M8 5v3.4"/>
+            <circle cx="8" cy="10.9" r=".75" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>{{ fieldErrors['email'] }}</span>
+        </p>
+      </div>
+
+      <div class="form-group" [class.has-error]="fieldErrors['password']">
+        <label for="password">{{ 'register.password' | translate }}</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="8.5" width="12" height="8" rx="2.5"/>
+            <path d="M7 8.5V6.4a3 3 0 0 1 6 0v2.1"/>
+          </svg>
+          <input type="password" id="password" name="password" [(ngModel)]="password" (input)="clearFieldError('password')"
+                 placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                 autocomplete="new-password" required/>
+        </div>
+
+        <p class="field-error" *ngIf="fieldErrors['password']">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.1"/>
+            <path d="M8 5v3.4"/>
+            <circle cx="8" cy="10.9" r=".75" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>{{ fieldErrors['password'] }}</span>
+        </p>
+      </div>
+
+      <div class="form-group" [class.has-error]="fieldErrors['confirmPassword']">
+        <label for="confirmPassword">{{ 'register.rePassword' | translate }}</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="8.5" width="12" height="8" rx="2.5"/>
+            <path d="M7 8.5V6.4a3 3 0 0 1 6 0v2.1"/>
+            <path d="m8.4 12.4 1.2 1.2 2.4-2.6"/>
+          </svg>
+          <input type="password" id="confirmPassword" name="confirmPassword" [(ngModel)]="confirmPassword" (input)="clearFieldError('confirmPassword')"
+                 placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                 autocomplete="new-password" required/>
+        </div>
+
+        <p class="field-error" *ngIf="fieldErrors['confirmPassword']">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.1"/>
+            <path d="M8 5v3.4"/>
+            <circle cx="8" cy="10.9" r=".75" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>{{ fieldErrors['confirmPassword'] }}</span>
+        </p>
+      </div>
+
+      <button type="submit" class="auth-button">
+        <span>{{ 'register.submit' | translate }}</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 8h9m-3.5-3.5L12 8l-3.5 3.5"/>
+        </svg>
+      </button>
+
+      <p class="auth-footer">
+        {{ 'register.hasAccount' | translate }}
+        <a href="/login">{{ 'register.goLogin' | translate }}</a>
+      </p>
+    </form>
+  </section>
+
 </div>
