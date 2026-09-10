@@ -1,0 +1,57 @@
+// ============================================================
+// Nền chung của mọi mẫu CV. Nạp bằng: @use '../cv-page' as *;
+//
+// Trang CV luôn dựng ở kích thước A4 THẬT (794x1123px ở 96dpi), không co giãn
+// theo màn hình. Khung xem trước bên màn tạo CV mới là chỗ thu nhỏ lại. Nhờ vậy
+// sau này in ra hoặc xuất PDF chỉ việc render đúng component này ở tỉ lệ 1:1,
+// không phải dựng lại bố cục lần hai.
+// ============================================================
+
+$cv-page-width: 794px;
+$cv-page-height: 1123px;
+
+$cv-ink: #1A1F16;
+$cv-muted: #6B7280;
+$cv-line: #E5E7EB;
+
+$cv-sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+$cv-serif: Georgia, "Times New Roman", serif;
+
+// styles.scss đặt font toàn cục là Times New Roman và reset margin về 0 cho mọi
+// thẻ; phần dưới đây dựng lại nhịp chữ riêng cho trang CV.
+@mixin cv-page($font: $cv-sans) {
+  display: block;
+  width: $cv-page-width;
+  min-height: $cv-page-height;
+  font-family: $font;
+  font-size: 13px;
+  line-height: 1.55;
+  color: $cv-ink;
+  background-color: #fff;
+
+  // Bắt buộc khi in: mặc định trình duyệt bỏ hết màu nền để tiết kiệm mực, nên
+  // cột màu của mẫu Chuyên nghiệp và dải màu của mẫu Nổi bật sẽ ra giấy trắng
+  // trơn với chữ trắng — tức là mất chữ. Thuộc tính này di truyền xuống con nên
+  // chỉ cần đặt một lần ở gốc trang.
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+// Chữ người dùng nhập có thể dài bất thường (URL, tên công ty không dấu cách).
+// Không có dòng này thì nó tràn ra khỏi mép giấy.
+@mixin cv-wrap {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+// Chống ngắt trang cắt đôi một mục. Trình duyệt mặc định cắt ở bất kỳ đâu, nên
+// một đầu việc có thể bị xẻ làm hai với chức danh nằm cuối trang trước và mô tả
+// nằm đầu trang sau. break-after trên tiêu đề mục để tên mục không bị bỏ lại một
+// mình ở đáy trang.
+@mixin cv-keep-together {
+  break-inside: avoid;
+}
+
+@mixin cv-keep-with-next {
+  break-after: avoid;
+}

@@ -1,0 +1,88 @@
+<article class="cv">
+
+  <!-- ---------- Cột trái ---------- -->
+  <aside class="cv-side" [style.backgroundColor]="cv.accentColor">
+    <!-- Chưa có ảnh thì lấy hai chữ cái đầu của tên thay thế, để khung tròn không
+         trống trơn — CV in ra vẫn nhìn được. -->
+    <div class="cv-avatar">
+      <img *ngIf="cv.basics.avatar" [src]="cv.basics.avatar" alt=""/>
+      <span *ngIf="!cv.basics.avatar">{{ initials }}</span>
+    </div>
+
+    <h1>{{ cv.basics.fullName }}</h1>
+    <p class="cv-headline" *ngIf="cv.basics.headline">{{ cv.basics.headline }}</p>
+
+    <section class="cv-side-block" *ngIf="cv.basics.email || cv.basics.phone || cv.basics.address || cv.basics.website">
+      <h2>{{ 'cv.sectionContact' | translate }}</h2>
+      <ul class="cv-side-list">
+        <li *ngIf="cv.basics.phone">{{ cv.basics.phone }}</li>
+        <li *ngIf="cv.basics.email">{{ cv.basics.email }}</li>
+        <li *ngIf="cv.basics.address">{{ cv.basics.address }}</li>
+        <li *ngIf="cv.basics.website">{{ cv.basics.website }}</li>
+      </ul>
+    </section>
+
+    <section class="cv-side-block" *ngIf="cv.skills.length">
+      <h2>{{ 'cv.sectionSkills' | translate }}</h2>
+      <ul class="cv-bars">
+        <li *ngFor="let skill of cv.skills">
+          <span>{{ skill.name }}</span>
+          <span class="cv-bar"><i [style.width.%]="skill.level * 20"></i></span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="cv-side-block" *ngIf="cv.education.length">
+      <h2>{{ 'cv.sectionEducation' | translate }}</h2>
+      <div class="cv-side-item" *ngFor="let item of cv.education">
+        <b>{{ item.school }}</b>
+        <span *ngIf="item.major">{{ item.major }}</span>
+        <span class="cv-side-dim">{{ month(item.startDate) }} &ndash; {{ month(item.endDate) }}</span>
+        <span class="cv-side-dim" *ngIf="item.gpa">GPA {{ item.gpa }}</span>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ---------- Cột phải ---------- -->
+  <div class="cv-main">
+
+    <section class="cv-block" *ngIf="cv.basics.summary">
+      <h2 [style.color]="cv.accentColor">{{ 'cv.sectionSummary' | translate }}</h2>
+      <span class="cv-rule" [style.backgroundColor]="cv.accentColor"></span>
+      <p class="cv-text">{{ cv.basics.summary }}</p>
+    </section>
+
+    <section class="cv-block" *ngIf="cv.experience.length">
+      <h2 [style.color]="cv.accentColor">{{ 'cv.sectionExperience' | translate }}</h2>
+      <span class="cv-rule" [style.backgroundColor]="cv.accentColor"></span>
+
+      <div class="cv-item" *ngFor="let item of cv.experience">
+        <div class="cv-item-head">
+          <b>{{ item.position }}</b>
+          <span class="cv-period">
+            {{ month(item.startDate) }} &ndash;
+            {{ item.isCurrent ? ('cv.present' | translate) : month(item.endDate) }}
+          </span>
+        </div>
+        <p class="cv-item-sub" [style.color]="cv.accentColor">{{ item.company }}</p>
+        <p class="cv-text" *ngIf="item.description">{{ item.description }}</p>
+      </div>
+    </section>
+
+    <section class="cv-block" *ngIf="cv.projects.length">
+      <h2 [style.color]="cv.accentColor">{{ 'cv.sectionProjects' | translate }}</h2>
+      <span class="cv-rule" [style.backgroundColor]="cv.accentColor"></span>
+
+      <div class="cv-item" *ngFor="let item of cv.projects">
+        <div class="cv-item-head">
+          <b>{{ item.name }}</b>
+          <span class="cv-period" *ngIf="item.role">{{ item.role }}</span>
+        </div>
+        <p class="cv-item-sub" *ngIf="item.link">{{ item.link }}</p>
+        <p class="cv-text" *ngIf="item.description">{{ item.description }}</p>
+      </div>
+    </section>
+
+  </div>
+
+</article>

@@ -1,0 +1,668 @@
+// Bảng màu SmartJob.
+$brand: #84CC16;
+$brand-dark: #4D7C0F;
+$brand-deep: #3F6212;
+$ink: #12190B;
+$muted: #6B7A5E;
+$line: #E2E8DA;
+$line-hover: #C9D4BB;
+$field: #FBFDF7;
+$tint: #F1F5E9;
+$ground: #F6F9F1;
+
+// styles.scss đặt font toàn cục là Times New Roman, màn dựng CV cần sans-serif.
+$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+
+// Trang CV luôn dựng ở khổ A4 thật (xem Templates/_cv-page.scss). Khung xem
+// trước thu nhỏ lại bằng `zoom` chứ không phải `transform: scale`: zoom co cả
+// hộp bố cục nên cột bên phải chiếm đúng chỗ và cuộn đúng chiều cao, còn scale
+// chỉ vẽ nhỏ đi trong khi hộp vẫn to như cũ.
+$page-w: 794px;
+$zoom: .58;
+
+.cv-create {
+  flex: 1;
+  padding: 0 0 40px;
+  font-family: $sans;
+  color: $ink;
+  background-color: $ground;
+}
+
+/* ---------- Thanh trên cùng ---------- */
+
+.cv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  max-width: 1560px;
+  padding: 26px 28px 22px;
+  margin: 0 auto;
+
+  h1 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  p {
+    margin-top: 3px;
+    font-size: 13.5px;
+    color: $muted;
+  }
+}
+
+.cv-bar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.cv-name {
+  display: grid;
+  gap: 5px;
+
+  span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: $muted;
+  }
+
+  input {
+    width: 210px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13.5px;
+    background-color: #fff;
+    border: 1px solid $line;
+    border-radius: 9px;
+    outline: none;
+
+    &:focus {
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+  }
+}
+
+.btn {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 17px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: background-color .16s, border-color .16s;
+
+  svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.btn--ghost {
+  color: $brand-deep;
+  background-color: #fff;
+  border: 1px solid $line;
+
+  &:hover {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover {
+    background-color: $brand-deep;
+  }
+}
+
+/* ---------- Bố cục hai cột ---------- */
+
+.cv-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) ($page-w * $zoom);
+  gap: 26px;
+  align-items: start;
+  max-width: 1560px;
+  padding: 0 28px;
+  margin: 0 auto;
+}
+
+/* ---------- Khối trong cột trái ---------- */
+
+.panel {
+  margin-bottom: 14px;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 14px;
+}
+
+.panel-title {
+  padding: 15px 18px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: $muted;
+}
+
+.panel-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 15px 18px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.panel-name {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.count {
+  padding: 1px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $brand-deep;
+  background-color: $tint;
+  border-radius: 999px;
+}
+
+.caret {
+  width: 17px;
+  height: 17px;
+  margin-left: auto;
+  color: $muted;
+  transition: transform .18s;
+
+  &.open {
+    transform: rotate(180deg);
+  }
+}
+
+.panel-body {
+  padding: 0 18px 18px;
+}
+
+/* ---------- Chọn mẫu ---------- */
+
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 13px 18px 0;
+}
+
+.tpl {
+  display: grid;
+  gap: 3px;
+  padding: 11px;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  background-color: #fff;
+  border: 2px solid $line;
+  border-radius: 12px;
+  transition: border-color .16s, background-color .16s;
+
+  &:hover {
+    border-color: $line-hover;
+  }
+
+  // Mẫu đang chọn: viền và nền xanh thương hiệu, không đổi theo màu nhấn của CV
+  // — màu nhấn là chuyện của tờ CV, còn đây là giao diện của web.
+  &.active {
+    border-color: $brand;
+    background-color: $tint;
+  }
+
+  b {
+    font-size: 13px;
+  }
+}
+
+.tpl-thumb svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 7px;
+  border-radius: 4px;
+}
+
+.tpl-note {
+  font-size: 11px;
+  line-height: 1.35;
+  color: $muted;
+}
+
+.accent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  padding: 15px 18px 16px;
+}
+
+.accent-label {
+  margin-right: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $muted;
+}
+
+.swatch {
+  width: 23px;
+  height: 23px;
+  cursor: pointer;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  outline: 1px solid $line;
+  transition: transform .14s, outline-color .14s;
+
+  &:hover {
+    transform: scale(1.12);
+  }
+
+  &.active {
+    outline: 2px solid $ink;
+    transform: scale(1.12);
+  }
+}
+
+/* ---------- Ảnh đại diện ---------- */
+
+.avatar-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 16px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid $line;
+}
+
+.avatar-preview {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  color: #A3B094;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 50%;
+
+  img {
+    width: 100%;
+    height: 100%;
+    // Ảnh đã được cắt vuông từ trong TS rồi, dòng này chỉ là chốt an toàn.
+    object-fit: cover;
+  }
+
+  svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.avatar-tools {
+  min-width: 0;
+}
+
+.avatar-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: $muted;
+}
+
+.avatar-note {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #95A288;
+}
+
+.avatar-buttons {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 9px;
+}
+
+// Nút chọn ảnh: <input type="file"> thật bị ẩn đi, người dùng bấm vào <label>.
+// Nút mặc định của trình duyệt không tạo kiểu được và mỗi trình duyệt một hình.
+.btn-file {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 9px;
+  transition: background-color .15s, border-color .15s;
+
+  &:hover {
+    background-color: $tint;
+    border-color: $brand;
+  }
+
+  // Ẩn bằng kích thước 0 chứ không dùng display: none — display: none khiến một
+  // số trình duyệt bỏ qua phần tử và label không mở được hộp chọn file.
+  input {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+  }
+
+  &:focus-within {
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+}
+
+/* ---------- Ô nhập ---------- */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+
+  > span {
+    font-size: 12px;
+    font-weight: 600;
+    color: $muted;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 13.5px;
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $line;
+    border-radius: 9px;
+    outline: none;
+    transition: border-color .16s, box-shadow .16s;
+
+    &:focus {
+      background-color: #fff;
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+
+    &:disabled {
+      color: #9AA795;
+      background-color: #F2F4EF;
+      cursor: not-allowed;
+    }
+  }
+
+  textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+}
+
+.grid-2 .field {
+  margin-top: 0;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 11px;
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    width: 15px;
+    height: 15px;
+    accent-color: $brand-dark;
+    cursor: pointer;
+  }
+}
+
+/* ---------- Một mục lặp lại (kinh nghiệm, học vấn, dự án) ---------- */
+
+.entry {
+  padding: 13px 14px 15px;
+  margin-top: 13px;
+  background-color: #FCFDFA;
+  border: 1px solid $line;
+  border-radius: 11px;
+}
+
+.entry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: $muted;
+}
+
+.link-remove {
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #B3271A;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  background: none;
+  border: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.btn-add {
+  width: 100%;
+  padding: 10px;
+  margin-top: 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: $tint;
+  border: 1px dashed $line-hover;
+  border-radius: 10px;
+
+  &:hover {
+    border-color: $brand;
+  }
+}
+
+/* ---------- Hàng kỹ năng ---------- */
+
+.skill-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 11px;
+}
+
+.skill-name {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  background-color: $field;
+  border: 1px solid $line;
+  border-radius: 9px;
+  outline: none;
+
+  &:focus {
+    background-color: #fff;
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+}
+
+.level {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+
+.level-dot {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  border: none;
+  border-radius: 50%;
+  transition: transform .13s;
+
+  &:hover {
+    transform: scale(1.18);
+  }
+}
+
+/* ---------- Cột xem trước ---------- */
+
+.cv-preview {
+  position: sticky;
+  top: 84px; // dưới thanh menu dính ở đầu trang
+}
+
+.cv-preview-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 9px;
+  font-size: 11.5px;
+  color: $muted;
+}
+
+.badge {
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: $brand-deep;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 999px;
+}
+
+.cv-preview-page {
+  zoom: $zoom;
+  overflow: hidden;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(18, 25, 11, .1);
+}
+
+/* ---------- Màn rộng: phóng khung xem trước to hơn ---------- */
+
+@media (min-width: 1680px) {
+  $zoom-wide: .72;
+
+  .cv-layout {
+    grid-template-columns: minmax(0, 1fr) ($page-w * $zoom-wide);
+  }
+
+  .cv-preview-page {
+    zoom: $zoom-wide;
+  }
+}
+
+/* ---------- Màn hẹp: xem trước xuống dưới form ---------- */
+
+@media (max-width: 1180px) {
+  .cv-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cv-preview {
+    position: static;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 620px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .tpl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Bản in / PDF ---------- */
+
+// PHẢI đặt ở cuối file: khối @media (max-width: 1180px) phía trên cũng khớp khi
+// in (khổ A4 ở 96dpi chỉ rộng 794px), nên nếu đặt trước nó thì bị ghi đè.
+@media print {
+  // Chỉ còn lại tờ CV. Toàn bộ phần soạn thảo biến mất.
+  app-menu,
+  .cv-bar,
+  .cv-editor,
+  .cv-preview-note {
+    display: none !important;
+  }
+
+  .cv-create {
+    padding: 0;
+    background-color: #fff;
+  }
+
+  .cv-layout {
+    display: block;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .cv-preview {
+    position: static;
+  }
+
+  .cv-preview-page {
+    // Bỏ thu nhỏ: in đúng khổ A4 tỉ lệ 1:1.
+    zoom: 1;
+    // overflow: hidden lúc xem trước là để bo góc cho gọn, nhưng khi in nó sẽ
+    // CẮT MẤT phần nội dung tràn sang trang thứ hai.
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

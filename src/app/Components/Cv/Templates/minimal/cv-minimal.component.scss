@@ -1,0 +1,161 @@
+@use '../cv-page' as *;
+
+:host {
+  @include cv-page($cv-serif);
+}
+
+.cv {
+  padding: 62px 68px;
+}
+
+/* ---------- Đầu trang ---------- */
+
+.cv-head {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: 22px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid $cv-ink;
+
+  h1 {
+    font-size: 33px;
+    font-weight: 400;
+    letter-spacing: .01em;
+    line-height: 1.15;
+  }
+}
+
+// min-width: 0 cho khối chữ co lại được, nếu không tên dài sẽ đẩy ảnh ra ngoài giấy.
+.cv-head-text {
+  min-width: 0;
+}
+
+.cv-head-avatar {
+  flex: none;
+  width: 86px;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.cv-headline {
+  margin-top: 6px;
+  font-family: $cv-sans;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.cv-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+  font-family: $cv-sans;
+  font-size: 11.5px;
+  color: $cv-muted;
+  list-style: none;
+
+  // Dấu chấm ngăn cách tự sinh, khỏi phải nhét <span>&middot;</span> vào template
+  // rồi phải tính xem mục nào là mục cuối.
+  li + li::before {
+    content: '·';
+    margin-right: 18px;
+    margin-left: -12px;
+  }
+}
+
+/* ---------- Mục ---------- */
+
+.cv-block {
+  margin-bottom: 26px;
+
+  h2 {
+    @include cv-keep-with-next;
+    padding-bottom: 5px;
+    margin-bottom: 14px;
+    font-family: $cv-sans;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    border-bottom: 1px solid;
+  }
+}
+
+.cv-item {
+  @include cv-keep-together;
+}
+
+.cv-item + .cv-item {
+  margin-top: 16px;
+}
+
+.cv-item-head {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+
+  b {
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+}
+
+.cv-period {
+  flex: none;
+  font-family: $cv-sans;
+  font-size: 11px;
+  color: $cv-muted;
+  white-space: nowrap;
+}
+
+.cv-item-sub {
+  margin-top: 1px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: $cv-muted;
+}
+
+.cv-text {
+  @include cv-wrap;
+  margin-top: 6px;
+  font-size: 12.5px;
+  text-align: justify;
+}
+
+/* ---------- Kỹ năng ---------- */
+
+.cv-skills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 34px;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.cv-skill-name {
+  font-size: 12.5px;
+}
+
+.cv-dots {
+  display: flex;
+  flex: none;
+  gap: 4px;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+}

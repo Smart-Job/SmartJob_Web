@@ -1,10 +1,10 @@
 import {CommonModule} from '@angular/common';
-import {HttpClient, HttpClientModule} from '@angular/common/http';
+import {HttpClient, HttpClientModule, HttpErrorResponse} from '@angular/common/http';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, ViewChild} from '@angular/core';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {GOOGLE_CLIENT_ID} from '../../../app.config';
+import {GOOGLE_CLIENT_ID} from '../../../app.constants';
 import {User} from '../../../Models/user';
 import {ResponseBackend} from '../../../Models/response';
 import {TokenService} from '../../../Services/tokenService';
@@ -62,15 +62,17 @@ export class LoginComponent implements AfterViewInit {
       (response: any) => {
         this.message = response.message;
         this.code = response.statusCode;
-        if (this.code === 1) {
+        if (response.success) {
           this.toast.success(response.message);
           this.router.navigate(['/home']);
         } else {
           this.toast.error(response.message);
         }
       },
-      error => {
-        this.toast.error(this.translate.instant('login.failed'));
+      (error: HttpErrorResponse) => {
+        this.toast.error(
+          error.error?.message ?? this.translate.instant('login.failed')
+        );
       }
     )
   }

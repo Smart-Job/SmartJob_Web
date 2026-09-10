@@ -1,0 +1,411 @@
+<app-menu></app-menu>
+
+<main class="cv-create">
+
+  <!-- ---------- Thanh trên cùng ---------- -->
+  <header class="cv-bar">
+    <div class="cv-bar-text">
+      <h1>{{ 'cv.title' | translate }}</h1>
+      <p>{{ 'cv.subtitle' | translate }}</p>
+    </div>
+
+    <div class="cv-bar-tools">
+      <label class="cv-name">
+        <span>{{ 'cv.cvName' | translate }}</span>
+        <input type="text" [(ngModel)]="cvTitle" placeholder="CV Frontend 2026"/>
+      </label>
+
+      <button type="button" class="btn btn--ghost" (click)="onUseSample()">
+        {{ 'cv.useSample' | translate }}
+      </button>
+      <button type="button" class="btn btn--ghost" (click)="onClear()">
+        {{ 'cv.clear' | translate }}
+      </button>
+      <button type="button" class="btn btn--ghost" (click)="onDownloadPdf()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 2.5v7.5m-3-3 3 3 3-3"/>
+          <path d="M2.8 12.2v.6a1.2 1.2 0 0 0 1.2 1.2h8a1.2 1.2 0 0 0 1.2-1.2v-.6"/>
+        </svg>
+        <span>{{ 'cv.downloadPdf' | translate }}</span>
+      </button>
+      <button type="button" class="btn btn--primary" (click)="onSave()">
+        {{ 'cv.save' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div class="cv-layout">
+
+    <!-- ==========================================================
+         CỘT TRÁI: chọn mẫu + nhập nội dung
+         ========================================================== -->
+    <section class="cv-editor">
+
+      <!-- ---------- Chọn mẫu ---------- -->
+      <div class="panel">
+        <div class="panel-title">{{ 'cv.chooseTemplate' | translate }}</div>
+
+        <div class="tpl-grid">
+          <button type="button" class="tpl" *ngFor="let tpl of templates"
+                  [class.active]="tpl.code === selectedTemplate"
+                  (click)="selectTemplate(tpl.code)">
+
+            <!-- Phác thảo bố cục, không phải ảnh chụp: nhìn là biết mẫu chia cột
+                 thế nào, và ô màu trong hình đổi theo màu nhấn đang chọn. -->
+            <span class="tpl-thumb" [ngSwitch]="tpl.code">
+              <svg viewBox="0 0 60 80" aria-hidden="true">
+                <rect width="60" height="80" rx="3" fill="#fff" stroke="#E2E8DA"/>
+
+                <g *ngSwitchCase="'MINIMAL'" fill="#CBD5C0">
+                  <rect x="10" y="10" width="30" height="5" rx="1.5" [attr.fill]="cv.accentColor"/>
+                  <rect x="10" y="19" width="20" height="3" rx="1.5"/>
+                  <rect x="10" y="30" width="40" height="2" rx="1"/>
+                  <rect x="10" y="35" width="40" height="2" rx="1"/>
+                  <rect x="10" y="40" width="28" height="2" rx="1"/>
+                  <rect x="10" y="50" width="40" height="2" rx="1"/>
+                  <rect x="10" y="55" width="40" height="2" rx="1"/>
+                  <rect x="10" y="60" width="24" height="2" rx="1"/>
+                </g>
+
+                <g *ngSwitchCase="'PROFESSIONAL'" fill="#CBD5C0">
+                  <rect x="1" y="1" width="21" height="78" rx="3" [attr.fill]="cv.accentColor"/>
+                  <rect x="28" y="12" width="24" height="4" rx="1.5"/>
+                  <rect x="28" y="22" width="24" height="2" rx="1"/>
+                  <rect x="28" y="27" width="24" height="2" rx="1"/>
+                  <rect x="28" y="38" width="24" height="2" rx="1"/>
+                  <rect x="28" y="43" width="18" height="2" rx="1"/>
+                  <rect x="28" y="54" width="24" height="2" rx="1"/>
+                  <rect x="28" y="59" width="20" height="2" rx="1"/>
+                </g>
+
+                <g *ngSwitchCase="'CREATIVE'" fill="#CBD5C0">
+                  <path d="M1 4a3 3 0 0 1 3-3h52a3 3 0 0 1 3 3v20H1Z" [attr.fill]="cv.accentColor"/>
+                  <rect x="8" y="32" width="26" height="2" rx="1"/>
+                  <rect x="8" y="37" width="26" height="2" rx="1"/>
+                  <rect x="8" y="42" width="18" height="2" rx="1"/>
+                  <rect x="8" y="52" width="26" height="2" rx="1"/>
+                  <rect x="8" y="57" width="22" height="2" rx="1"/>
+                  <rect x="40" y="32" width="12" height="2" rx="1"/>
+                  <rect x="40" y="37" width="12" height="2" rx="1"/>
+                  <rect x="40" y="42" width="9" height="2" rx="1"/>
+                </g>
+              </svg>
+            </span>
+
+            <b>{{ tpl.nameKey | translate }}</b>
+            <span class="tpl-note">{{ tpl.noteKey | translate }}</span>
+          </button>
+        </div>
+
+        <div class="accent">
+          <span class="accent-label">{{ 'cv.accentColor' | translate }}</span>
+          <button type="button" class="swatch" *ngFor="let color of accentColors"
+                  [class.active]="color === cv.accentColor"
+                  [style.backgroundColor]="color"
+                  [attr.aria-label]="color"
+                  (click)="selectAccent(color)"></button>
+        </div>
+      </div>
+
+      <!-- ---------- Thông tin cá nhân ---------- -->
+      <div class="panel">
+        <button type="button" class="panel-head" (click)="toggleSection('basics')">
+          <span class="panel-name">{{ 'cv.sectionBasics' | translate }}</span>
+          <svg class="caret" [class.open]="openSections['basics']" viewBox="0 0 16 16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+          </svg>
+        </button>
+
+        <div class="panel-body" *ngIf="openSections['basics']">
+
+          <!-- ---------- Ảnh đại diện ---------- -->
+          <div class="avatar-row">
+            <span class="avatar-preview">
+              <img *ngIf="cv.basics.avatar" [src]="cv.basics.avatar" alt=""/>
+              <svg *ngIf="!cv.basics.avatar" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="9" r="3.8"/>
+                <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>
+              </svg>
+            </span>
+
+            <div class="avatar-tools">
+              <span class="avatar-label">{{ 'cv.avatar' | translate }}</span>
+              <p class="avatar-note">{{ 'cv.avatarNote' | translate }}</p>
+
+              <div class="avatar-buttons">
+                <!-- Input file bị ẩn, cái người dùng bấm là <label>. Nút file mặc
+                     định của trình duyệt không tạo kiểu được, mỗi trình duyệt một
+                     hình dạng khác nhau. -->
+                <label class="btn-file">
+                  <span>{{ (cv.basics.avatar ? 'cv.avatarChange' : 'cv.avatarPick') | translate }}</span>
+                  <input type="file" accept="image/png,image/jpeg,image/webp"
+                         (change)="onPickAvatar($event)"/>
+                </label>
+
+                <button type="button" class="link-remove" *ngIf="cv.basics.avatar"
+                        (click)="removeAvatar()">
+                  {{ 'cv.avatarRemove' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>{{ 'cv.fullName' | translate }}</span>
+              <input type="text" [(ngModel)]="cv.basics.fullName" placeholder="Nguyễn Văn A"/>
+            </label>
+            <label class="field">
+              <span>{{ 'cv.headline' | translate }}</span>
+              <input type="text" [(ngModel)]="cv.basics.headline" placeholder="Frontend Developer"/>
+            </label>
+            <label class="field">
+              <span>{{ 'cv.email' | translate }}</span>
+              <input type="email" [(ngModel)]="cv.basics.email" placeholder="you@company.com"/>
+            </label>
+            <label class="field">
+              <span>{{ 'cv.phone' | translate }}</span>
+              <input type="tel" [(ngModel)]="cv.basics.phone" placeholder="0912 345 678"/>
+            </label>
+            <label class="field">
+              <span>{{ 'cv.address' | translate }}</span>
+              <input type="text" [(ngModel)]="cv.basics.address" placeholder="Cầu Giấy, Hà Nội"/>
+            </label>
+            <label class="field">
+              <span>{{ 'cv.website' | translate }}</span>
+              <input type="text" [(ngModel)]="cv.basics.website" placeholder="github.com/username"/>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>{{ 'cv.summary' | translate }}</span>
+            <textarea rows="4" [(ngModel)]="cv.basics.summary"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <!-- ---------- Kinh nghiệm ---------- -->
+      <div class="panel">
+        <button type="button" class="panel-head" (click)="toggleSection('experience')">
+          <span class="panel-name">{{ 'cv.sectionExperience' | translate }}</span>
+          <span class="count">{{ cv.experience.length }}</span>
+          <svg class="caret" [class.open]="openSections['experience']" viewBox="0 0 16 16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+          </svg>
+        </button>
+
+        <div class="panel-body" *ngIf="openSections['experience']">
+          <div class="entry" *ngFor="let item of cv.experience; let i = index">
+            <div class="entry-bar">
+              <span>{{ 'cv.entry' | translate }} {{ i + 1 }}</span>
+              <button type="button" class="link-remove" (click)="removeExperience(i)">
+                {{ 'cv.remove' | translate }}
+              </button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                <span>{{ 'cv.position' | translate }}</span>
+                <input type="text" [(ngModel)]="item.position"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.company' | translate }}</span>
+                <input type="text" [(ngModel)]="item.company"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.startDate' | translate }}</span>
+                <input type="month" [(ngModel)]="item.startDate"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.endDate' | translate }}</span>
+                <input type="month" [(ngModel)]="item.endDate" [disabled]="item.isCurrent"/>
+              </label>
+            </div>
+
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="item.isCurrent"/>
+              <span>{{ 'cv.current' | translate }}</span>
+            </label>
+
+            <label class="field">
+              <span>{{ 'cv.description' | translate }}</span>
+              <textarea rows="3" [(ngModel)]="item.description"></textarea>
+            </label>
+          </div>
+
+          <button type="button" class="btn-add" (click)="addExperience()">
+            + {{ 'cv.addExperience' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <!-- ---------- Học vấn ---------- -->
+      <div class="panel">
+        <button type="button" class="panel-head" (click)="toggleSection('education')">
+          <span class="panel-name">{{ 'cv.sectionEducation' | translate }}</span>
+          <span class="count">{{ cv.education.length }}</span>
+          <svg class="caret" [class.open]="openSections['education']" viewBox="0 0 16 16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+          </svg>
+        </button>
+
+        <div class="panel-body" *ngIf="openSections['education']">
+          <div class="entry" *ngFor="let item of cv.education; let i = index">
+            <div class="entry-bar">
+              <span>{{ 'cv.entry' | translate }} {{ i + 1 }}</span>
+              <button type="button" class="link-remove" (click)="removeEducation(i)">
+                {{ 'cv.remove' | translate }}
+              </button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                <span>{{ 'cv.school' | translate }}</span>
+                <input type="text" [(ngModel)]="item.school"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.major' | translate }}</span>
+                <input type="text" [(ngModel)]="item.major"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.degree' | translate }}</span>
+                <input type="text" [(ngModel)]="item.degree"/>
+              </label>
+              <label class="field">
+                <span>GPA</span>
+                <input type="text" [(ngModel)]="item.gpa" placeholder="3.4/4.0"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.startDate' | translate }}</span>
+                <input type="month" [(ngModel)]="item.startDate"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.endDate' | translate }}</span>
+                <input type="month" [(ngModel)]="item.endDate"/>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" class="btn-add" (click)="addEducation()">
+            + {{ 'cv.addEducation' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <!-- ---------- Kỹ năng ---------- -->
+      <div class="panel">
+        <button type="button" class="panel-head" (click)="toggleSection('skills')">
+          <span class="panel-name">{{ 'cv.sectionSkills' | translate }}</span>
+          <span class="count">{{ cv.skills.length }}</span>
+          <svg class="caret" [class.open]="openSections['skills']" viewBox="0 0 16 16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+          </svg>
+        </button>
+
+        <div class="panel-body" *ngIf="openSections['skills']">
+          <div class="skill-row" *ngFor="let skill of cv.skills; let i = index">
+            <input type="text" class="skill-name" [(ngModel)]="skill.name"
+                   [placeholder]="'cv.skillName' | translate"/>
+
+            <!-- Năm chấm bấm được, thay cho ô chọn 1-5 cho nhanh tay. -->
+            <span class="level">
+              <button type="button" *ngFor="let dot of levels"
+                      class="level-dot"
+                      [style.backgroundColor]="dot <= skill.level ? cv.accentColor : '#DDE3D6'"
+                      [attr.aria-label]="dot"
+                      (click)="skill.level = dot"></button>
+            </span>
+
+            <button type="button" class="link-remove" (click)="removeSkill(i)">
+              {{ 'cv.remove' | translate }}
+            </button>
+          </div>
+
+          <button type="button" class="btn-add" (click)="addSkill()">
+            + {{ 'cv.addSkill' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <!-- ---------- Dự án ---------- -->
+      <div class="panel">
+        <button type="button" class="panel-head" (click)="toggleSection('projects')">
+          <span class="panel-name">{{ 'cv.sectionProjects' | translate }}</span>
+          <span class="count">{{ cv.projects.length }}</span>
+          <svg class="caret" [class.open]="openSections['projects']" viewBox="0 0 16 16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+          </svg>
+        </button>
+
+        <div class="panel-body" *ngIf="openSections['projects']">
+          <div class="entry" *ngFor="let item of cv.projects; let i = index">
+            <div class="entry-bar">
+              <span>{{ 'cv.entry' | translate }} {{ i + 1 }}</span>
+              <button type="button" class="link-remove" (click)="removeProject(i)">
+                {{ 'cv.remove' | translate }}
+              </button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                <span>{{ 'cv.projectName' | translate }}</span>
+                <input type="text" [(ngModel)]="item.name"/>
+              </label>
+              <label class="field">
+                <span>{{ 'cv.projectRole' | translate }}</span>
+                <input type="text" [(ngModel)]="item.role"/>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>{{ 'cv.projectLink' | translate }}</span>
+              <input type="text" [(ngModel)]="item.link" placeholder="github.com/..."/>
+            </label>
+
+            <label class="field">
+              <span>{{ 'cv.description' | translate }}</span>
+              <textarea rows="3" [(ngModel)]="item.description"></textarea>
+            </label>
+          </div>
+
+          <button type="button" class="btn-add" (click)="addProject()">
+            + {{ 'cv.addProject' | translate }}
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================================
+         CỘT PHẢI: xem trước, dính theo màn hình khi cuộn form
+         ========================================================== -->
+    <aside class="cv-preview">
+      <div class="cv-preview-inner">
+        <p class="cv-preview-note">
+          <span class="badge">A4</span>
+          {{ 'cv.previewNote' | translate }}
+        </p>
+
+        <div class="cv-preview-page" [ngSwitch]="selectedTemplate">
+          <app-cv-minimal *ngSwitchCase="'MINIMAL'" [cv]="cv"></app-cv-minimal>
+          <app-cv-professional *ngSwitchCase="'PROFESSIONAL'" [cv]="cv"></app-cv-professional>
+          <app-cv-creative *ngSwitchCase="'CREATIVE'" [cv]="cv"></app-cv-creative>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+</main>

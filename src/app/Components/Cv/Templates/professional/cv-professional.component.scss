@@ -1,0 +1,196 @@
+@use '../cv-page' as *;
+
+:host {
+  @include cv-page;
+}
+
+// Hai cột chạy hết chiều cao trang: cột trái phải phủ màu tới tận mép dưới kể
+// cả khi nội dung bên đó ngắn hơn bên phải.
+.cv {
+  display: grid;
+  grid-template-columns: 265px 1fr;
+  min-height: $cv-page-height;
+}
+
+/* ---------- Cột trái ---------- */
+
+.cv-side {
+  padding: 40px 26px;
+  color: #fff;
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+}
+
+.cv-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 20px;
+  overflow: hidden;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  // Nền sáng hơn màu nhấn một chút, tự pha từ chính nó nên đổi màu nào cũng hợp.
+  background-color: rgba(255, 255, 255, .18);
+  border: 2px solid rgba(255, 255, 255, .35);
+  border-radius: 50%;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.cv-headline {
+  margin-top: 5px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .85);
+  text-align: center;
+}
+
+.cv-side-block {
+  margin-top: 26px;
+
+  h2 {
+    padding-bottom: 6px;
+    margin-bottom: 11px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(255, 255, 255, .3);
+  }
+}
+
+.cv-side-list {
+  display: grid;
+  gap: 7px;
+  list-style: none;
+
+  li {
+    @include cv-wrap;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, .92);
+  }
+}
+
+.cv-side-item {
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+
+  & + & {
+    margin-top: 12px;
+  }
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.cv-side-dim {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .72);
+}
+
+.cv-bars {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+}
+
+.cv-bar {
+  display: block;
+  height: 5px;
+  background-color: rgba(255, 255, 255, .25);
+  border-radius: 999px;
+
+  i {
+    display: block;
+    height: 100%;
+    background-color: #fff;
+    border-radius: inherit;
+  }
+}
+
+/* ---------- Cột phải ---------- */
+
+.cv-main {
+  padding: 44px 40px;
+}
+
+.cv-block {
+  margin-bottom: 24px;
+
+  h2 {
+    @include cv-keep-with-next;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+}
+
+.cv-rule {
+  display: block;
+  width: 38px;
+  height: 3px;
+  margin: 6px 0 13px;
+  border-radius: 999px;
+}
+
+.cv-item {
+  @include cv-keep-together;
+}
+
+.cv-item + .cv-item {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid $cv-line;
+}
+
+.cv-item-head {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+
+  b {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.cv-period {
+  flex: none;
+  font-size: 11px;
+  color: $cv-muted;
+  white-space: nowrap;
+}
+
+.cv-item-sub {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cv-text {
+  @include cv-wrap;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #374151;
+}

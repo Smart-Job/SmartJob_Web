@@ -1,5 +1,5 @@
 import {HttpHeaders} from '@angular/common/http';
-import {DEFAULT_LANGUAGE} from '../app.config';
+import {DEFAULT_LANGUAGE} from '../app.constants';
 import {LANGUAGE_STORAGE_KEY} from './languageService';
 
 export function buildHeaders(idToken?: string): HttpHeaders {

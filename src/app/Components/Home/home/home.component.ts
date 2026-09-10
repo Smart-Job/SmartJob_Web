@@ -7,11 +7,6 @@ import {TranslateModule} from '@ngx-translate/core';
 import {EndPageComponent} from '../../Share/end-page/end-page.component';
 import {MenuComponent} from '../../Share/menu/menu.component';
 
-
-/**
- * Trang mẫu. Copy nguyên file này để tạo màn hình mới cho dự án:
- * đã có sẵn menu, footer, i18n và chỗ khai báo service.
- */
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -22,8 +17,16 @@ import {MenuComponent} from '../../Share/menu/menu.component';
 export class HomeComponent {
   code: number = 0;
   message: string = '';
+  // Hai o cua thanh tim kiem o dau trang.
+  keyword: string = '';
+  location: string = '';
 
   constructor(private http: HttpClient, private router: Router) {
+  }
+
+  onSearch() {
+    // Thay bang dieu huong toi trang ket qua tim kiem cua du an.
+    console.log('search: ', this.keyword, this.location);
   }
 
   ngOnInit() {

@@ -1,44 +1,89 @@
-<div class="menu-bar">
-  <ul class="menu-ul">
+<header class="site-header">
+  <div class="header-inner">
 
-    <div class="menu-horizontal">
-      <li>
-        <a href="/home" class="menu-logo">{{ 'common.appName' | translate }}</a>
-      </li>
+    <!-- ---------- Nút 3 gạch + menu chức năng ---------- -->
+    <!-- Đặt trước logo: vị trí người dùng quen tìm menu nhất, và để thanh header
+         không phải nhồi thêm nút nào nữa. -->
+    <div class="nav-menu">
+      <button type="button" class="nav-toggle"
+              [class.open]="menuOpen"
+              [attr.aria-expanded]="menuOpen"
+              [attr.aria-label]="'menu.functions' | translate"
+              (click)="toggleMenu($event)">
+        <!-- Ba vạch vẽ bằng SVG chứ không phải ba thẻ <span>: SVG rasterize theo
+             viewBox nên ba vạch luôn dài bằng nhau, không phụ thuộc mức thu phóng
+             của Windows hay phép canh giữa của flex. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true">
+          <line x1="3" y1="7" x2="21" y2="7"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="17" x2="21" y2="17"/>
+        </svg>
+      </button>
 
-      <ng-container *ngFor="let item of menu">
-        <li class="menu-item" (click)="onClickMenu(item)">
-          <span>{{ item.name }}</span>
+      <div class="nav-panel" *ngIf="menuOpen">
+        <a routerLink="/cv/create" class="nav-panel-item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11.5 2.5H6A1.5 1.5 0 0 0 4.5 4v12A1.5 1.5 0 0 0 6 17.5h8a1.5 1.5 0 0 0 1.5-1.5V6.5Z"/>
+            <path d="M11.5 2.5v4h4"/>
+            <path d="M10 10v4M8 12h4"/>
+          </svg>
+          <span>{{ 'menu.createCv' | translate }}</span>
+        </a>
 
-          <ul class="submenu" *ngIf="item.children && item.children.length > 0">
-            <ng-container *ngFor="let child of item.children">
-              <li class="submenu-item" (click)="onClickMenu(child)">
-                <span>{{ child.name }}</span>
-              </li>
-            </ng-container>
-          </ul>
-        </li>
-      </ng-container>
+        <!-- Menu động từ server nối tiếp bên dưới. Gạch ngăn chỉ hiện khi thật
+             sự có mục, nếu không sẽ thành một vạch lơ lửng ở đáy tấm menu. -->
+        <span class="nav-panel-line" *ngIf="menu.length"></span>
+
+        <div class="nav-panel-group" *ngFor="let item of menu">
+          <button type="button" class="nav-panel-item" (click)="onClickMenu(item)">
+            <span>{{ item.name }}</span>
+          </button>
+
+          <button type="button" class="nav-panel-sub" *ngFor="let child of item.children"
+                  (click)="onClickMenu(child)">
+            {{ child.name }}
+          </button>
+        </div>
+      </div>
     </div>
 
-    <form (ngSubmit)="onSearch()" #searchForm="ngForm" class="search-form">
-      <div class="input-group">
+    <a routerLink="/home" class="brand" aria-label="SmartJob">
+      <img src="assets/logo/smartjob-logo.svg" alt="SmartJob"/>
+    </a>
+
+    <div class="header-find">
+      <img class="header-mascot" src="assets/mascot/robot-search.svg"
+           alt="" width="56" height="49" aria-hidden="true"/>
+
+      <form class="header-search" (ngSubmit)="onSearch()" #searchForm="ngForm">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="9" r="6"/>
+          <path d="m13.5 13.5 3.5 3.5"/>
+        </svg>
         <input type="text" id="searchText" name="searchText" [(ngModel)]="searchText"
                placeholder="{{ 'common.searchPlaceholder' | translate }}"/>
-        <button type="submit" class="search-button">{{ 'common.search' | translate }}</button>
-      </div>
-    </form>
+      </form>
+    </div>
 
-    <li class="menu-item menu-right">
+    <div class="header-actions">
       <app-language-switcher></app-language-switcher>
 
-      <a *ngIf="isLoggedIn()" (click)="onLogOut()" class="menu-link">
-        {{ 'menu.logout' | translate }}
-      </a>
-
-      <a *ngIf="!isLoggedIn()" href="/login" class="menu-link">
+      <a *ngIf="!isLoggedIn()" routerLink="/login" class="header-login">
         {{ 'menu.login' | translate }}
       </a>
-    </li>
-  </ul>
-</div>
+
+      <button *ngIf="isLoggedIn()" type="button" class="header-logout" (click)="onLogOut()">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.5 6V4.5a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H11a1.5 1.5 0 0 0 1.5-1.5V14"/>
+          <path d="M8 10h9m-3-3 3 3-3 3"/>
+        </svg>
+        <span>{{ 'menu.logout' | translate }}</span>
+      </button>
+    </div>
+
+  </div>
+</header>

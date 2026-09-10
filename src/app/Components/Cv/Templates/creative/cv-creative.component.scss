@@ -1,0 +1,219 @@
+@use '../cv-page' as *;
+
+:host {
+  @include cv-page;
+}
+
+.cv {
+  padding-bottom: 44px;
+}
+
+/* ---------- Dải màu đầu trang ---------- */
+
+.cv-banner {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 40px 48px 32px;
+  color: #fff;
+
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+  }
+}
+
+// min-width: 0 cho khối chữ co lại được: mặc định một ô flex không thu nhỏ quá
+// nội dung của nó, nên tên dài sẽ đẩy ảnh tràn khỏi mép giấy.
+.cv-banner-text {
+  min-width: 0;
+}
+
+.cv-banner-avatar {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  object-fit: cover;
+  border: 3px solid rgba(255, 255, 255, .45);
+  border-radius: 50%;
+}
+
+.cv-headline {
+  margin-top: 5px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, .88);
+}
+
+.cv-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  margin-top: 18px;
+  list-style: none;
+
+  li {
+    padding: 4px 11px;
+    font-size: 11px;
+    background-color: rgba(255, 255, 255, .16);
+    border-radius: 999px;
+  }
+}
+
+/* ---------- Tóm tắt ---------- */
+
+.cv-summary {
+  @include cv-wrap;
+  padding: 14px 18px;
+  margin: 26px 48px 0;
+  font-size: 12.5px;
+  color: #374151;
+  background-color: #F8FAF6;
+  border-left: 3px solid;
+}
+
+/* ---------- Thân trang ---------- */
+
+.cv-body {
+  display: grid;
+  grid-template-columns: 1fr 218px;
+  gap: 34px;
+  padding: 26px 48px 0;
+}
+
+.cv-block {
+  margin-bottom: 24px;
+
+  h2 {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+
+  // Ô vuông nhỏ trước tên mục, thay cho gạch chân.
+  h2 i {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+  }
+}
+
+/* ---------- Dòng thời gian ---------- */
+
+.cv-line {
+  position: relative;
+  padding-left: 20px;
+
+  // Đường dọc chạy suốt cụm, dừng đúng ở mốc cuối chứ không thò xuống dưới.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    bottom: 6px;
+    left: 4px;
+    width: 1px;
+    background-color: $cv-line;
+  }
+}
+
+.cv-node {
+  position: relative;
+  @include cv-keep-together;
+
+  & + & {
+    margin-top: 16px;
+  }
+
+  b {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.cv-dot {
+  position: absolute;
+  top: 4px;
+  left: -20px;
+  width: 9px;
+  height: 9px;
+  background-color: #fff;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.cv-node-sub {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4B5563;
+}
+
+.cv-node-time {
+  margin-top: 1px;
+  font-size: 10.5px;
+  color: $cv-muted;
+}
+
+.cv-text {
+  @include cv-wrap;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #374151;
+}
+
+/* ---------- Thẻ ---------- */
+
+.cv-card {
+  @include cv-keep-together;
+
+  & + & {
+    margin-top: 13px;
+  }
+
+  b {
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+.cv-card-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+
+  span {
+    flex: none;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+}
+
+/* ---------- Thẻ kỹ năng ---------- */
+
+.cv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+
+  li {
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid;
+    border-radius: 999px;
+  }
+}
+
+.cv-col--narrow .cv-block h2 {
+  font-size: 11px;
+}

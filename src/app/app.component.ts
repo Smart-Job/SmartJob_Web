@@ -16,7 +16,6 @@ export class AppComponent {
   title = 'app';
 
   constructor(private languageService: LanguageService) {
-    // Áp dụng ngôn ngữ đã lưu (hoặc mặc định) ngay khi ứng dụng khởi động.
     this.languageService.init();
   }
 }

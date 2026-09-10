@@ -1,6 +1,6 @@
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
-import {API_URL} from '../app.config';
+import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
 import {buildHeaders} from './apiHeader';
 import {TokenService} from './tokenService';

@@ -6,7 +6,9 @@ import {UserService} from './userService';
 
 let refreshInFlight: Observable<string> | null = null;
 
-const SKIP_URLS = ['auth/refresh-token', 'auth/login', 'auth/google', 'register'];
+// Ghi du duong dan 'auth/...' chu khong chi 'register': khop bang includes() nen
+// mot chuoi ngan se bo qua interceptor cho moi URL co chua tu do, vi du
+const SKIP_URLS = ['auth/refresh-token', 'auth/login', 'auth/google', 'auth/register'];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (SKIP_URLS.some(url => req.url.includes(url))) {

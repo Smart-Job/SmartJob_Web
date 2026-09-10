@@ -8,20 +8,13 @@ body {
   box-sizing: border-box;
 }
 
-/*
- * Footer luôn dính đáy màn hình khi nội dung ngắn, và bị đẩy xuống dưới
- * nội dung khi trang dài. Mọi màn hình mới đều tự có, không cần khai báo lại.
- */
 app-root {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  min-height: 100dvh; // trừ thanh địa chỉ trên mobile
+  min-height: 100dvh;
 }
 
-// Chi ap dung cho component do router nap vao.
-// Phai loai router-outlet (khong chiem cho) va app-toast (thong bao dung
-// position: fixed, neu de no thanh flex item se an mot mang trang o day trang).
 app-root > *:not(router-outlet):not(app-toast) {
   display: flex;
   flex-direction: column;
@@ -32,31 +25,12 @@ app-end-page {
   margin-top: auto;
 }
 
-
-
-/* ============================================================
- * CHUYEN CANH GIUA CAC ROUTE
- * Bat bang withViewTransitions() trong app.config.ts.
- *
- * Cac pseudo-element ::view-transition-* nam o goc tai lieu, khong nam trong
- * pham vi component, nen bat buoc khai bao o file style toan cuc nay.
- *
- * Chrome/Edge 111+, Safari 18+. Trinh duyet khac bo qua khoi nay va dung
- * animation truot du phong khai bao trong tung trang.
- * ============================================================ */
-
-/* Nen hai trang tan cheo vao nhau. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: .3s;
   animation-timing-function: cubic-bezier(.4, 0, .2, 1);
 }
 
-/*
- * Mang thuong hieu duoc dat ten o ca hai trang nen trinh duyet hieu day la
- * CUNG mot khoi, tu do noi chuyen dong khi no doi ben — thay vi tan cheo.
- * Chi can co the, khong them keyframes rieng.
- */
 ::view-transition-group(auth-brand),
 ::view-transition-group(auth-lang) {
   animation-duration: .45s;
@@ -69,5 +43,37 @@ app-end-page {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none;
+  }
+}
+
+/* ---------- In / xuất PDF ---------- */
+
+// Các mẫu CV vốn đã dựng ở khổ A4 thật (794x1123px), nên in chỉ là việc gỡ bỏ
+// phần giao diện soạn thảo rồi thả tờ CV ra đúng kích thước của nó. Không cần
+// jsPDF hay html2canvas: chữ in ra là chữ vector, copy được, nét ở mọi cỡ.
+@media print {
+  // Lề 0 vì bản thân mỗi mẫu CV đã có lề riêng bên trong. Thiếu dòng này, trình
+  // duyệt tự thêm lề ~1cm và tờ A4 794px bị thu nhỏ lại cho vừa phần còn lại.
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background-color: #fff;
+  }
+
+  // Gỡ bộ khung flex cao tối thiểu bằng màn hình: khi in, chiều cao do nội dung
+  // quyết định chứ không phải viewport.
+  app-root,
+  app-root > *:not(router-outlet):not(app-toast) {
+    display: block;
+    min-height: 0;
+  }
+
+  // Thông báo nổi không được lọt vào bản in.
+  app-toast {
+    display: none !important;
   }
 }

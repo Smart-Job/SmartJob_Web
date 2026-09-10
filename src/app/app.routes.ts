@@ -8,5 +8,10 @@ export const routes: Routes = [
   {path: 'login', component: LoginComponent},
   {path: 'register', component: RegisterComponent},
   {path: 'home', component: HomeComponent},
+  {
+    path: 'cv/create',
+    loadComponent: () => import('./Components/Cv/create-cv/create-cv.component')
+      .then(m => m.CreateCvComponent)
+  },
   {path: '', redirectTo: '/home', pathMatch: 'full'},
 ];
