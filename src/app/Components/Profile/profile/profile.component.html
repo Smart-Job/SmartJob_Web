@@ -1,0 +1,87 @@
+<app-menu></app-menu>
+
+<main class="profile">
+
+  <header class="profile-bar">
+    <h1>{{ 'profile.title' | translate }}</h1>
+    <p>{{ 'profile.subtitle' | translate }}</p>
+  </header>
+
+  <div class="profile-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+  <div class="profile-state" *ngIf="failed && !loading">
+    <span>{{ 'profile.loadFailed' | translate }}</span>
+    <button type="button" class="btn btn--ghost" (click)="load()">{{ 'profile.retry' | translate }}</button>
+  </div>
+
+  <div class="profile-layout" *ngIf="profile && !loading">
+
+    <aside class="profile-card">
+      <span class="profile-avatar">{{ initials }}</span>
+      <b class="profile-name">{{ profile.fullName }}</b>
+      <span class="profile-mail">{{ profile.email }}</span>
+    </aside>
+
+    <section class="profile-main">
+
+      <div class="panel">
+        <div class="panel-title">{{ 'profile.account' | translate }}</div>
+
+        <dl class="info">
+          <div class="info-row">
+            <dt>{{ 'profile.fullName' | translate }}</dt>
+            <dd>{{ profile.fullName }}</dd>
+          </div>
+
+          <div class="info-row">
+            <dt>{{ 'profile.email' | translate }}</dt>
+            <dd>
+              {{ profile.email }}
+              <span class="tag" [class.tag--warn]="!profile.emailVerified">
+                {{ (profile.emailVerified ? 'profile.verified' : 'profile.unverified') | translate }}
+              </span>
+            </dd>
+          </div>
+
+        </dl>
+
+        <p class="panel-note">{{ 'profile.readOnlyNote' | translate }}</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">{{ 'profile.password' | translate }}</div>
+
+        <div class="panel-body">
+          <label class="field">
+            <span>{{ 'profile.currentPassword' | translate }}</span>
+            <input type="password" autocomplete="current-password" [(ngModel)]="currentPassword"/>
+          </label>
+
+          <label class="field">
+            <span>{{ 'profile.newPassword' | translate }}</span>
+            <input type="password" autocomplete="new-password" [(ngModel)]="newPassword"/>
+          </label>
+
+          <label class="field">
+            <span>{{ 'profile.confirmPassword' | translate }}</span>
+            <input type="password" autocomplete="new-password" [(ngModel)]="confirmPassword"/>
+          </label>
+
+          <p class="field-hint" [class.field-hint--error]="passwordError">
+            {{ (passwordError || 'profile.passwordHint') | translate: {min: minPassword} }}
+          </p>
+
+          <div class="panel-foot">
+            <button type="button" class="btn btn--primary"
+                    [disabled]="!canChangePassword"
+                    (click)="onChangePassword()">
+              {{ (savingPassword ? 'common.loading' : 'profile.changePassword') | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+</main>

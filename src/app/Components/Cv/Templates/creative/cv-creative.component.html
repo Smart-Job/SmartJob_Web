@@ -4,6 +4,7 @@
     <div class="cv-banner-text">
       <h1>{{ cv.basics.fullName }}</h1>
       <p class="cv-headline" *ngIf="cv.basics.headline">{{ cv.basics.headline }}</p>
+      <p class="cv-level" *ngIf="cv.basics.experienceLevel">{{ cv.basics.experienceLevel }}</p>
 
       <ul class="cv-contact">
         <li *ngIf="cv.basics.phone">{{ cv.basics.phone }}</li>
@@ -13,8 +14,6 @@
       </ul>
     </div>
 
-    <!-- Không có ảnh thì không chừa chỗ: mẫu này không có hình thay thế, phần chữ
-         tự giãn ra chiếm hết dải màu. -->
     <img class="cv-banner-avatar" *ngIf="cv.basics.avatar" [src]="cv.basics.avatar" alt=""/>
   </header>
 
@@ -24,14 +23,11 @@
 
   <div class="cv-body">
 
-    <!-- ---------- Cột chính ---------- -->
     <div class="cv-col">
 
       <section class="cv-block" *ngIf="cv.experience.length">
         <h2><i [style.backgroundColor]="cv.accentColor"></i>{{ 'cv.sectionExperience' | translate }}</h2>
 
-        <!-- Dòng thời gian: đường kẻ dọc do ::before của .cv-line vẽ, mỗi mốc là
-             một chấm tròn neo lên đúng đường đó. -->
         <div class="cv-line">
           <div class="cv-node" *ngFor="let item of cv.experience">
             <span class="cv-dot" [style.borderColor]="cv.accentColor"></span>
@@ -61,7 +57,6 @@
 
     </div>
 
-    <!-- ---------- Cột phụ ---------- -->
     <div class="cv-col cv-col--narrow">
 
       <section class="cv-block" *ngIf="cv.skills.length">

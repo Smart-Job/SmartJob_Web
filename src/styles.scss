@@ -1,3 +1,5 @@
+// Style toàn cục: reset, khung bố cục, hiệu ứng chuyển trang, bản in.
+
 body {
   font-family: "Times New Roman", serif;
 }
@@ -15,7 +17,7 @@ app-root {
   min-height: 100dvh;
 }
 
-app-root > *:not(router-outlet):not(app-toast) {
+app-root > *:not(router-outlet):not(app-toast):not(app-mascot) {
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
@@ -46,14 +48,7 @@ app-end-page {
   }
 }
 
-/* ---------- In / xuất PDF ---------- */
-
-// Các mẫu CV vốn đã dựng ở khổ A4 thật (794x1123px), nên in chỉ là việc gỡ bỏ
-// phần giao diện soạn thảo rồi thả tờ CV ra đúng kích thước của nó. Không cần
-// jsPDF hay html2canvas: chữ in ra là chữ vector, copy được, nét ở mọi cỡ.
 @media print {
-  // Lề 0 vì bản thân mỗi mẫu CV đã có lề riêng bên trong. Thiếu dòng này, trình
-  // duyệt tự thêm lề ~1cm và tờ A4 794px bị thu nhỏ lại cho vừa phần còn lại.
   @page {
     size: A4;
     margin: 0;
@@ -64,16 +59,14 @@ app-end-page {
     background-color: #fff;
   }
 
-  // Gỡ bộ khung flex cao tối thiểu bằng màn hình: khi in, chiều cao do nội dung
-  // quyết định chứ không phải viewport.
   app-root,
-  app-root > *:not(router-outlet):not(app-toast) {
+  app-root > *:not(router-outlet):not(app-toast):not(app-mascot) {
     display: block;
     min-height: 0;
   }
 
-  // Thông báo nổi không được lọt vào bản in.
-  app-toast {
+  app-toast,
+  app-mascot {
     display: none !important;
   }
 }

@@ -1,3 +1,5 @@
+// Style mẫu CV nổi bật.
+
 @use '../cv-page' as *;
 
 :host {
@@ -7,8 +9,6 @@
 .cv {
   padding-bottom: 44px;
 }
-
-/* ---------- Dải màu đầu trang ---------- */
 
 .cv-banner {
   display: flex;
@@ -26,8 +26,6 @@
   }
 }
 
-// min-width: 0 cho khối chữ co lại được: mặc định một ô flex không thu nhỏ quá
-// nội dung của nó, nên tên dài sẽ đẩy ảnh tràn khỏi mép giấy.
 .cv-banner-text {
   min-width: 0;
 }
@@ -47,6 +45,12 @@
   color: rgba(255, 255, 255, .88);
 }
 
+.cv-level {
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .75);
+}
+
 .cv-contact {
   display: flex;
   flex-wrap: wrap;
@@ -62,8 +66,6 @@
   }
 }
 
-/* ---------- Tóm tắt ---------- */
-
 .cv-summary {
   @include cv-wrap;
   padding: 14px 18px;
@@ -73,8 +75,6 @@
   background-color: #F8FAF6;
   border-left: 3px solid;
 }
-
-/* ---------- Thân trang ---------- */
 
 .cv-body {
   display: grid;
@@ -97,7 +97,6 @@
     text-transform: uppercase;
   }
 
-  // Ô vuông nhỏ trước tên mục, thay cho gạch chân.
   h2 i {
     flex: none;
     width: 11px;
@@ -106,13 +105,10 @@
   }
 }
 
-/* ---------- Dòng thời gian ---------- */
-
 .cv-line {
   position: relative;
   padding-left: 20px;
 
-  // Đường dọc chạy suốt cụm, dừng đúng ở mốc cuối chứ không thò xuống dưới.
   &::before {
     content: '';
     position: absolute;
@@ -169,8 +165,6 @@
   color: #374151;
 }
 
-/* ---------- Thẻ ---------- */
-
 .cv-card {
   @include cv-keep-together;
 
@@ -196,8 +190,6 @@
     font-weight: 600;
   }
 }
-
-/* ---------- Thẻ kỹ năng ---------- */
 
 .cv-tags {
   display: flex;

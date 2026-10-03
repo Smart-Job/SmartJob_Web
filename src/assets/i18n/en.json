@@ -8,7 +8,9 @@
     "loading": "Loading...",
     "systemError": "System error",
     "networkError": "Cannot reach the server. Check your connection and try again.",
-    "close": "Close"
+    "sessionExpired": "Your session has expired, please sign in again.",
+    "close": "Close",
+    "mascotBoop": "Poke Jobi"
   },
   "menu": {
     "home": "Home",
@@ -17,7 +19,8 @@
     "createCv": "Create CV",
     "login": "Sign in",
     "logout": "Sign out",
-    "language": "Language"
+    "language": "Language",
+    "profile": "My profile"
   },
   "language": {
     "vi": "Tiếng Việt",
@@ -116,12 +119,14 @@
     "sectionProjects": "Projects",
     "fullName": "Full name",
     "headline": "Target role",
+    "experienceLevel": "Experience level",
+    "chooseOption": "-- Select --",
     "email": "Email",
     "phone": "Phone",
     "address": "Address",
     "website": "Website / GitHub",
     "avatar": "Photo",
-    "avatarNote": "PNG, JPG or WebP, up to 5MB. It will be cropped square and resized to 400px.",
+    "avatarNote": "PNG, JPG or WebP, up to 5MB. It is cropped square, resized to 400px and uploaded to the server.",
     "avatarPick": "Choose photo",
     "avatarChange": "Change photo",
     "avatarRemove": "Remove photo",
@@ -149,7 +154,29 @@
     "addSkill": "Add skill",
     "addProject": "Add project",
     "present": "Present",
-    "previewNote": "Live preview, updates as you type"
+    "previewNote": "Live preview, updates as you type",
+    "avatarNeedLogin": "Please sign in to upload a photo.",
+    "avatarUploading": "Uploading..."
+  },
+  "profile": {
+    "title": "My profile",
+    "subtitle": "View and update your account details.",
+    "account": "Account",
+    "fullName": "Full name",
+    "email": "Email",
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "retry": "Try again",
+    "loadFailed": "Could not load your profile.",
+    "password": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "changePassword": "Change password",
+    "passwordHint": "The new password must be at least {{min}} characters.",
+    "passwordTooShort": "The new password is too short, at least {{min}} characters.",
+    "passwordMismatch": "The two new passwords do not match.",
+    "readOnlyNote": "Full name and email are managed by an administrator and cannot be edited here."
   },
   "footer": {
     "address": "Address",

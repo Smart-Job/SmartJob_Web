@@ -1,9 +1,10 @@
+// Mẫu CV nổi bật: dải màu đầu trang, kinh nghiệm vẽ theo dòng thời gian.
+
 import {CommonModule} from '@angular/common';
 import {Component, Input} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
 import {CvData, formatMonth} from '../../../../Models/cv';
 
-/** Mẫu nổi bật: dải màu ở đầu trang, kinh nghiệm vẽ theo dạng dòng thời gian. */
 @Component({
   selector: 'app-cv-creative',
   standalone: true,

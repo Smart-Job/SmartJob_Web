@@ -1,5 +1,5 @@
 import {CommonModule} from '@angular/common';
-import {HttpClient, HttpClientModule, HttpErrorResponse} from '@angular/common/http';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {AfterViewInit, Component, ElementRef, Input, NgZone, ViewChild} from '@angular/core';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -19,7 +19,7 @@ declare const google: any;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, HttpClientModule, CommonModule, TranslateModule, LanguageSwitcherComponent],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, TranslateModule, LanguageSwitcherComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })

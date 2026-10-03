@@ -1,6 +1,7 @@
-// Menu động lấy từ server. Bỏ file này nếu dự án mới dùng menu tĩnh.
-export interface Menu {
-  id: number;
-  name: string;
-  children: Menu[];
+// Một mục trong menu chức năng của thanh header.
+
+export interface MenuItem {
+  labelKey: string;
+  link: string;
+  icon: string;
 }

@@ -1,4 +1,5 @@
-// Bảng màu SmartJob.
+// Style màn tạo CV: thanh công cụ, form bên trái, khung xem trước bên phải.
+
 $brand: #84CC16;
 $brand-dark: #4D7C0F;
 $brand-deep: #3F6212;
@@ -10,13 +11,8 @@ $field: #FBFDF7;
 $tint: #F1F5E9;
 $ground: #F6F9F1;
 
-// styles.scss đặt font toàn cục là Times New Roman, màn dựng CV cần sans-serif.
 $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
 
-// Trang CV luôn dựng ở khổ A4 thật (xem Templates/_cv-page.scss). Khung xem
-// trước thu nhỏ lại bằng `zoom` chứ không phải `transform: scale`: zoom co cả
-// hộp bố cục nên cột bên phải chiếm đúng chỗ và cuộn đúng chiều cao, còn scale
-// chỉ vẽ nhỏ đi trong khi hộp vẫn to như cũ.
 $page-w: 794px;
 $zoom: .58;
 
@@ -27,8 +23,6 @@ $zoom: .58;
   color: $ink;
   background-color: $ground;
 }
-
-/* ---------- Thanh trên cùng ---------- */
 
 .cv-bar {
   display: flex;
@@ -127,8 +121,6 @@ $zoom: .58;
   }
 }
 
-/* ---------- Bố cục hai cột ---------- */
-
 .cv-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) ($page-w * $zoom);
@@ -138,8 +130,6 @@ $zoom: .58;
   padding: 0 28px;
   margin: 0 auto;
 }
-
-/* ---------- Khối trong cột trái ---------- */
 
 .panel {
   margin-bottom: 14px;
@@ -200,8 +190,6 @@ $zoom: .58;
   padding: 0 18px 18px;
 }
 
-/* ---------- Chọn mẫu ---------- */
-
 .tpl-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -225,8 +213,6 @@ $zoom: .58;
     border-color: $line-hover;
   }
 
-  // Mẫu đang chọn: viền và nền xanh thương hiệu, không đổi theo màu nhấn của CV
-  // — màu nhấn là chuyện của tờ CV, còn đây là giao diện của web.
   &.active {
     border-color: $brand;
     background-color: $tint;
@@ -285,8 +271,6 @@ $zoom: .58;
   }
 }
 
-/* ---------- Ảnh đại diện ---------- */
-
 .avatar-row {
   display: flex;
   gap: 16px;
@@ -312,7 +296,7 @@ $zoom: .58;
   img {
     width: 100%;
     height: 100%;
-    // Ảnh đã được cắt vuông từ trong TS rồi, dòng này chỉ là chốt an toàn.
+
     object-fit: cover;
   }
 
@@ -346,8 +330,6 @@ $zoom: .58;
   margin-top: 9px;
 }
 
-// Nút chọn ảnh: <input type="file"> thật bị ẩn đi, người dùng bấm vào <label>.
-// Nút mặc định của trình duyệt không tạo kiểu được và mỗi trình duyệt một hình.
 .btn-file {
   padding: 7px 14px;
   font-size: 13px;
@@ -364,8 +346,6 @@ $zoom: .58;
     border-color: $brand;
   }
 
-  // Ẩn bằng kích thước 0 chứ không dùng display: none — display: none khiến một
-  // số trình duyệt bỏ qua phần tử và label không mở được hộp chọn file.
   input {
     position: absolute;
     width: 0;
@@ -377,9 +357,13 @@ $zoom: .58;
     border-color: $brand;
     box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
   }
-}
 
-/* ---------- Ô nhập ---------- */
+  &.disabled {
+    cursor: wait;
+    opacity: .6;
+    pointer-events: none;
+  }
+}
 
 .grid-2 {
   display: grid;
@@ -399,7 +383,8 @@ $zoom: .58;
   }
 
   input,
-  textarea {
+  textarea,
+  .combo-value {
     width: 100%;
     padding: 9px 12px;
     font: inherit;
@@ -409,12 +394,16 @@ $zoom: .58;
     border: 1px solid $line;
     border-radius: 9px;
     outline: none;
-    transition: border-color .16s, box-shadow .16s;
+    transition: border-color .16s, box-shadow .16s, background-color .16s;
 
     &:focus {
       background-color: #fff;
       border-color: $brand;
       box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+
+    &:hover {
+      border-color: $line-hover;
     }
 
     &:disabled {
@@ -428,6 +417,106 @@ $zoom: .58;
     resize: vertical;
     line-height: 1.5;
   }
+}
+
+// Combobox tự vẽ thay cho <select>: danh sách xổ xuống của <select> do hệ điều
+// hành vẽ, không tạo kiểu được và mỗi máy một hình dạng.
+.combo {
+  position: relative;
+}
+
+.combo-value {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+
+  .placeholder {
+    color: #A3B094;
+  }
+}
+
+.combo-caret {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: $muted;
+  transition: transform .18s;
+}
+
+.combo.open {
+  .combo-value {
+    background-color: #fff;
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+
+  .combo-caret {
+    transform: rotate(180deg);
+  }
+}
+
+.combo-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  padding: 6px;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 11px;
+  box-shadow: 0 12px 28px rgba(18, 25, 11, .14);
+  animation: combo-drop .14s cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes combo-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.combo-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13.5px;
+  color: $ink;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  transition: color .13s, background-color .13s;
+
+  &:hover {
+    color: $brand-deep;
+    background-color: $tint;
+  }
+
+  &.active {
+    font-weight: 600;
+    color: $brand-deep;
+    background-color: $tint;
+  }
+}
+
+.combo-tick {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: $brand-dark;
 }
 
 .grid-2 .field {
@@ -449,8 +538,6 @@ $zoom: .58;
     cursor: pointer;
   }
 }
-
-/* ---------- Một mục lặp lại (kinh nghiệm, học vấn, dự án) ---------- */
 
 .entry {
   padding: 13px 14px 15px;
@@ -507,8 +594,6 @@ $zoom: .58;
   }
 }
 
-/* ---------- Hàng kỹ năng ---------- */
-
 .skill-row {
   display: flex;
   gap: 12px;
@@ -553,11 +638,9 @@ $zoom: .58;
   }
 }
 
-/* ---------- Cột xem trước ---------- */
-
 .cv-preview {
   position: sticky;
-  top: 84px; // dưới thanh menu dính ở đầu trang
+  top: 84px;
 }
 
 .cv-preview-note {
@@ -589,8 +672,6 @@ $zoom: .58;
   box-shadow: 0 10px 30px rgba(18, 25, 11, .1);
 }
 
-/* ---------- Màn rộng: phóng khung xem trước to hơn ---------- */
-
 @media (min-width: 1680px) {
   $zoom-wide: .72;
 
@@ -602,8 +683,6 @@ $zoom: .58;
     zoom: $zoom-wide;
   }
 }
-
-/* ---------- Màn hẹp: xem trước xuống dưới form ---------- */
 
 @media (max-width: 1180px) {
   .cv-layout {
@@ -626,12 +705,7 @@ $zoom: .58;
   }
 }
 
-/* ---------- Bản in / PDF ---------- */
-
-// PHẢI đặt ở cuối file: khối @media (max-width: 1180px) phía trên cũng khớp khi
-// in (khổ A4 ở 96dpi chỉ rộng 794px), nên nếu đặt trước nó thì bị ghi đè.
 @media print {
-  // Chỉ còn lại tờ CV. Toàn bộ phần soạn thảo biến mất.
   app-menu,
   .cv-bar,
   .cv-editor,
@@ -656,10 +730,8 @@ $zoom: .58;
   }
 
   .cv-preview-page {
-    // Bỏ thu nhỏ: in đúng khổ A4 tỉ lệ 1:1.
     zoom: 1;
-    // overflow: hidden lúc xem trước là để bo góc cho gọn, nhưng khi in nó sẽ
-    // CẮT MẤT phần nội dung tràn sang trang thứ hai.
+
     overflow: visible;
     border: none;
     border-radius: 0;

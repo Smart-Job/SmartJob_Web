@@ -2,7 +2,6 @@
 
 <main class="cv-create">
 
-  <!-- ---------- Thanh trên cùng ---------- -->
   <header class="cv-bar">
     <div class="cv-bar-text">
       <h1>{{ 'cv.title' | translate }}</h1>
@@ -37,12 +36,8 @@
 
   <div class="cv-layout">
 
-    <!-- ==========================================================
-         CỘT TRÁI: chọn mẫu + nhập nội dung
-         ========================================================== -->
     <section class="cv-editor">
 
-      <!-- ---------- Chọn mẫu ---------- -->
       <div class="panel">
         <div class="panel-title">{{ 'cv.chooseTemplate' | translate }}</div>
 
@@ -51,8 +46,6 @@
                   [class.active]="tpl.code === selectedTemplate"
                   (click)="selectTemplate(tpl.code)">
 
-            <!-- Phác thảo bố cục, không phải ảnh chụp: nhìn là biết mẫu chia cột
-                 thế nào, và ô màu trong hình đổi theo màu nhấn đang chọn. -->
             <span class="tpl-thumb" [ngSwitch]="tpl.code">
               <svg viewBox="0 0 60 80" aria-hidden="true">
                 <rect width="60" height="80" rx="3" fill="#fff" stroke="#E2E8DA"/>
@@ -108,7 +101,6 @@
         </div>
       </div>
 
-      <!-- ---------- Thông tin cá nhân ---------- -->
       <div class="panel">
         <button type="button" class="panel-head" (click)="toggleSection('basics')">
           <span class="panel-name">{{ 'cv.sectionBasics' | translate }}</span>
@@ -121,7 +113,6 @@
 
         <div class="panel-body" *ngIf="openSections['basics']">
 
-          <!-- ---------- Ảnh đại diện ---------- -->
           <div class="avatar-row">
             <span class="avatar-preview">
               <img *ngIf="cv.basics.avatar" [src]="cv.basics.avatar" alt=""/>
@@ -137,12 +128,11 @@
               <p class="avatar-note">{{ 'cv.avatarNote' | translate }}</p>
 
               <div class="avatar-buttons">
-                <!-- Input file bị ẩn, cái người dùng bấm là <label>. Nút file mặc
-                     định của trình duyệt không tạo kiểu được, mỗi trình duyệt một
-                     hình dạng khác nhau. -->
-                <label class="btn-file">
-                  <span>{{ (cv.basics.avatar ? 'cv.avatarChange' : 'cv.avatarPick') | translate }}</span>
+                <label class="btn-file" [class.disabled]="uploadingAvatar">
+                  <span>{{ (uploadingAvatar ? 'cv.avatarUploading'
+                       : (cv.basics.avatar ? 'cv.avatarChange' : 'cv.avatarPick')) | translate }}</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp"
+                         [disabled]="uploadingAvatar"
                          (change)="onPickAvatar($event)"/>
                 </label>
 
@@ -163,6 +153,41 @@
               <span>{{ 'cv.headline' | translate }}</span>
               <input type="text" [(ngModel)]="cv.basics.headline" placeholder="Frontend Developer"/>
             </label>
+
+            <div class="field">
+              <span>{{ 'cv.experienceLevel' | translate }}</span>
+
+              <div class="combo" [class.open]="levelOpen">
+                <button type="button" class="combo-value" (click)="toggleLevel($event)">
+                  <span [class.placeholder]="!cv.basics.experienceLevel">
+                    {{ cv.basics.experienceLevel || ('cv.chooseOption' | translate) }}
+                  </span>
+                  <svg class="combo-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+                  </svg>
+                </button>
+
+                <div class="combo-list" *ngIf="levelOpen">
+                  <button type="button" class="combo-item"
+                          [class.active]="!cv.basics.experienceLevel"
+                          (click)="pickLevel('')">
+                    <span>{{ 'cv.chooseOption' | translate }}</span>
+                  </button>
+
+                  <button type="button" class="combo-item" *ngFor="let item of experienceLevels"
+                          [class.active]="item.name === cv.basics.experienceLevel"
+                          (click)="pickLevel(item.name)">
+                    <span>{{ item.name }}</span>
+                    <svg class="combo-tick" *ngIf="item.name === cv.basics.experienceLevel"
+                         viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m3.5 8.4 3 3 6-6.8"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
             <label class="field">
               <span>{{ 'cv.email' | translate }}</span>
               <input type="email" [(ngModel)]="cv.basics.email" placeholder="you@company.com"/>
@@ -188,7 +213,6 @@
         </div>
       </div>
 
-      <!-- ---------- Kinh nghiệm ---------- -->
       <div class="panel">
         <button type="button" class="panel-head" (click)="toggleSection('experience')">
           <span class="panel-name">{{ 'cv.sectionExperience' | translate }}</span>
@@ -245,7 +269,6 @@
         </div>
       </div>
 
-      <!-- ---------- Học vấn ---------- -->
       <div class="panel">
         <button type="button" class="panel-head" (click)="toggleSection('education')">
           <span class="panel-name">{{ 'cv.sectionEducation' | translate }}</span>
@@ -300,7 +323,6 @@
         </div>
       </div>
 
-      <!-- ---------- Kỹ năng ---------- -->
       <div class="panel">
         <button type="button" class="panel-head" (click)="toggleSection('skills')">
           <span class="panel-name">{{ 'cv.sectionSkills' | translate }}</span>
@@ -317,7 +339,6 @@
             <input type="text" class="skill-name" [(ngModel)]="skill.name"
                    [placeholder]="'cv.skillName' | translate"/>
 
-            <!-- Năm chấm bấm được, thay cho ô chọn 1-5 cho nhanh tay. -->
             <span class="level">
               <button type="button" *ngFor="let dot of levels"
                       class="level-dot"
@@ -337,7 +358,6 @@
         </div>
       </div>
 
-      <!-- ---------- Dự án ---------- -->
       <div class="panel">
         <button type="button" class="panel-head" (click)="toggleSection('projects')">
           <span class="panel-name">{{ 'cv.sectionProjects' | translate }}</span>
@@ -388,9 +408,6 @@
 
     </section>
 
-    <!-- ==========================================================
-         CỘT PHẢI: xem trước, dính theo màn hình khi cuộn form
-         ========================================================== -->
     <aside class="cv-preview">
       <div class="cv-preview-inner">
         <p class="cv-preview-note">

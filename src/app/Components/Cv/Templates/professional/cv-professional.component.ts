@@ -1,9 +1,10 @@
+// Mẫu CV chuyên nghiệp: cột trái nền màu, cột phải nội dung chính.
+
 import {CommonModule} from '@angular/common';
 import {Component, Input} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
 import {CvData, formatMonth} from '../../../../Models/cv';
 
-/** Mẫu chuyên nghiệp: cột trái nền đậm chứa liên hệ và kỹ năng, cột phải nội dung chính. */
 @Component({
   selector: 'app-cv-professional',
   standalone: true,
@@ -16,7 +17,6 @@ export class CvProfessionalComponent {
 
   readonly month = formatMonth;
 
-  /** Hai chữ cái đầu, dùng làm ảnh đại diện tạm khi chưa có ảnh thật. */
   get initials(): string {
     const parts = this.cv.basics.fullName.trim().split(/\s+/).filter(Boolean);
     if (!parts.length) {

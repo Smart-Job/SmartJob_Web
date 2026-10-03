@@ -1,16 +1,14 @@
+// Mô hình dữ liệu của một CV, dùng chung cho màn tạo CV và cả ba mẫu hiển thị.
 
 export interface CvBasics {
   fullName: string;
   headline: string;
+  experienceLevel: string;
   email: string;
   phone: string;
   address: string;
   website: string;
-  /**
-   * Ảnh đại diện dạng data URL (base64). Chưa có API upload nên ảnh nằm luôn
-   * trong dữ liệu CV; màn tạo CV đã thu nhỏ về tối đa 400px trước khi lưu để
-   * chuỗi này không phình ra vài MB. Khi nối backend thì đổi sang lưu URL ảnh.
-   */
+
   avatar: string;
   summary: string;
 }
@@ -51,7 +49,7 @@ export interface CvData {
   education: CvEducation[];
   skills: CvSkill[];
   projects: CvProject[];
-  /** Màu nhấn người dùng chọn ở thanh công cụ. Template nào cũng đọc giá trị này. */
+
   accentColor: string;
 }
 
@@ -87,13 +85,13 @@ export function createEmptyProject(): CvProject {
   return {name: '', role: '', link: '', description: ''};
 }
 
-/** Dữ liệu mẫu để khung xem trước có nội dung ngay khi mở màn hình. */
 export function createSampleCv(): CvData {
   return {
     accentColor: CV_ACCENT_COLORS[0],
     basics: {
       fullName: 'Nguyễn Minh Anh',
       headline: 'Frontend Developer (Angular)',
+      experienceLevel: 'Có kinh nghiệm',
       email: 'minhanh.nguyen@email.com',
       phone: '0912 345 678',
       address: 'Cầu Giấy, Hà Nội',
@@ -158,19 +156,18 @@ export function createSampleCv(): CvData {
   };
 }
 
-/** '2023-01' -> '01/2023'. Chuỗi rỗng hoặc sai định dạng thì trả lại nguyên xi. */
 export function formatMonth(value: string): string {
   const text = (value ?? '').trim();
   const match = /^(\d{4})-(\d{2})$/.exec(text);
   return match ? `${match[2]}/${match[1]}` : text;
 }
 
-/** CV trắng, dùng khi người dùng bấm "Xoá hết" để tự nhập lại từ đầu. */
 export function createEmptyCv(): CvData {
   return {
     accentColor: CV_ACCENT_COLORS[0],
     basics: {
-      fullName: '', headline: '', email: '', phone: '', address: '', website: '', avatar: '', summary: ''
+      fullName: '', headline: '', experienceLevel: '', email: '', phone: '',
+      address: '', website: '', avatar: '', summary: ''
     },
     experience: [createEmptyExperience()],
     education: [createEmptyEducation()],

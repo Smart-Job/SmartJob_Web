@@ -6,6 +6,7 @@
       <p class="cv-headline" *ngIf="cv.basics.headline" [style.color]="cv.accentColor">
         {{ cv.basics.headline }}
       </p>
+      <p class="cv-level" *ngIf="cv.basics.experienceLevel">{{ cv.basics.experienceLevel }}</p>
 
       <ul class="cv-contact">
         <li *ngIf="cv.basics.email">{{ cv.basics.email }}</li>
@@ -15,7 +16,6 @@
       </ul>
     </div>
 
-    <!-- Mẫu tối giản nên ảnh nhỏ và không viền màu; không có ảnh thì không chừa chỗ. -->
     <img class="cv-head-avatar" *ngIf="cv.basics.avatar" [src]="cv.basics.avatar" alt=""/>
   </header>
 

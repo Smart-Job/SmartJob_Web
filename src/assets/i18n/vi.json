@@ -8,7 +8,9 @@
     "loading": "Đang tải...",
     "systemError": "Lỗi hệ thống",
     "networkError": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
-    "close": "Đóng"
+    "sessionExpired": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
+    "close": "Đóng",
+    "mascotBoop": "Chọc Jobi"
   },
   "menu": {
     "home": "Trang chủ",
@@ -17,7 +19,8 @@
     "createCv": "Tạo CV",
     "login": "Đăng nhập",
     "logout": "Đăng xuất",
-    "language": "Ngôn ngữ"
+    "language": "Ngôn ngữ",
+    "profile": "Thông tin cá nhân"
   },
   "language": {
     "vi": "Tiếng Việt",
@@ -116,12 +119,14 @@
     "sectionProjects": "Dự án",
     "fullName": "Họ tên",
     "headline": "Vị trí ứng tuyển",
+    "experienceLevel": "Cấp độ kinh nghiệm",
+    "chooseOption": "-- Chọn --",
     "email": "Email",
     "phone": "Số điện thoại",
     "address": "Địa chỉ",
     "website": "Website / GitHub",
     "avatar": "Ảnh đại diện",
-    "avatarNote": "PNG, JPG hoặc WebP, tối đa 5MB. Ảnh sẽ được cắt vuông và thu về 400px.",
+    "avatarNote": "PNG, JPG hoặc WebP, tối đa 5MB. Ảnh được cắt vuông, thu về 400px rồi tải lên máy chủ.",
     "avatarPick": "Chọn ảnh",
     "avatarChange": "Đổi ảnh",
     "avatarRemove": "Xoá ảnh",
@@ -149,7 +154,29 @@
     "addSkill": "Thêm kỹ năng",
     "addProject": "Thêm dự án",
     "present": "Hiện tại",
-    "previewNote": "Xem trước, cập nhật ngay khi bạn gõ"
+    "previewNote": "Xem trước, cập nhật ngay khi bạn gõ",
+    "avatarNeedLogin": "Bạn cần đăng nhập để tải ảnh lên.",
+    "avatarUploading": "Đang tải lên..."
+  },
+  "profile": {
+    "title": "Thông tin cá nhân",
+    "subtitle": "Xem và cập nhật hồ sơ tài khoản của bạn.",
+    "account": "Tài khoản",
+    "fullName": "Họ tên",
+    "email": "Email",
+    "verified": "Đã xác thực",
+    "unverified": "Chưa xác thực",
+    "retry": "Thử lại",
+    "loadFailed": "Không tải được thông tin cá nhân.",
+    "password": "Đổi mật khẩu",
+    "currentPassword": "Mật khẩu hiện tại",
+    "newPassword": "Mật khẩu mới",
+    "confirmPassword": "Nhập lại mật khẩu mới",
+    "changePassword": "Đổi mật khẩu",
+    "passwordHint": "Mật khẩu mới phải từ {{min}} ký tự trở lên.",
+    "passwordTooShort": "Mật khẩu mới quá ngắn, cần ít nhất {{min}} ký tự.",
+    "passwordMismatch": "Hai lần nhập mật khẩu mới không khớp nhau.",
+    "readOnlyNote": "Họ tên và email do quản trị viên quản lý, không sửa được tại đây."
   },
   "footer": {
     "address": "Địa chỉ",

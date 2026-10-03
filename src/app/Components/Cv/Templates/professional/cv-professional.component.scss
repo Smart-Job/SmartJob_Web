@@ -1,18 +1,16 @@
+// Style mẫu CV chuyên nghiệp.
+
 @use '../cv-page' as *;
 
 :host {
   @include cv-page;
 }
 
-// Hai cột chạy hết chiều cao trang: cột trái phải phủ màu tới tận mép dưới kể
-// cả khi nội dung bên đó ngắn hơn bên phải.
 .cv {
   display: grid;
   grid-template-columns: 265px 1fr;
   min-height: $cv-page-height;
 }
-
-/* ---------- Cột trái ---------- */
 
 .cv-side {
   padding: 40px 26px;
@@ -37,7 +35,7 @@
   font-size: 30px;
   font-weight: 600;
   letter-spacing: .02em;
-  // Nền sáng hơn màu nhấn một chút, tự pha từ chính nó nên đổi màu nào cũng hợp.
+
   background-color: rgba(255, 255, 255, .18);
   border: 2px solid rgba(255, 255, 255, .35);
   border-radius: 50%;
@@ -53,6 +51,13 @@
   margin-top: 5px;
   font-size: 12px;
   color: rgba(255, 255, 255, .85);
+  text-align: center;
+}
+
+.cv-level {
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, .72);
   text-align: center;
 }
 
@@ -126,8 +131,6 @@
     border-radius: inherit;
   }
 }
-
-/* ---------- Cột phải ---------- */
 
 .cv-main {
   padding: 44px 40px;

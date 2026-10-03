@@ -1,18 +1,12 @@
 <header class="site-header">
   <div class="header-inner">
 
-    <!-- ---------- Nút 3 gạch + menu chức năng ---------- -->
-    <!-- Đặt trước logo: vị trí người dùng quen tìm menu nhất, và để thanh header
-         không phải nhồi thêm nút nào nữa. -->
     <div class="nav-menu">
       <button type="button" class="nav-toggle"
               [class.open]="menuOpen"
               [attr.aria-expanded]="menuOpen"
               [attr.aria-label]="'menu.functions' | translate"
               (click)="toggleMenu($event)">
-        <!-- Ba vạch vẽ bằng SVG chứ không phải ba thẻ <span>: SVG rasterize theo
-             viewBox nên ba vạch luôn dài bằng nhau, không phụ thuộc mức thu phóng
-             của Windows hay phép canh giữa của flex. -->
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" aria-hidden="true">
           <line x1="3" y1="7" x2="21" y2="7"/>
@@ -22,30 +16,13 @@
       </button>
 
       <div class="nav-panel" *ngIf="menuOpen">
-        <a routerLink="/cv/create" class="nav-panel-item">
+        <a class="nav-panel-item" *ngFor="let item of menu" [routerLink]="item.link">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M11.5 2.5H6A1.5 1.5 0 0 0 4.5 4v12A1.5 1.5 0 0 0 6 17.5h8a1.5 1.5 0 0 0 1.5-1.5V6.5Z"/>
-            <path d="M11.5 2.5v4h4"/>
-            <path d="M10 10v4M8 12h4"/>
+            <path [attr.d]="item.icon"/>
           </svg>
-          <span>{{ 'menu.createCv' | translate }}</span>
+          <span>{{ item.labelKey | translate }}</span>
         </a>
-
-        <!-- Menu động từ server nối tiếp bên dưới. Gạch ngăn chỉ hiện khi thật
-             sự có mục, nếu không sẽ thành một vạch lơ lửng ở đáy tấm menu. -->
-        <span class="nav-panel-line" *ngIf="menu.length"></span>
-
-        <div class="nav-panel-group" *ngFor="let item of menu">
-          <button type="button" class="nav-panel-item" (click)="onClickMenu(item)">
-            <span>{{ item.name }}</span>
-          </button>
-
-          <button type="button" class="nav-panel-sub" *ngFor="let child of item.children"
-                  (click)="onClickMenu(child)">
-            {{ child.name }}
-          </button>
-        </div>
       </div>
     </div>
 
@@ -75,14 +52,45 @@
         {{ 'menu.login' | translate }}
       </a>
 
-      <button *ngIf="isLoggedIn()" type="button" class="header-logout" (click)="onLogOut()">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12.5 6V4.5a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H11a1.5 1.5 0 0 0 1.5-1.5V14"/>
-          <path d="M8 10h9m-3-3 3 3-3 3"/>
-        </svg>
-        <span>{{ 'menu.logout' | translate }}</span>
-      </button>
+      <div class="user-menu" *ngIf="isLoggedIn()">
+        <button type="button" class="user-button" [class.open]="userOpen"
+                [attr.aria-expanded]="userOpen"
+                [attr.aria-label]="'menu.account' | translate"
+                (click)="toggleUser($event)">
+          <span class="user-avatar">{{ initials }}</span>
+        </button>
+
+        <div class="user-panel" *ngIf="userOpen">
+          <div class="user-head">
+            <span class="user-avatar user-avatar--lg">{{ initials }}</span>
+            <div class="user-id">
+              <b>{{ user?.fullName }}</b>
+              <span>{{ user?.email }}</span>
+            </div>
+          </div>
+
+          <span class="user-line"></span>
+
+          <a routerLink="/profile" class="user-item">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10" cy="7" r="3.2"/>
+              <path d="M4.3 16.6a5.7 5.7 0 0 1 11.4 0"/>
+            </svg>
+            <span>{{ 'menu.profile' | translate }}</span>
+          </a>
+
+          <!-- Thêm mục tài khoản khác vào phía trên nút đăng xuất. -->
+          <button type="button" class="user-item" (click)="onLogOut()">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.5 6V4.5a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H11a1.5 1.5 0 0 0 1.5-1.5V14"/>
+              <path d="M8 10h9m-3-3 3 3-3 3"/>
+            </svg>
+            <span>{{ 'menu.logout' | translate }}</span>
+          </button>
+        </div>
+      </div>
     </div>
 
   </div>

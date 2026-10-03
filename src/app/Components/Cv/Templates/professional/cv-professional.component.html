@@ -1,9 +1,6 @@
 <article class="cv">
 
-  <!-- ---------- Cột trái ---------- -->
   <aside class="cv-side" [style.backgroundColor]="cv.accentColor">
-    <!-- Chưa có ảnh thì lấy hai chữ cái đầu của tên thay thế, để khung tròn không
-         trống trơn — CV in ra vẫn nhìn được. -->
     <div class="cv-avatar">
       <img *ngIf="cv.basics.avatar" [src]="cv.basics.avatar" alt=""/>
       <span *ngIf="!cv.basics.avatar">{{ initials }}</span>
@@ -11,6 +8,7 @@
 
     <h1>{{ cv.basics.fullName }}</h1>
     <p class="cv-headline" *ngIf="cv.basics.headline">{{ cv.basics.headline }}</p>
+    <p class="cv-level" *ngIf="cv.basics.experienceLevel">{{ cv.basics.experienceLevel }}</p>
 
     <section class="cv-side-block" *ngIf="cv.basics.email || cv.basics.phone || cv.basics.address || cv.basics.website">
       <h2>{{ 'cv.sectionContact' | translate }}</h2>
@@ -43,7 +41,6 @@
     </section>
   </aside>
 
-  <!-- ---------- Cột phải ---------- -->
   <div class="cv-main">
 
     <section class="cv-block" *ngIf="cv.basics.summary">

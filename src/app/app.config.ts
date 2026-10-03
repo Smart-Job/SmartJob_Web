@@ -1,5 +1,7 @@
+// Cấu hình khởi động ứng dụng: router, HttpClient, interceptor, đa ngữ.
+
 import {HttpClient, provideHttpClient, withInterceptors} from '@angular/common/http';
-import {ApplicationConfig, importProvidersFrom} from '@angular/core';
+import {ApplicationConfig, importProvidersFrom, isDevMode} from '@angular/core';
 import {provideRouter, withViewTransitions} from '@angular/router';
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {TranslateHttpLoader} from '@ngx-translate/http-loader';
@@ -8,17 +10,17 @@ import {DEFAULT_LANGUAGE} from './app.constants';
 import {routes} from './app.routes';
 import {authInterceptor} from './Services/authInterceptor';
 
-// Hằng số (API_URL, GOOGLE_CLIENT_ID, danh sách ngôn ngữ) nằm ở app.constants.ts
-// chứ không ở đây — xem phần giải thích vòng lặp import trong file đó.
-
+// File dịch không có mã băm trong tên nên trình duyệt hay giữ bản cũ. Lúc phát
+// triển gắn thêm tham số thời gian để luôn tải bản mới; bản production giữ
+// nguyên để còn cache được.
 export function httpLoaderFactory(http: HttpClient): TranslateHttpLoader {
-  return new TranslateHttpLoader(http, './assets/i18n/', '.json');
+  const suffix = isDevMode() ? `.json?t=${Date.now()}` : '.json';
+  return new TranslateHttpLoader(http, './assets/i18n/', suffix);
 }
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    // withViewTransitions: trinh duyet chup anh trang cu va trang moi roi tu noi
-    // chuyen dong giua hai anh do, nen khong con nhat cat giua hai trang.
+
     provideRouter(routes, withViewTransitions()),
     provideHttpClient(withInterceptors([authInterceptor])),
     importProvidersFrom(

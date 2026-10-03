@@ -6,12 +6,6 @@ import {buildHeaders} from './apiHeader';
 import {TokenService} from './tokenService';
 import {User} from '../Models/user';
 
-/**
- * Mẫu service cho dự án mới. Cách dùng trong component giữ nguyên như cũ:
- *   userService: UserService = new UserService(this.http);
- *
- * Copy khối hàm bên dưới để thêm API mới.
- */
 export class UserService {
   constructor(private http: HttpClient) {
   }
@@ -89,6 +83,12 @@ export class UserService {
     return this.http.post<ResponseBackend>(this.apiUrl, registerData, {headers: buildHeaders()});
   }
 
+  getMe(): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'auth/me';
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
   getCustomerInfo(): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'user/info';
     this.idToken = this.tokenService.getToken();
@@ -105,14 +105,26 @@ export class UserService {
     return this.http.put<ResponseBackend>(this.apiUrl, changeUserData, {headers: buildHeaders(this.idToken)});
   }
 
-  changePassword(oldPassword: string, newPassword: string, confirmPassword: string): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'user/change-password';
+  changePassword(currentPassword: string, newPassword: string, confirmPassword: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'auth/change-password';
     this.idToken = this.tokenService.getToken();
     const changePasswordData = {
-      oldPassword: oldPassword,
+      currentPassword: currentPassword,
       newPassword: newPassword,
       confirmPassword: confirmPassword
     };
-    return this.http.put<ResponseBackend>(this.apiUrl, changePasswordData, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(this.apiUrl, changePasswordData, {headers: buildHeaders(this.idToken)});
+  }
+
+  getSettings(): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'users/me/settings';
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
+  updateSettings(language: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'users/me/settings';
+    this.idToken = this.tokenService.getToken();
+    return this.http.patch<ResponseBackend>(this.apiUrl, {language: language}, {headers: buildHeaders(this.idToken)});
   }
 }

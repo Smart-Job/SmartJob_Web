@@ -1,0 +1,18 @@
+// Biến dùng chung cho mọi style. Nạp bằng:  @use '<đường dẫn>/styles/tokens' as *;
+
+$brand: #84CC16;
+$brand-light: #A3E635;
+$brand-mid: #65A30D;
+$brand-dark: #4D7C0F;
+$brand-deep: #3F6212;
+
+$ink: #12190B;
+$muted: #6B7A5E;
+$line: #E2E8DA;
+$line-hover: #C9D4BB;
+$field: #FBFDF7;
+$tint: #F1F5E9;
+$ground: #F6F9F1;
+
+// styles.scss đặt font toàn cục là Times New Roman, mọi màn hình đều cần sans-serif.
+$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;

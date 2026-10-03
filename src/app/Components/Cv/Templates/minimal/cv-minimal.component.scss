@@ -1,3 +1,5 @@
+// Style mẫu CV tối giản.
+
 @use '../cv-page' as *;
 
 :host {
@@ -7,8 +9,6 @@
 .cv {
   padding: 62px 68px;
 }
-
-/* ---------- Đầu trang ---------- */
 
 .cv-head {
   display: flex;
@@ -27,7 +27,6 @@
   }
 }
 
-// min-width: 0 cho khối chữ co lại được, nếu không tên dài sẽ đẩy ảnh ra ngoài giấy.
 .cv-head-text {
   min-width: 0;
 }
@@ -49,6 +48,13 @@
   text-transform: uppercase;
 }
 
+.cv-level {
+  margin-top: 4px;
+  font-family: $cv-sans;
+  font-size: 11.5px;
+  color: $cv-muted;
+}
+
 .cv-contact {
   display: flex;
   flex-wrap: wrap;
@@ -59,16 +65,12 @@
   color: $cv-muted;
   list-style: none;
 
-  // Dấu chấm ngăn cách tự sinh, khỏi phải nhét <span>&middot;</span> vào template
-  // rồi phải tính xem mục nào là mục cuối.
   li + li::before {
     content: '·';
     margin-right: 18px;
     margin-left: -12px;
   }
 }
-
-/* ---------- Mục ---------- */
 
 .cv-block {
   margin-bottom: 26px;
@@ -127,8 +129,6 @@
   font-size: 12.5px;
   text-align: justify;
 }
-
-/* ---------- Kỹ năng ---------- */
 
 .cv-skills {
   display: grid;

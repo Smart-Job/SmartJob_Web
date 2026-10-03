@@ -1,9 +1,10 @@
+// Mẫu CV tối giản: một cột, nhiều khoảng trắng, chia mục bằng gạch kẻ.
+
 import {CommonModule} from '@angular/common';
 import {Component, Input} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
 import {CvData, formatMonth} from '../../../../Models/cv';
 
-/** Mẫu tối giản: một cột, nhiều khoảng trắng, chỉ dùng gạch kẻ để chia mục. */
 @Component({
   selector: 'app-cv-minimal',
   standalone: true,

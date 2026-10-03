@@ -1,14 +1,5 @@
 import {User} from '../Models/user';
 
-/**
- * Đọc/ghi phiên đăng nhập trong localStorage. Cả user lẫn token đều nằm trong
- * một key 'user' duy nhất, không còn key 'idToken' riêng.
- *
- *   tokenService: TokenService = new TokenService();
- *
- * Không lo chuyện token hết hạn ở đây — authInterceptor bắt 401 rồi tự refresh
- * và gọi lại request.
- */
 export class TokenService {
   constructor() {
   }

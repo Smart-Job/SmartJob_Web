@@ -1,7 +1,5 @@
 {
-    "skipDangerousModePermissionPrompt": true,
     "permissions": {
-        "defaultMode": "bypassPermissions",
         "allow": [
             "Bash",
             "PowerShell",

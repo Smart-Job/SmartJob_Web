@@ -1,5 +1,5 @@
 import {CommonModule} from '@angular/common';
-import {HttpClient, HttpClientModule} from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {Component} from '@angular/core';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -10,7 +10,7 @@ import {MenuComponent} from '../../Share/menu/menu.component';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, HttpClientModule, CommonModule, TranslateModule, MenuComponent, EndPageComponent],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, TranslateModule, MenuComponent, EndPageComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
