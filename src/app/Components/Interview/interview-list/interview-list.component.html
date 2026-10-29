@@ -1,0 +1,438 @@
+<app-menu></app-menu>
+
+<main class="iv-page work">
+
+  <header class="iv-bar" *ngIf="!isDetail">
+    <h1>{{ 'iv.title' | translate }}</h1>
+    <p *ngIf="!loading && !failed && !isGuest">{{ 'iv.found' | translate: {count: totalItems} }}</p>
+  </header>
+
+  <!-- Mo mot buoi la roi khoi danh sach, nen phai co duong ve. backQuery giu
+       nguyen bo loc cua danh sach, ke ca khi tai lai trang. -->
+  <header class="iv-bar" *ngIf="isDetail">
+    <a class="iv-link iv-back" [routerLink]="['/interviews']" [queryParams]="backQuery">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 5-5 5 5 5"/>
+      </svg>
+      {{ 'iv.back' | translate }}
+    </a>
+  </header>
+
+  <!-- Màn này chỉ có nghĩa khi đã đăng nhập: lịch phỏng vấn là của một người. -->
+  <div class="iv-empty" *ngIf="isGuest">
+    <p>{{ 'iv.guest' | translate }}</p>
+    <button type="button" class="btn btn--primary" (click)="goLogin()">{{ 'menu.login' | translate }}</button>
+  </div>
+
+  <ng-container *ngIf="!isGuest && !isDetail">
+
+    <form class="iv-filters" (ngSubmit)="onSearch()">
+      <div class="iv-field">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="9" r="6"/>
+          <path d="m13.5 13.5 3.5 3.5"/>
+        </svg>
+        <input type="text" [(ngModel)]="keyword" name="keyword" maxlength="150"
+               [placeholder]="'iv.searchPlaceholder' | translate"
+               [attr.aria-label]="'iv.searchPlaceholder' | translate"/>
+      </div>
+
+      <button type="submit" class="btn btn--primary">{{ 'iv.search' | translate }}</button>
+      <button type="button" class="iv-link" *ngIf="hasFilter" (click)="clearFilters()">
+        {{ 'iv.clear' | translate }}
+      </button>
+    </form>
+
+    <!-- Hai bộ lọc đứng trước trạng thái, vì chúng trả lời đúng hai câu người ta
+         mở màn này ra để hỏi: tôi còn nợ ai câu trả lời nào, và sắp tới có gì. -->
+    <div class="iv-tabs" role="group" [attr.aria-label]="'iv.filterLabel' | translate">
+      <button type="button" class="iv-tab iv-tab--ask" [class.is-on]="onlyAction"
+              [attr.aria-pressed]="onlyAction" (click)="toggleAction()">
+        {{ 'iv.onlyAction' | translate }}
+      </button>
+      <button type="button" class="iv-tab" [class.is-on]="onlyUpcoming"
+              [attr.aria-pressed]="onlyUpcoming" (click)="toggleUpcoming()">
+        {{ 'iv.onlyUpcoming' | translate }}
+      </button>
+
+      <span class="iv-sep" aria-hidden="true"></span>
+
+      <button type="button" class="iv-tab" *ngFor="let status of tabs"
+              [class.is-on]="isPicked(status)" [attr.aria-pressed]="isPicked(status)"
+              (click)="toggleStatus(status)">
+        <i class="iv-dot" [attr.data-s]="status" aria-hidden="true"></i>
+        {{ statusText(status) }}
+      </button>
+    </div>
+
+    <p class="iv-scope" *ngIf="ofApplication">
+      {{ 'iv.ofApplication' | translate }}
+      <a [routerLink]="['/applications', ofApplication]">{{ 'iv.seeApplication' | translate }}</a>
+      <button type="button" class="iv-link" (click)="clearFilters()">{{ 'iv.allRounds' | translate }}</button>
+    </p>
+
+    <div class="iv-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="iv-state" *ngIf="failed && !loading">
+      <span>{{ 'iv.loadFailed' | translate }}</span>
+      <button type="button" class="btn btn--primary" (click)="search()">{{ 'iv.retry' | translate }}</button>
+    </div>
+
+    <div class="iv-empty" *ngIf="!loading && !failed && !items.length">
+      <p>{{ (hasFilter ? 'iv.noMatch' : 'iv.empty') | translate }}</p>
+      <button type="button" class="iv-link" *ngIf="hasFilter" (click)="clearFilters()">
+        {{ 'iv.clear' | translate }}
+      </button>
+      <a class="btn btn--primary" *ngIf="!hasFilter" routerLink="/applications">
+        {{ 'iv.seeApplications' | translate }}
+      </a>
+    </div>
+
+    <div class="iv-body" *ngIf="!loading && !failed && items.length">
+
+      <nav class="iv-list" [attr.aria-label]="'iv.listLabel' | translate">
+        <ul>
+          <li class="iv-row" *ngFor="let row of items">
+            <!-- Dẫn hàng bằng ô lịch chứ không bằng logo công ty: người ta dò
+                 lịch phỏng vấn theo ngày, không theo tên công ty. -->
+            <span class="iv-cal" aria-hidden="true">
+              <b>{{ dayNumber(row.scheduledAt) }}</b>
+              <i>{{ monthName(row.scheduledAt) }}</i>
+            </span>
+
+            <span class="iv-row-text">
+              <b class="iv-row-title" [attr.id]="'iv-title-' + row.id">{{ roundName(row) }}</b>
+              <span class="iv-row-sub">{{ companyName(row) }} · {{ clock(row.scheduledAt) }} · {{ typeText(row) }}</span>
+            </span>
+
+            <span class="iv-marks">
+              <span class="iv-pill" [attr.data-s]="row.status"><i aria-hidden="true"></i>{{ statusText(row.status) }}</span>
+              <span class="iv-need" *ngIf="row.needsAction">{{ 'iv.needsYou' | translate }}</span>
+            </span>
+
+            <!-- Mũi nhọn giờ nói "mở ra" chứ không nói "đang chọn", nên hàng nào cũng có. -->
+            <svg class="iv-point" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m8 5 5 5-5 5"/>
+            </svg>
+
+            <!-- Liên kết phủ cả hàng, không phải nút: mở tab mới và sao chép
+                 địa chỉ đều được, đúng nghĩa một hàng dẫn sang trang khác. -->
+            <a class="iv-row-hit" [routerLink]="['/interviews', row.id]"
+               [attr.aria-labelledby]="'iv-title-' + row.id"></a>
+          </li>
+        </ul>
+
+        <nav class="iv-pages" *ngIf="totalPages > 1" [attr.aria-label]="'iv.pagesLabel' | translate">
+          <button type="button" class="iv-step" [disabled]="page === 0" (click)="goPage(page - 1)">
+            {{ 'iv.prev' | translate }}
+          </button>
+          <span>{{ 'iv.pageOf' | translate: {page: page + 1, total: totalPages} }}</span>
+          <button type="button" class="iv-step" [disabled]="page + 1 >= totalPages" (click)="goPage(page + 1)">
+            {{ 'iv.next' | translate }}
+          </button>
+        </nav>
+      </nav>
+
+    </div>
+
+  </ng-container>
+
+  <!-- Man chi tiet: mot buoi chiem ca trang, khong con la cot ben phai. -->
+  <ng-container *ngIf="!isGuest && isDetail">
+
+    <div class="iv-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="iv-state" *ngIf="failed && !loading">
+      <span>{{ 'iv.oneFailed' | translate }}</span>
+      <button type="button" class="btn btn--primary" (click)="reload()">{{ 'iv.retry' | translate }}</button>
+    </div>
+
+    <div class="iv-body" *ngIf="detail as row">
+      <article class="iv-detail">
+
+        <header class="iv-head">
+          <div class="iv-head-text">
+            <h1>{{ roundName(row) }}</h1>
+            <p class="iv-co">{{ companyName(row) }}</p>
+            <p class="iv-links">
+              <a *ngIf="row.post" [routerLink]="['/jobs', row.post.id]">{{ 'iv.seePost' | translate }}</a>
+              <span aria-hidden="true" *ngIf="row.post"> · </span>
+              <a [routerLink]="['/applications', row.applicationId]">{{ 'iv.seeApplication' | translate }}</a>
+            </p>
+          </div>
+          <span class="iv-pill" [attr.data-s]="row.status"><i aria-hidden="true"></i>{{ statusText(row.status) }}</span>
+        </header>
+
+        <!-- Khối giờ: thứ lớn nhất của khung, vì câu hỏi đầu tiên của ứng viên
+             luôn là "khi nào". Buổi đã qua thì khối xám lại, không đòi mắt nữa. -->
+        <section class="iv-when" [class.is-past]="isPast(row)">
+          <p class="iv-when-day">{{ fullDate(row.scheduledAt) }}</p>
+          <p class="iv-when-at">
+            <b>{{ clock(row.scheduledAt) }}</b>
+            <span *ngIf="endClock(row)">– {{ endClock(row) }}</span>
+            <em *ngIf="row.durationMinutes">{{ 'iv.minutes' | translate: {m: row.durationMinutes} }}</em>
+          </p>
+          <p class="iv-when-kind">{{ typeText(row) }}</p>
+          <p class="iv-count" *ngIf="!isOver(row) && countdown(row.scheduledAt) as left">
+            {{ 'iv.starts' | translate: {left: left} }}
+          </p>
+        </section>
+
+        <p class="iv-over" *ngIf="overWhy">{{ overWhy }}</p>
+
+        <!-- Dải trả lời. Đặt ngay dưới khối giờ chứ không ở cuối trang: màn này
+             tồn tại để lấy một câu trả lời, không phải để đọc. -->
+        <section class="iv-do" *ngIf="panel || canConfirm(row) || canDecline(row) || canAskTime(row)">
+
+          <ng-container *ngIf="!panel">
+            <p class="iv-do-ask" *ngIf="row.needsAction">{{ 'iv.needsYouLong' | translate }}</p>
+
+            <div class="iv-do-row">
+              <button type="button" class="btn btn--primary" *ngIf="canConfirm(row)"
+                      [disabled]="busy" (click)="confirm()">
+                {{ (busy ? 'iv.sending' : 'iv.confirm') | translate }}
+              </button>
+              <!-- Đề xuất giờ khác là lối rẽ, không phải việc chính, nên nó
+                   đứng ở hạng chữ chứ không mang hình một cái nút. -->
+              <button type="button" class="iv-link" *ngIf="canAskTime(row)"
+                      [disabled]="busy" (click)="openTime()">
+                {{ 'iv.askTime' | translate }}
+              </button>
+              <button type="button" class="btn btn--stop" *ngIf="canDecline(row)"
+                      [disabled]="busy" (click)="openDecline()">
+                {{ 'iv.decline' | translate }}
+              </button>
+            </div>
+
+            <p class="iv-hint" *ngIf="canAskTime(row)">
+              {{ 'iv.timesLeft' | translate: {n: timesLeft(row)} }}
+            </p>
+            <p class="iv-hint" *ngIf="row.status === 'CONFIRMED' && row.confirmedAt">
+              {{ 'iv.confirmedAt' | translate: {at: dateTime(row.confirmedAt)} }}
+            </p>
+          </ng-container>
+
+          <!-- Từ chối: lý do là bắt buộc, và nhận lời rồi mới rút là một chuyện
+               khác hẳn nên lời cảnh báo cũng khác. -->
+          <form class="iv-panel" *ngIf="panel === 'decline'" (ngSubmit)="submitDecline()" #panelBox
+                tabindex="-1" role="alertdialog" aria-live="assertive"
+                [attr.aria-label]="'iv.decline' | translate">
+            <p class="iv-warn">
+              {{ (row.status === 'CONFIRMED' ? 'iv.declineWarnAfter' : 'iv.declineWarn') | translate }}
+            </p>
+            <label class="iv-f">
+              <span>
+                {{ 'iv.declineWhy' | translate }}
+                <em>{{ declineReason.length }}/500</em>
+              </span>
+              <textarea [(ngModel)]="declineReason" name="declineReason" rows="3" maxlength="500"
+                        required [disabled]="busy"
+                        [placeholder]="'iv.declineWhyHint' | translate"></textarea>
+            </label>
+            <div class="iv-panel-foot">
+              <button type="submit" class="btn btn--stop" [disabled]="busy || !declineReason.trim()">
+                {{ (busy ? 'iv.sending' : 'iv.declineSend') | translate }}
+              </button>
+              <button type="button" class="iv-link" [disabled]="busy" (click)="closePanel()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </form>
+
+          <!-- Xin đổi giờ: chào ra vài khung để nhà tuyển dụng chọn một. -->
+          <form class="iv-panel" *ngIf="panel === 'time'" (ngSubmit)="submitTime(false)" #panelBox
+                tabindex="-1" [attr.aria-label]="'iv.askTime' | translate">
+            <p class="iv-warn">{{ 'iv.askTimeWarn' | translate: {n: timesLeft(row)} }}</p>
+
+            <div class="iv-slots">
+              <div class="iv-slot" *ngFor="let slot of times; let i = index; trackBy: trackByIndex">
+                <label class="iv-f">
+                  <span>{{ 'iv.slot' | translate: {n: i + 1} }}</span>
+                  <input type="datetime-local" [(ngModel)]="times[i]" [name]="'slot' + i"
+                         [min]="minTime" [disabled]="busy"/>
+                </label>
+                <button type="button" class="iv-link" *ngIf="times.length > 1"
+                        [disabled]="busy" (click)="dropTime(i)"
+                        [attr.aria-label]="'iv.dropSlot' | translate: {n: i + 1}">{{ 'iv.drop' | translate }}</button>
+              </div>
+            </div>
+
+            <button type="button" class="iv-link" *ngIf="times.length < maxTimes"
+                    [disabled]="busy" (click)="addTime()">
+              {{ 'iv.addSlot' | translate }}
+            </button>
+
+            <label class="iv-f">
+              <span>
+                {{ 'iv.askWhy' | translate }}
+                <em>{{ timeReason.length }}/500</em>
+              </span>
+              <textarea [(ngModel)]="timeReason" name="timeReason" rows="3" maxlength="500"
+                        required [disabled]="busy"
+                        [placeholder]="'iv.askWhyHint' | translate"></textarea>
+            </label>
+
+            <div class="iv-panel-foot">
+              <button type="submit" class="btn btn--primary" [disabled]="busy || !timeReason.trim()">
+                {{ (busy ? 'iv.sending' : 'iv.askSend') | translate }}
+              </button>
+              <button type="button" class="iv-link" [disabled]="busy" (click)="closePanel()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+
+            <!-- Backend chặn lần gửi đầu khi giờ chào ra đụng một buổi khác và
+                 chờ người dùng khẳng định lại; lối gửi đè chỉ mở sau khi hỏng. -->
+            <p class="iv-again" *ngIf="blocked">
+              {{ 'iv.forceHint' | translate }}
+              <button type="button" class="iv-link" [disabled]="busy" (click)="submitTime(true)">
+                {{ 'iv.forceSend' | translate }}
+              </button>
+            </p>
+          </form>
+
+          <!-- Rút lời xin đổi giờ: hỏi lại vì lượt xin có hạn. -->
+          <div class="iv-panel" *ngIf="panel === 'pull'" #panelBox tabindex="-1"
+               role="alertdialog" aria-live="assertive" [attr.aria-label]="'iv.pull' | translate">
+            <p class="iv-warn">{{ 'iv.pullWarn' | translate: {n: timesLeft(row)} }}</p>
+            <div class="iv-panel-foot">
+              <button type="button" class="btn btn--stop" [disabled]="busy" (click)="submitPull()">
+                {{ (busy ? 'iv.sending' : 'iv.pullSend') | translate }}
+              </button>
+              <button type="button" class="iv-link" [disabled]="busy" (click)="closePanel()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lời xin đổi giờ đang chờ trả lời. -->
+        <section class="iv-note iv-note--wait" *ngIf="pendingTime(row) as ask">
+          <h3>{{ 'iv.waiting' | translate }}</h3>
+          <ul class="iv-slots-view">
+            <li *ngFor="let at of ask.proposedTimes">{{ dateTime(at) }}</li>
+          </ul>
+          <p *ngIf="ask.reason">{{ ask.reason }}</p>
+          <button type="button" class="iv-link" *ngIf="!panel" [disabled]="busy" (click)="openPull()">
+            {{ 'iv.pull' | translate }}
+          </button>
+        </section>
+
+        <!-- Phòng trực tuyến. Cửa vào phòng do backend mở, không suy từ giờ hẹn. -->
+        <section class="iv-block iv-room" *ngIf="row.type === 'ONLINE' && !isOver(row)">
+          <h3>{{ 'iv.room' | translate }}</h3>
+
+          <ng-container [ngSwitch]="joinState(row)">
+            <div *ngSwitchCase="'open'">
+              <button type="button" class="btn btn--go" [disabled]="joining" (click)="join()">
+                {{ (joining ? 'iv.opening' : 'iv.join') | translate }}
+              </button>
+              <p class="iv-hint" *ngIf="row.joinClosesAt">
+                {{ 'iv.roomShuts' | translate: {at: clock(row.joinClosesAt)} }}
+              </p>
+            </div>
+
+            <p class="iv-hint" *ngSwitchCase="'soon'">
+              {{ 'iv.roomOpens' | translate: {at: clock(row.joinOpensAt)} }}
+              <ng-container *ngIf="countdown(row.joinOpensAt) as left"> · {{ left }}</ng-container>
+            </p>
+
+            <p class="iv-hint" *ngSwitchCase="'shut'">{{ 'iv.roomShut' | translate }}</p>
+            <p class="iv-hint" *ngSwitchDefault>{{ 'iv.roomLater' | translate }}</p>
+          </ng-container>
+
+          <p class="iv-hint">{{ 'iv.roomNote' | translate }}</p>
+        </section>
+
+        <!-- Nơi phỏng vấn trực tiếp. -->
+        <section class="iv-block" *ngIf="row.type === 'ONSITE' && addressText(row)">
+          <h3>{{ 'iv.place' | translate }}</h3>
+          <p class="iv-text">{{ addressText(row) }}</p>
+          <a class="iv-link" *ngIf="mapUrl(row)" [href]="mapUrl(row)" target="_blank" rel="noopener">
+            {{ 'iv.openMap' | translate }}
+          </a>
+        </section>
+
+        <section class="iv-block" *ngIf="row.contactInfo">
+          <h3>{{ 'iv.contact' | translate }}</h3>
+          <p class="iv-text">{{ row.contactInfo }}</p>
+        </section>
+
+        <section class="iv-note" *ngIf="row.noteForCandidate">
+          <h3>{{ 'iv.note' | translate }}</h3>
+          <p>{{ row.noteForCandidate }}</p>
+        </section>
+
+        <section class="iv-note iv-note--stop" *ngIf="row.status === 'DECLINED' && row.declineReason">
+          <h3>{{ 'iv.youDeclined' | translate }}</h3>
+          <p>{{ row.declineReason }}</p>
+        </section>
+
+        <section class="iv-note iv-note--stop" *ngIf="row.status === 'CANCELLED' && row.cancelReason">
+          <h3>{{ 'iv.cancelReason' | translate }}</h3>
+          <p>{{ row.cancelReason }}</p>
+        </section>
+
+        <!-- Kết quả: chỉ vẽ khi nhà tuyển dụng đồng ý chia sẻ. -->
+        <section class="iv-note iv-note--result" *ngIf="sharedFeedback(row) && row.feedback as say">
+          <h3>{{ 'iv.result' | translate }}</h3>
+          <p class="iv-verdict" *ngIf="say.result" [attr.data-s]="say.result">
+            <i aria-hidden="true"></i>{{ 'iv.verdict.' + say.result | translate }}
+          </p>
+          <dl class="iv-facts" *ngIf="say.technicalScore || say.communicationScore || say.englishScore">
+            <div *ngIf="say.technicalScore">
+              <dt>{{ 'iv.scoreTech' | translate }}</dt>
+              <dd>{{ say.technicalScore }}</dd>
+            </div>
+            <div *ngIf="say.communicationScore">
+              <dt>{{ 'iv.scoreTalk' | translate }}</dt>
+              <dd>{{ say.communicationScore }}</dd>
+            </div>
+            <div *ngIf="say.englishScore">
+              <dt>{{ 'iv.scoreEnglish' | translate }}</dt>
+              <dd>{{ say.englishScore }}</dd>
+            </div>
+          </dl>
+          <p *ngIf="say.comment">{{ say.comment }}</p>
+          <p *ngIf="say.nextStep">{{ 'iv.next.' + say.nextStep | translate }}</p>
+        </section>
+
+        <!-- Số phút có mặt, do máy chủ phòng họp ghi lại. -->
+        <dl class="iv-facts" *ngIf="row.callStartedAt">
+          <div>
+            <dt>{{ 'iv.callStart' | translate }}</dt>
+            <dd>{{ dateTime(row.callStartedAt) }}</dd>
+          </div>
+          <div *ngIf="minutesText(row.candidateAttendedSeconds)">
+            <dt>{{ 'iv.youAttended' | translate }}</dt>
+            <dd>{{ minutesText(row.candidateAttendedSeconds) }}</dd>
+          </div>
+          <div *ngIf="minutesText(row.bothAttendedSeconds)">
+            <dt>{{ 'iv.bothAttended' | translate }}</dt>
+            <dd>{{ minutesText(row.bothAttendedSeconds) }}</dd>
+          </div>
+        </dl>
+
+        <!-- Các lần xin đổi giờ đã khép lại. -->
+        <section class="iv-block" *ngIf="row.rescheduleRequests?.length">
+          <h3>{{ 'iv.askHistory' | translate }}</h3>
+          <ol class="iv-asks">
+            <li *ngFor="let ask of row.rescheduleRequests">
+              <b>{{ askStatusText(ask) }}</b>
+              <span>{{ dateTime(ask.createdAt) }}</span>
+              <span *ngIf="ask.selectedTime">{{ 'iv.movedTo' | translate: {at: dateTime(ask.selectedTime)} }}</span>
+              <span *ngIf="ask.reason">{{ ask.reason }}</span>
+              <span *ngIf="ask.responseNote">{{ ask.responseNote }}</span>
+            </li>
+          </ol>
+        </section>
+
+      </article>
+    </div>
+
+  </ng-container>
+
+</main>

@@ -1,0 +1,90 @@
+// Mô hình tin tuyển dụng theo API posts của backend.
+//
+// Hai API posts/search và posts/{id} trả về cùng một hình dạng, không có trường
+// nào chỉ riêng bản chi tiết, nên cả danh sách lẫn khung chi tiết dùng chung
+// kiểu này.
+
+import {Lookup} from './lookup';
+
+export interface JobCompany {
+  id: number;
+  name: string;
+  tradeName: string | null;
+  logoUrl: string | null;
+  verificationStatus: string;
+}
+
+export interface JobPlace {
+  code: number;
+  name: string;
+  nameEn: string;
+  divisionType: string;
+}
+
+export interface JobLocation {
+  id: number;
+  detailAddress: string | null;
+  longitude: number | null;
+  latitude: number | null;
+  ward: JobPlace | null;
+  province: JobPlace | null;
+}
+
+/**
+ * Mức lương. salaryMode quyết định đọc trường nào: RANGE thì dùng min và max,
+ * các kiểu khác dùng amount; thiếu cả ba thì coi như thoả thuận.
+ */
+export interface JobSalary {
+  id: number;
+  min: number | null;
+  max: number | null;
+  amount: number | null;
+  currency: string | null;
+  period: string | null;
+  salaryMode: string | null;
+  salaryTarget: string | null;
+}
+
+export interface Job {
+  id: number;
+  employerId: number;
+  company: JobCompany | null;
+  location: JobLocation | null;
+  title: string;
+  workType: string | null;
+  jobType: string | null;
+  description: string | null;
+  salary: JobSalary | null;
+  positions: number | null;
+  minExperience: number | null;
+  maxExperience: number | null;
+  experienceLevelCode: string | null;
+  experienceLevel: Lookup | null;
+  skillCodes: string[] | null;
+  skills: Lookup[] | null;
+  benefitCodes: string[] | null;
+  benefits: Lookup[] | null;
+  jobPositionCode: string | null;
+  jobPosition: Lookup | null;
+  showContactInformation: boolean;
+  activeDate: string | null;
+  expireDate: string | null;
+  status: string;
+  createdAt: string | null;
+  lastModifiedAt: string | null;
+}
+
+/** Bộ lọc gửi lên posts/search. Trường nào không lọc thì để null. */
+export interface JobFilter {
+  page: number;
+  size: number;
+  keyword: string;
+  jobPositionCode: string | null;
+  experienceLevelCode: string | null;
+  workType: string | null;
+  jobType: string | null;
+  /** Mã nhóm ngành lấy ở home/categories; rộng hơn jobPositionCode một bậc. */
+  categoryCode: string | null;
+  provinceCode: number | null;
+  skillCode: string | null;
+}

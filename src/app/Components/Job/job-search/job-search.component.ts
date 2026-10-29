@@ -1,0 +1,505 @@
+// Tìm việc: một màn danh sách, một màn chi tiết.
+//
+// /jobs là danh sách, /jobs/7 là toàn văn một tin. Không chia đôi màn nữa: một
+// tin tuyển dụng là mấy nghìn chữ mô tả, yêu cầu và quyền lợi — đọc nó trong
+// nửa màn là cuộn gấp đôi quãng đường cho cùng một lượng chữ.
+//
+// Bộ lọc của danh sách nằm trong chính đường dẫn, nên bấm quay lại trình duyệt
+// hay bấm đường về trên màn chi tiết đều trả đúng danh sách người ta rời đi.
+
+import {CommonModule} from '@angular/common';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {Component, OnInit} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {ApplyEligibility, SubmitApplication} from '../../../Models/application';
+import {Province} from '../../../Models/address';
+import {HomeCategory} from '../../../Models/home';
+import {Job, JobFilter} from '../../../Models/job';
+import {Lookup, LookupType} from '../../../Models/lookup';
+import {ResponseBackend} from '../../../Models/response';
+import {ResumeSummary} from '../../../Models/resume';
+import {AddressService} from '../../../Services/addressService';
+import {HomeService} from '../../../Services/homeService';
+import {JobService} from '../../../Services/jobService';
+import {JobText} from '../../../Services/jobText';
+import {LookupService} from '../../../Services/lookupService';
+import {TokenService} from '../../../Services/tokenService';
+import {ToastService} from '../../../Services/toastService';
+import {MenuComponent} from '../../Share/menu/menu.component';
+
+const PAGE_SIZE = 20;
+/** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
+const LIST_QUERY_KEY = 'jobs.filters';
+const MS_PER_DAY = 86400000;
+
+@Component({
+  selector: 'app-job-search',
+  standalone: true,
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent],
+  templateUrl: './job-search.component.html',
+  styleUrl: './job-search.component.scss'
+})
+export class JobSearchComponent implements OnInit {
+
+  jobs: Job[] = [];
+  selected: Job | null = null;
+  selectedId: number = 0;
+
+  loading: boolean = true;
+  failed: boolean = false;
+
+  keyword: string = '';
+  positionCode: string = '';
+  levelCode: string = '';
+  workType: string = '';
+  jobType: string = '';
+  /** Mã nhóm ngành: rộng hơn vị trí một bậc, gom nhiều vị trí vào một lựa chọn. */
+  categoryCode: string = '';
+  /** Mã tỉnh dưới dạng chữ để gắn vào ô chọn; gửi lên backend thì đổi sang số. */
+  provinceCode: string = '';
+  /** Mã kỹ năng — không có ô chọn riêng, chỉ đến từ từ khoá nóng ở trang chủ. */
+  skillCode: string = '';
+  /** Từ khoá của lần tìm gần nhất, không phải chữ đang gõ trong ô. */
+  searched: string = '';
+
+  positions: Lookup[] = [];
+  levels: Lookup[] = [];
+  categories: HomeCategory[] = [];
+  provinces: Province[] = [];
+  /** Hai danh mục này hiện còn rỗng ở backend nên bộ lọc tương ứng tự ẩn. */
+  workTypes: Lookup[] = [];
+  jobTypes: Lookup[] = [];
+
+  page: number = 0;
+  totalPages: number = 0;
+  totalJobs: number = 0;
+
+  /** Đường dẫn có mã tin thì đây là màn chi tiết, không thì là màn danh sách. */
+  isDetail: boolean = false;
+  /** Bộ lọc của danh sách vừa rời, gắn vào đường về trên màn chi tiết. */
+  backQuery: Params = {};
+
+  // ---------- Ứng tuyển ----------
+
+  /** Kết quả kiểm tra điều kiện nộp của tin đang xem, null khi chưa biết. */
+  eligibility: ApplyEligibility | null = null;
+  /** Tin mà kết quả trên thuộc về, để câu trả lời chậm không rơi sang tin khác. */
+  private eligibleFor: number = 0;
+
+  formOpen: boolean = false;
+  applying: boolean = false;
+  /** Id đơn vừa nộp xong trong phiên này, để đổi nút thành lời xác nhận. */
+  justApplied: number = 0;
+
+  applyResumeId: number = 0;
+  applyName: string = '';
+  applyEmail: string = '';
+  applyPhone: string = '';
+  applyLetter: string = '';
+
+  tokenService: TokenService = new TokenService();
+
+  constructor(private http: HttpClient,
+              private route: ActivatedRoute,
+              private router: Router,
+              private toast: ToastService,
+              private translate: TranslateService) {
+  }
+
+  jobService: JobService = new JobService(this.http);
+  lookupService: LookupService = new LookupService(this.http);
+  homeService: HomeService = new HomeService(this.http);
+  addressService: AddressService = new AddressService(this.http);
+  /** Đổi tin tuyển dụng thành chữ; dùng thẳng trong khuôn mẫu. */
+  text: JobText = new JobText(this.translate);
+
+  ngOnInit() {
+    this.loadLookups();
+
+    // Hai route riêng, hai thành phần riêng: Angular dựng lại từ đầu mỗi lần
+    // qua lại, nên đọc ảnh chụp là đủ, không phải theo dõi tham số đổi.
+    const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
+    if (id) {
+      this.isDetail = true;
+      this.backQuery = this.recallFilters();
+      this.pick(id);
+      return;
+    }
+
+    this.readFilters();
+    this.search();
+
+    // Từ khoá cũng đến từ ô tìm ở thanh đầu trang và ô tìm lớn trên trang chủ.
+    // Hai chỗ đó điều hướng sang đây kèm ?keyword=, nên phải nghe tiếp trên
+    // dòng tham số: gõ lại ở thanh đầu trang khi đang đứng ở màn này cũng tìm
+    // lại. search() đặt searched đồng bộ nên lần tự ghi của mình thấy trùng và
+    // không tìm lại lần nữa.
+    this.route.queryParamMap.subscribe(query => {
+      const keyword = (query.get('keyword') ?? '').trim();
+      if (keyword === this.searched) {
+        return;
+      }
+      this.keyword = keyword;
+      this.page = 0;
+      this.search();
+    });
+  }
+
+  /** Bộ lọc nằm trong đường dẫn: chia được cho người khác, quay lại được. */
+  private readFilters(): void {
+    const query = this.route.snapshot.queryParamMap;
+    this.keyword = (query.get('keyword') ?? '').trim();
+    this.positionCode = query.get('pos') ?? '';
+    this.levelCode = query.get('lvl') ?? '';
+    this.workType = query.get('wt') ?? '';
+    this.jobType = query.get('jt') ?? '';
+    this.categoryCode = query.get('cat') ?? '';
+    this.provinceCode = query.get('prov') ?? '';
+    this.skillCode = query.get('skill') ?? '';
+    this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
+  }
+
+  private recallFilters(): Params {
+    try {
+      return JSON.parse(sessionStorage.getItem(LIST_QUERY_KEY) ?? '{}') as Params;
+    } catch {
+      return {};
+    }
+  }
+
+  private loadLookups(): void {
+    const into = (type: LookupType, assign: (rows: Lookup[]) => void) => {
+      this.lookupService.getLookup(type).subscribe({
+        next: (response: ResponseBackend) => assign((response.data ?? []) as Lookup[]),
+        error: () => assign([])
+      });
+    };
+    into('POST_JOB_POSITION', rows => this.positions = rows);
+    into('POST_EXPERIENCE_LEVEL', rows => this.levels = rows);
+    into('POST_WORK_TYPE', rows => this.workTypes = rows);
+    into('POST_JOB_TYPE', rows => this.jobTypes = rows);
+
+    // Nhóm ngành và tỉnh thành không nằm ở lookups: hai lệnh riêng, đều công
+    // khai. Hỏng thì ô chọn tương ứng tự ẩn chứ không chặn việc tìm kiếm.
+    this.homeService.getCategories().subscribe({
+      next: (response: ResponseBackend) => this.categories = (response.data ?? []) as HomeCategory[],
+      error: () => this.categories = []
+    });
+    this.addressService.getProvinces().subscribe({
+      next: (response: ResponseBackend) => this.provinces = (response.data ?? []) as Province[],
+      error: () => this.provinces = []
+    });
+  }
+
+  search(): void {
+    this.loading = true;
+    this.failed = false;
+    this.searched = this.keyword.trim();
+    this.writeFilters();
+
+    const filter: JobFilter = {
+      page: this.page,
+      size: PAGE_SIZE,
+      keyword: this.searched,
+      jobPositionCode: this.positionCode || null,
+      experienceLevelCode: this.levelCode || null,
+      workType: this.workType || null,
+      jobType: this.jobType || null,
+      categoryCode: this.categoryCode || null,
+      provinceCode: this.provinceCode ? Number(this.provinceCode) : null,
+      skillCode: this.skillCode || null
+    };
+
+    this.jobService.searchJobs(filter).subscribe({
+      next: (response: ResponseBackend) => {
+        this.loading = false;
+        if (!response.success) {
+          this.fail(response.message);
+          return;
+        }
+        // Phần data ở đây là Page thô của Spring, không phải envelope items của
+        // các API khác trong dự án.
+        const page = response.data ?? {};
+        this.jobs = page.content ?? [];
+        this.totalPages = page.totalPages ?? 0;
+        this.totalJobs = page.totalElements ?? 0;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.loading = false;
+        this.fail(error.error?.message ?? this.translate.instant('common.systemError'));
+      }
+    });
+  }
+
+  private fail(message: string): void {
+    this.failed = true;
+    this.jobs = [];
+    this.selected = null;
+    this.selectedId = 0;
+    this.toast.error(message);
+  }
+
+  /** Lấy toàn văn một tin cho màn chi tiết. */
+  private pick(id: number): void {
+    this.selectedId = id;
+    this.selected = null;
+    this.loading = true;
+    this.failed = false;
+    this.loadEligibility(id);
+
+    this.jobService.getJob(id).subscribe({
+      next: (response: ResponseBackend) => {
+        if (id !== this.selectedId) {
+          return;
+        }
+        this.loading = false;
+        if (!response.success || !response.data) {
+          this.failed = true;
+          this.toast.error(response.message);
+          return;
+        }
+        this.selected = response.data as Job;
+      },
+      error: (error: HttpErrorResponse) => {
+        if (id !== this.selectedId) {
+          return;
+        }
+        this.loading = false;
+        this.failed = true;
+        this.toast.error(error.error?.message ?? this.translate.instant('common.systemError'));
+      }
+    });
+  }
+
+  /** Tải hỏng thì thử lại đúng thứ đang xem, chứ không quay về danh sách. */
+  reload(): void {
+    if (this.isDetail) {
+      this.pick(this.selectedId);
+    } else {
+      this.search();
+    }
+  }
+
+  // ---------- Ứng tuyển ----------
+
+  /**
+   * Hỏi backend xem tin này có nộp được không. Câu trả lời mang theo luôn danh
+   * sách CV chọn được và thông tin liên hệ điền sẵn, nên không cần gọi thêm
+   * lệnh nào nữa cho biểu mẫu.
+   */
+  private loadEligibility(postId: number): void {
+    this.eligibility = null;
+    this.eligibleFor = 0;
+    this.formOpen = false;
+    this.justApplied = 0;
+
+    if (!this.tokenService.isLoggedIn()) {
+      return;
+    }
+    this.jobService.getEligibility(postId).subscribe({
+      next: (response: ResponseBackend) => {
+        // Bấm sang tin khác trong lúc lệnh đang bay thì bỏ câu trả lời cũ đi.
+        if (postId !== this.selectedId) {
+          return;
+        }
+        if (response.success && response.data) {
+          this.eligibility = response.data as ApplyEligibility;
+          this.eligibleFor = postId;
+        }
+      },
+      error: () => {
+      }
+    });
+  }
+
+  get canApply(): boolean {
+    return this.eligibleFor === this.selectedId && this.eligibility?.canApply === true;
+  }
+
+  get blockReason(): string {
+    if (this.eligibleFor !== this.selectedId || !this.eligibility || this.eligibility.canApply) {
+      return '';
+    }
+    const reason = this.eligibility.reason ?? '';
+    const key = 'jobs.block.' + reason;
+    const text = this.translate.instant(key, {date: this.text.dateText(this.eligibility.reapplyAvailableAt)});
+    return text === key ? this.translate.instant('jobs.block.OTHER') : text;
+  }
+
+  get myResumes(): ResumeSummary[] {
+    return this.eligibility?.resumes ?? [];
+  }
+
+  get isGuest(): boolean {
+    return !this.tokenService.isLoggedIn();
+  }
+
+  goLogin(): void {
+    this.router.navigate(['/login']);
+  }
+
+  goTemplates(): void {
+    this.router.navigate(['/cv/templates']);
+  }
+
+  openForm(): void {
+    const ready = this.eligibility;
+    if (!ready) {
+      return;
+    }
+    const resumes = this.myResumes;
+    // CV chính nếu có, không thì cái lưu gần nhất — backend trả theo thứ tự đó.
+    this.applyResumeId = (resumes.find(row => row.primary) ?? resumes[0])?.id ?? 0;
+    this.applyName = ready.fullName ?? '';
+    this.applyEmail = ready.email ?? '';
+    this.applyPhone = ready.phone ?? '';
+    this.applyLetter = '';
+    this.formOpen = true;
+  }
+
+  closeForm(): void {
+    this.formOpen = false;
+  }
+
+  submitApply(): void {
+    if (this.applying || !this.selected) {
+      return;
+    }
+    // Chỉ chặn chỗ rỗng ở đây. Định dạng email và điện thoại để backend nói,
+    // vì thông điệp của nó đã chỉ đúng từng trường bằng tiếng Việt.
+    if (!this.applyResumeId || !this.applyName.trim() || !this.applyEmail.trim() || !this.applyPhone.trim()) {
+      this.toast.warning(this.translate.instant('jobs.applyMissing'));
+      return;
+    }
+
+    const body: SubmitApplication = {
+      resumeSource: 'BUILDER',
+      resumeId: this.applyResumeId,
+      fullName: this.applyName.trim(),
+      email: this.applyEmail.trim(),
+      phone: this.applyPhone.trim(),
+      coverLetter: this.applyLetter.trim()
+    };
+    const postId = this.selected.id;
+    this.applying = true;
+
+    this.jobService.apply(postId, body).subscribe({
+      next: (response: ResponseBackend) => {
+        this.applying = false;
+        if (!response.success) {
+          this.toast.error(response.message);
+          return;
+        }
+        this.formOpen = false;
+        this.toast.success(response.message);
+        // Hỏi lại điều kiện để nút đổi sang trạng thái đã nộp theo đúng backend.
+        // Đặt cờ SAU lệnh này vì nó dọn cờ về 0 ở đầu hàm.
+        this.loadEligibility(postId);
+        this.justApplied = postId;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.applying = false;
+        this.toast.error(error.error?.message ?? this.translate.instant('common.systemError'));
+      }
+    });
+  }
+
+  onSearch(): void {
+    this.page = 0;
+    this.search();
+  }
+
+  /**
+   * Cả bộ lọc lên đường dẫn. Chỉ ghi thứ khác mặc định, để đường dẫn sạch khi
+   * không lọc gì — và để đường về từ màn chi tiết trả đúng kết quả đã rời.
+   *
+   * Gọi từ trong search() nên lúc dòng tham số phát tín hiệu thì searched đã
+   * là từ khoá mới, bộ nghe thấy trùng và không tìm lại lần nữa.
+   */
+  private writeFilters(): void {
+    const params: Params = {};
+    if (this.searched) {
+      params['keyword'] = this.searched;
+    }
+    if (this.positionCode) {
+      params['pos'] = this.positionCode;
+    }
+    if (this.levelCode) {
+      params['lvl'] = this.levelCode;
+    }
+    if (this.workType) {
+      params['wt'] = this.workType;
+    }
+    if (this.jobType) {
+      params['jt'] = this.jobType;
+    }
+    if (this.categoryCode) {
+      params['cat'] = this.categoryCode;
+    }
+    if (this.provinceCode) {
+      params['prov'] = this.provinceCode;
+    }
+    if (this.skillCode) {
+      params['skill'] = this.skillCode;
+    }
+    if (this.page) {
+      params['page'] = this.page + 1;
+    }
+    this.backQuery = params;
+    try {
+      sessionStorage.setItem(LIST_QUERY_KEY, JSON.stringify(params));
+    } catch {
+      // Trình duyệt chặn lưu trữ thì đường về mất bộ lọc, không hỏng gì thêm.
+    }
+    this.router.navigate([], {relativeTo: this.route, queryParams: params, replaceUrl: true});
+  }
+
+  goPage(page: number): void {
+    if (page < 0 || page >= this.totalPages || page === this.page) {
+      return;
+    }
+    this.page = page;
+    this.search();
+  }
+
+  /** Đã đặt bộ lọc nào chưa, để biết có hiện nút bỏ lọc hay không. */
+  get hasFilter(): boolean {
+    return !!(this.searched || this.positionCode || this.levelCode || this.workType
+      || this.jobType || this.categoryCode || this.provinceCode || this.skillCode);
+  }
+
+  clearFilters(): void {
+    this.keyword = '';
+    this.positionCode = '';
+    this.levelCode = '';
+    this.workType = '';
+    this.jobType = '';
+    this.categoryCode = '';
+    this.provinceCode = '';
+    this.skillCode = '';
+    this.page = 0;
+    this.search();
+  }
+
+  /**
+   * Tên kỹ năng đang lọc, lấy từ chính kết quả trả về. Không có ô chọn kỹ năng
+   * nên phải nói ra đang lọc theo gì, kèm chỗ bỏ lọc.
+   */
+  get skillName(): string {
+    for (const job of this.jobs) {
+      const hit = (job.skills ?? []).find(row => row.code === this.skillCode);
+      if (hit) {
+        return hit.name;
+      }
+    }
+    return this.skillCode;
+  }
+
+  clearSkill(): void {
+    this.skillCode = '';
+    this.page = 0;
+    this.search();
+  }
+}

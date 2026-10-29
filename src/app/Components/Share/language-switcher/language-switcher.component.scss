@@ -8,7 +8,8 @@ $track: #F1F5E9;
 
 // styles.scss đặt font toàn cục là Times New Roman; một control nhỏ như thế này
 // cần sans-serif để hai chữ VI / EN không bị lệch nhịp với phần còn lại.
-$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+// Giữ khớp với $sans trong styles/_tokens.scss. Be Vietnam Pro nạp ở index.html.
+$sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
 
 // Thanh gạt: cả cụm là một viên thuốc, mục đang chọn là con trượt trắng bên trong.
 .language-switcher {

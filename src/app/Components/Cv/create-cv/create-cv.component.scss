@@ -11,17 +11,17 @@ $field: #FBFDF7;
 $tint: #F1F5E9;
 $ground: #F6F9F1;
 
-$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+// Giữ khớp với $sans trong styles/_tokens.scss. Be Vietnam Pro nạp ở index.html.
+$sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
 
 $page-w: 794px;
 $zoom: .58;
 
+// Chữ, nền giấy, vệt bôi đen, thanh cuộn và vòng focus đến từ lớp .work dùng
+// chung trong styles.scss. Ở đây chỉ còn những gì riêng của màn này.
 .cv-create {
   flex: 1;
-  padding: 0 0 40px;
-  font-family: $sans;
-  color: $ink;
-  background-color: $ground;
+  padding: 0 0 44px;
 }
 
 .cv-bar {

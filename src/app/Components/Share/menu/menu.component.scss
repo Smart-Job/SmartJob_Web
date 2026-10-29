@@ -11,7 +11,8 @@ $line-hover: #C9D4BB;
 $tint: #F1F5E9;
 $field: #FBFDF7;
 
-$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+// Giữ khớp với $sans trong styles/_tokens.scss. Be Vietnam Pro nạp ở index.html.
+$sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
 
 .site-header {
   position: sticky;

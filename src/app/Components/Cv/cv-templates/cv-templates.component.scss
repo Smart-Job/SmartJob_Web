@@ -1,0 +1,262 @@
+// Style màn danh mục mẫu CV: lưới thẻ, mỗi thẻ có bản xem trước khổ A4 thu nhỏ.
+
+@use '../../../../styles/tokens' as *;
+
+// Mẫu CV dựng ở khổ A4 thật (794x1123px ở 96dpi). Thẻ hiển thị ở tỉ lệ $shot,
+// hai con số dưới đây phải đi cùng nhau, đổi một cái là phải đổi cái kia.
+$page-w: 794px;
+$page-h: 1123px;
+$shot: .32;
+$pad: 14px;
+$card-w: $page-w * $shot + $pad * 2 + 2px;
+
+// Chữ phụ của màn này. $muted dùng chung của dự án chỉ đạt 4.32:1 trên nền
+// $ground — dưới ngưỡng 4.5:1 cho chữ thường — nên ở đây dùng màu đậm hơn.
+$label: #4A5A3C;
+
+// Chữ, nền giấy, vệt bôi đen, thanh cuộn và vòng focus đến từ lớp .work dùng
+// chung trong styles.scss. Ở đây chỉ còn những gì riêng của màn này.
+.tpl-page {
+  flex: 1;
+  padding: 0 0 56px;
+}
+
+.tpl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  max-width: 1256px;
+  padding: 28px 28px 22px;
+  margin: 0 auto;
+
+  h1 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  p {
+    margin-top: 3px;
+    font-size: 13.5px;
+    color: $label;
+  }
+}
+
+.tpl-search {
+  position: relative;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 18px;
+    height: 18px;
+    color: $label;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input {
+    width: 260px;
+    padding: 9px 14px 9px 39px;
+    font: inherit;
+    font-size: 13.5px;
+    color: $ink;
+    background-color: #fff;
+    border: 1px solid $line;
+    border-radius: 999px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+
+    &:focus {
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+  }
+}
+
+.tpl-state {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  max-width: 1256px;
+  padding: 48px 28px;
+  margin: 0 auto;
+  font-size: 14px;
+  color: $label;
+}
+
+// Thẻ rộng cố định theo tỉ lệ co, không dùng 1fr: với 1fr thẻ giãn ra mà bản
+// xem trước giữ nguyên bề rộng, để lại một dải hụt bên phải mỗi thẻ.
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, $card-w);
+  gap: 20px;
+  justify-content: center;
+  max-width: 1256px;
+  padding: 0 28px;
+  margin: 0 auto;
+}
+
+// Thứ người ta đang chọn là tờ CV, nên tờ CV phải là vật thể — không phải một
+// cái hộp trắng bọc quanh ảnh của tờ CV. Bỏ khung ngoài, và chuyển cú nhấc lên
+// khi rê chuột sang chính tờ giấy: nó nhấc khỏi mặt bàn, như giấy thật.
+.tpl-card {
+  display: flex;
+  flex-direction: column;
+  width: $card-w;
+
+  &:hover .tpl-shot {
+    border-color: $line-hover;
+    box-shadow: 0 12px 28px rgba(18, 25, 11, .13);
+    transform: translateY(-3px);
+  }
+}
+
+// Khung cắt: iframe bên trong vẽ ở kích thước A4 thật rồi mới thu nhỏ bằng
+// transform. Dùng transform chứ không dùng zoom vì zoom co cả hộp bố cục của
+// iframe, làm trang bên trong phải dựng lại ở khổ khác và sai tỉ lệ chữ.
+.tpl-shot {
+  position: relative;
+  width: $page-w * $shot;
+  height: $page-h * $shot;
+  overflow: hidden;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(18, 25, 11, .06);
+  transition: border-color .16s, box-shadow .16s, transform .16s;
+
+  iframe {
+    display: block;
+    width: $page-w;
+    height: $page-h;
+    border: 0;
+    transform: scale($shot);
+    transform-origin: top left;
+    // Bản xem trước không bấm được: cú bấm phải rơi vào nút Dùng mẫu này.
+    pointer-events: none;
+  }
+}
+
+.tpl-shot-wait {
+  width: 100%;
+  height: 100%;
+  background-image: linear-gradient(100deg, $tint 30%, #FAFCF5 46%, $tint 62%);
+  background-size: 300% 100%;
+  animation: tpl-wait 1.5s ease-in-out infinite;
+}
+
+@keyframes tpl-wait {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.tpl-shot-none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 20px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: $label;
+  background-color: $tint;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tpl-shot-wait {
+    animation: none;
+  }
+}
+
+.tpl-gate {
+  max-width: 460px;
+  padding: 44px 28px 48px;
+  margin: 0 auto;
+  text-align: center;
+
+  p {
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: $label;
+  }
+}
+
+.tpl-body {
+  flex: 1;
+  padding: 13px 2px 14px;
+}
+
+.tpl-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tpl-note {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: $label;
+}
+
+
+.btn {
+  padding: 9px 17px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: background-color .16s, border-color .16s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+  }
+}
+
+.btn--ghost {
+  color: $brand-deep;
+  background-color: #fff;
+  border: 1px solid $line;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+.tpl-pick {
+  width: 100%;
+}
+
+@media (max-width: 620px) {
+  .tpl-search input {
+    width: 100%;
+  }
+
+  .tpl-search {
+    flex: 1 0 100%;
+  }
+}

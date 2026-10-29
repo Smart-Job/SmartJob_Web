@@ -1,0 +1,196 @@
+<!-- Nền mờ chỉ có trên màn hẹp, nơi khung chiếm gần hết màn hình. Trên màn
+     rộng khung nằm cạnh Jobi và không che gì, nên không cần tối nền. -->
+<div class="ag-veil" *ngIf="open" (click)="close()" aria-hidden="true"></div>
+
+<aside class="ag-panel work" *ngIf="open" role="dialog" aria-modal="false"
+       [attr.aria-label]="'agent.title' | translate">
+
+  <header class="ag-bar">
+    <div>
+      <h2>{{ 'agent.title' | translate }}</h2>
+      <p>{{ 'agent.lead' | translate }}</p>
+    </div>
+
+    <div class="ag-bar-acts">
+      <button type="button" class="ag-link" *ngIf="turns.length" (click)="reset()">
+        {{ 'agent.new' | translate }}
+      </button>
+      <button type="button" class="ag-shut" (click)="close()"
+              [attr.aria-label]="'common.close' | translate">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="m4.5 4.5 7 7m0-7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Khung này position: fixed nên nó KHÔNG nằm trong dòng cuộn của trang:
+       cuộn ở đây là nhịp cuộn của riêng một lớp nổi, không phải khung cuộn
+       lồng trong khung cuộn của mặt làm việc. -->
+  <div class="ag-body">
+
+    <!-- Màn trống: nói trợ lý làm được gì bằng chính ba câu hỏi bấm được, thay
+         vì một đoạn giới thiệu không ai đọc. -->
+    <section class="ag-intro" *ngIf="!turns.length">
+      <p>{{ 'agent.intro' | translate }}</p>
+      <div class="ag-samples">
+        <button type="button" class="ag-chip" *ngFor="let key of samples" (click)="ask(key)">
+          {{ key | translate }}
+        </button>
+      </div>
+    </section>
+
+    <ol class="ag-thread" *ngIf="turns.length" [attr.aria-label]="'agent.threadLabel' | translate">
+      <li class="ag-turn" *ngFor="let turn of turns; index as ti"
+          [class.is-you]="turn.role === 'user'">
+
+        <!-- Ai nói thì nhìn là biết: bong bóng bên trái có mặt Jobi, bên phải
+             là của mình. Tên người nói vẫn phải có cho trình đọc màn hình, nên
+             nó ở đây dưới dạng chữ ẩn. -->
+        <span class="ag-sr">{{ (turn.role === 'user' ? 'agent.you' : 'agent.bot') | translate }}</span>
+
+        <div class="ag-line">
+          <img class="ag-face" *ngIf="turn.role === 'assistant'"
+               src="assets/mascot/robot-avatar.svg" alt="" width="28" height="28" aria-hidden="true"/>
+
+          <div class="ag-bubble" *ngIf="turn.role === 'user'">{{ turn.content }}</div>
+
+          <!-- Câu trả lời là Markdown đã dựng sẵn và thoát hết ký tự ở
+               MarkdownText; không bao giờ đưa thẳng chữ của mô hình vào đây. -->
+          <div class="ag-bubble ag-bubble--bot" *ngIf="turn.role === 'assistant' && !turn.failed"
+               [innerHTML]="html(turn)"></div>
+
+          <div class="ag-bubble ag-bubble--wrong" *ngIf="turn.failed">
+            <p>{{ turn.content }}</p>
+            <button type="button" class="ag-link" (click)="retry()">{{ 'agent.retry' | translate }}</button>
+          </div>
+        </div>
+
+        <!-- Việc làm KÉO NGANG, không xếp dọc. Mười tin xếp dọc trong một
+             khung hẹp thì đẩy câu trả lời tiếp theo ra khỏi tầm nhìn và bắt
+             cuộn rất xa; kéo ngang giữ cả dòng hội thoại liền mạch, và thẻ
+             bị cắt ở mép phải tự nói rằng còn nữa. -->
+        <div class="ag-rail-wrap" *ngIf="jobsOf(turn).length">
+          <p class="ag-rail-head">{{ 'jobs.found' | translate: {count: jobsOf(turn).length} }}</p>
+
+          <ul class="ag-rail" [attr.aria-label]="'agent.jobsLabel' | translate">
+            <li class="ag-card" *ngFor="let row of jobsOf(turn)">
+
+              <span class="ag-card-flag" *ngIf="row.urgentHiring">{{ 'home.urgent' | translate }}</span>
+
+              <b class="ag-card-title" [attr.id]="'ag-job-' + ti + '-' + row.job.id">{{ row.job.title }}</b>
+
+              <span class="ag-card-co" *ngIf="text.companyName(row.job)">{{ text.companyName(row.job) }}</span>
+
+              <span class="ag-card-meta">
+                {{ text.placeText(row.job) }}
+                <ng-container *ngIf="row.job.workType"> · {{ text.typeText(row.job.workType) }}</ng-container>
+              </span>
+
+              <span class="ag-card-skills" *ngIf="row.matchedSkills.length">
+                {{ 'agent.matched' | translate: {names: row.matchedSkills.join(', ')} }}
+              </span>
+
+              <span class="ag-card-foot">
+                <b class="ag-card-pay">{{ text.salaryText(row.job) }}</b>
+                <span class="ag-card-score" *ngIf="row.matchScore !== null">
+                  {{ 'home.match' | translate: {score: row.matchScore} }}
+                </span>
+              </span>
+
+              <!-- Thẻ dẫn sang trang khác nên là liên kết phủ kín, không phải
+                   nút: mở tab mới và sao chép địa chỉ đều phải dùng được. -->
+              <a class="ag-job-hit" [routerLink]="['/jobs', row.job.id]"
+                 [attr.aria-labelledby]="'ag-job-' + ti + '-' + row.job.id"></a>
+            </li>
+          </ul>
+        </div>
+      </li>
+    </ol>
+
+    <div class="ag-line ag-wait" *ngIf="sending" aria-live="polite">
+      <img class="ag-face" src="assets/mascot/robot-avatar.svg"
+           alt="" width="28" height="28" aria-hidden="true"/>
+      <div class="ag-bubble ag-bubble--bot">
+        <span class="ag-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="ag-sr">{{ 'agent.sending' | translate }}</span>
+      </div>
+    </div>
+
+    <div #tail></div>
+  </div>
+
+  <form class="ag-compose" (ngSubmit)="send()">
+
+    <!-- Nút đính kèm luôn hiện, kể cả với khách và cả khi chưa có CV nào: ẩn
+         đi thì không ai biết trợ lý chấm điểm được theo CV. Bảng chọn tự nói
+         đang thiếu gì và đi đâu để có. -->
+    <div class="ag-attach" #attachBox>
+      <button type="button" class="ag-clip" [class.is-on]="attached" [disabled]="sending"
+              (click)="togglePicker()" [attr.aria-expanded]="pickerOpen">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.5 5 6 9.5a1.8 1.8 0 0 0 2.5 2.5l5-5a3.3 3.3 0 0 0-4.6-4.6l-5 5a4.8 4.8 0 0 0 6.8 6.8l3.3-3.3"/>
+        </svg>
+        <span>{{ attached ? attached.title : ('agent.attachCv' | translate) }}</span>
+      </button>
+
+      <button type="button" class="ag-clip-off" *ngIf="attached" (click)="detach()"
+              [attr.aria-label]="'agent.detach' | translate">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="m4.5 4.5 7 7m0-7-7 7"/>
+        </svg>
+      </button>
+
+      <div class="ag-picker" *ngIf="pickerOpen" role="group"
+           [attr.aria-label]="'agent.pickCv' | translate">
+
+        <p class="ag-picker-head">{{ 'agent.pickCv' | translate }}</p>
+
+        <p class="ag-picker-note" *ngIf="isGuest">
+          {{ 'agent.guestHint' | translate }}
+          <a routerLink="/login" (click)="close()">{{ 'menu.login' | translate }}</a>
+        </p>
+
+        <p class="ag-picker-note" *ngIf="!isGuest && resumesLoading">{{ 'common.loading' | translate }}</p>
+
+        <p class="ag-picker-note" *ngIf="!isGuest && !resumesLoading && !resumes.length">
+          {{ 'cvList.empty' | translate }}
+          <a routerLink="/cv/templates" (click)="close()">{{ 'cvList.create' | translate }}</a>
+        </p>
+
+        <ul class="ag-picker-list" *ngIf="!isGuest && !resumesLoading && resumes.length">
+          <li *ngIf="attached">
+            <button type="button" class="ag-picker-row" (click)="choose(null)">
+              {{ 'agent.noCv' | translate }}
+            </button>
+          </li>
+          <li *ngFor="let cv of resumes">
+            <button type="button" class="ag-picker-row" [class.is-on]="attached?.id === cv.id"
+                    (click)="choose(cv)">
+              <span>{{ cv.title }}</span>
+              <em *ngIf="cv.primary">{{ 'cvList.primary' | translate }}</em>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ag-box">
+      <textarea #box [(ngModel)]="question" name="question" rows="2"
+                [maxlength]="maxMessage" [disabled]="sending"
+                (keydown)="onKey($event)"
+                [placeholder]="'agent.placeholder' | translate"
+                [attr.aria-label]="'agent.placeholder' | translate"></textarea>
+
+      <button type="submit" class="btn btn--primary" [disabled]="sending || !question.trim()">
+        {{ (sending ? 'agent.sending' : 'agent.send') | translate }}
+      </button>
+    </div>
+
+    <p class="ag-count" *ngIf="left < 200">{{ 'agent.left' | translate: {count: left} }}</p>
+  </form>
+
+</aside>

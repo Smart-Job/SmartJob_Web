@@ -1,0 +1,895 @@
+// Style màn lịch phỏng vấn: một màn danh sách, một màn chi tiết.
+//
+// Hai màn dùng chung một khổ hẹp. Danh sách không còn bị ép vào cột 360px nên
+// mỗi hàng trải ra một dòng: ô lịch, tên vòng với công ty và giờ, rồi viên
+// trạng thái dạt về phải. Khung chi tiết giữ nguyên bề ngang cũ — nó vốn đã là
+// cột phải rộng 856px — chỉ là giờ nó đứng một mình.
+
+@use '../../../../styles/tokens' as *;
+
+$edge: 28px;
+// Hai màn không bao giờ đứng cạnh nhau nữa, nên khổ hẹp lại đúng bằng bề
+// ngang khung chi tiết vẫn dùng: chữ không bị kéo thành dòng quá dài để đọc.
+$wide: 880px;
+
+// $muted dùng chung chỉ đạt 4.32:1 trên nền $ground, dưới ngưỡng cho chữ thường.
+$label: #4A5A3C;
+$warn-bg: #FEF3C7;
+$warn-fg: #854D0E;
+$stop-fg: #991B1B;
+
+// Mọi dải ngang của màn dùng chung một khổ, khai báo một lần.
+.iv-bar,
+.iv-filters,
+.iv-tabs,
+.iv-scope,
+.iv-state,
+.iv-body {
+  max-width: $wide;
+  margin: 0 auto;
+}
+
+// Chữ, nền giấy, vệt bôi đen, thanh cuộn và vòng focus đến từ lớp .work dùng
+// chung trong styles.scss. Ở đây chỉ còn những gì riêng của màn này.
+.iv-page {
+  flex: 1;
+  padding: 0 0 56px;
+}
+
+.iv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 20px $edge 0;
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  p {
+    font-size: 13px;
+    color: $label;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Tìm và lọc ----------
+
+.iv-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 16px $edge 0;
+}
+
+.iv-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 220px;
+  align-items: center;
+
+  svg {
+    position: absolute;
+    left: 13px;
+    width: 18px;
+    height: 18px;
+    color: $label;
+    pointer-events: none;
+  }
+}
+
+.iv-field input,
+.iv-f input,
+.iv-f textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 13.5px;
+  color: $ink;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+
+  &:focus {
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+  }
+}
+
+// Chừa chỗ cho kính lúp. Dòng này phải đứng SAU khối dùng chung ở trên: khối
+// đó đặt padding bằng lối viết gộp, nên cùng độ ưu tiên mà đứng sau là nó ghi
+// đè lề trái về 14px và chữ chạy đè lên biểu tượng.
+.iv-field input {
+  padding-left: 39px;
+}
+
+.iv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  padding: 14px $edge 0;
+}
+
+.iv-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background-color: $line-hover;
+}
+
+.iv-tab {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid $rule;
+  border-radius: 999px;
+  transition: border-color .14s, background-color .14s, color .14s;
+
+  &:hover {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+
+  &.is-on {
+    color: #fff;
+    background-color: $brand-dark;
+    border-color: $brand-dark;
+  }
+}
+
+// Lọc "cần tôi trả lời" mang màu của việc chưa làm, kể cả lúc chưa bật.
+.iv-tab--ask {
+  color: $warn-fg;
+  border-color: #FCD34D;
+
+  &.is-on {
+    color: $warn-fg;
+    background-color: $warn-bg;
+    border-color: #D97706;
+  }
+}
+
+.iv-dot {
+  width: 7px;
+  height: 7px;
+  background-color: var(--fg);
+  border-radius: 50%;
+}
+
+// Lọc đang bật nhuộm nền đậm, nên chấm màu bên trong phải sáng lên mới thấy.
+.iv-tab.is-on .iv-dot {
+  background-color: #fff;
+}
+
+// Màu không kể tên trạng thái, màu kể việc cần làm: hổ phách là đang chờ ứng
+// viên, xanh lá là xong xuôi, xanh dương là đang thương lượng, xám là không
+// diễn ra, đỏ là hỏng. Trạng thái nào cùng nghĩa thì dùng chung một màu và để
+// chữ cạnh chấm phân biệt nốt — PASS và FAIL của kết quả đi cùng cơ chế.
+[data-s='SCHEDULED'] {
+  --fg: #{$warn-fg};
+}
+
+[data-s='CONFIRMED'],
+[data-s='PASS'] {
+  --fg: #047857;
+}
+
+[data-s='RESCHEDULE_REQUESTED'] {
+  --fg: #1D4ED8;
+}
+
+[data-s='COMPLETED'] {
+  --fg: #{$brand-dark};
+}
+
+[data-s='DECLINED'],
+[data-s='CANCELLED'] {
+  --fg: #78716C;
+}
+
+[data-s='NO_SHOW'],
+[data-s='FAIL'] {
+  --fg: #{$stop-fg};
+}
+
+// Trạng thái là một chấm màu cộng một chữ mực, không phải một viên thuốc nhuộm
+// nền. Bảy viên màu nằm cạnh nhau thì không viên nào còn nổi; chấm nhỏ trả lại
+// sức nặng cho chữ, và trả màu nền cho đúng một thứ bên dưới.
+.iv-pill,
+.iv-verdict {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 7px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $ink;
+
+  i {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    background-color: var(--fg);
+    border-radius: 50%;
+  }
+}
+
+// Thứ duy nhất còn được nhuộm nền: việc đang chờ chính người dùng làm.
+.iv-need {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: $warn-fg;
+  background-color: $warn-bg;
+  border-radius: 999px;
+}
+
+.iv-scope,
+.iv-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  font-size: 13px;
+  color: $label;
+}
+
+.iv-scope {
+  padding: 14px $edge 0;
+}
+
+.iv-state {
+  justify-content: center;
+  padding: 44px $edge;
+  font-size: 14px;
+}
+
+.iv-empty {
+  max-width: 540px;
+  padding: 36px $edge 48px;
+  margin: 0 auto;
+  text-align: center;
+
+  p {
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: $label;
+  }
+
+  .btn {
+    display: inline-block;
+    text-decoration: none;
+  }
+}
+
+// ---------- Thân màn ----------
+
+.iv-body {
+  padding: 18px $edge 0;
+}
+
+// Không khung. Hàng nằm thẳng trên nền giấy, ngăn nhau bằng một đường kẻ —
+// cái hộp trắng bo góc viền xám là thứ làm mọi danh sách trên đời giống nhau.
+// Danh sách cũng không dính trần và không cuộn riêng: cả trang cuộn một nhịp.
+.iv-list {
+  border-top: 1px solid $rule;
+  // Kẻ ngang và vệt rê chuột tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào
+  // đúng mép trái của khung chi tiết — qua lại giữa hai màn, dòng chữ không
+  // nhảy ngang.
+  margin: 0 -12px;
+
+  ul {
+    list-style: none;
+  }
+}
+
+// Hàng là một đường dẫn sang màn khác, nên lúc rê chuột nó phải nói điều đó:
+// nền sáng lên, tên đổi màu, mũi nhọn nhích sang phải.
+.iv-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 15px 12px;
+  border-bottom: 1px solid $rule;
+  transition: background-color .14s;
+
+  &:hover {
+    background-color: $tint;
+
+    .iv-row-title {
+      color: $brand-deep;
+    }
+
+    .iv-point {
+      color: $brand-deep;
+      transform: translateX(2px);
+    }
+  }
+}
+
+// Ô lịch dẫn đầu hàng: ngày là thứ người ta dò, không phải tên công ty.
+.iv-cal {
+  display: grid;
+  flex: 0 0 auto;
+  place-content: center;
+  width: 40px;
+  text-align: center;
+
+  b {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: $brand-deep;
+    font-variant-numeric: tabular-nums;
+  }
+
+  i {
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: $label;
+  }
+}
+
+.iv-point {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: $line-hover;
+  transition: color .14s, transform .14s;
+}
+
+.iv-row-hit {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+
+.iv-row-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.iv-row-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.iv-row-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-marks {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.iv-pages {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 2px 0;
+  font-size: 12px;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-step {
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid $rule;
+  border-radius: 7px;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+}
+
+// Mọi nút tắt của màn tắt theo cùng một kiểu.
+.iv-step:disabled,
+.iv-link:disabled,
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+// Đường về là một liên kết, không phải một nút: màu và cỡ lấy từ .iv-link,
+// ở đây chỉ thêm mũi tên và bỏ gạch chân cho khỏi gạch qua cả mũi tên.
+.iv-back {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  text-decoration: none;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+// ---------- Khung chi tiết ----------
+
+// Trang đã là tờ giấy rồi, không lồng thêm một tờ nữa vào giữa.
+.iv-detail {
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.iv-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.iv-head-text {
+  flex: 1;
+  min-width: 0;
+
+  h1 {
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.03em;
+    overflow-wrap: break-word;
+  }
+}
+
+.iv-co {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 13.5px;
+  color: $label;
+}
+
+.iv-links {
+  margin-top: 7px;
+}
+
+// ---------- Khối giờ ----------
+
+// Thứ lớn nhất của khung, và giờ nó không còn là một cái hộp tô nền. Sức nặng
+// đến từ cỡ chữ: 38px cạnh 12.5px là chênh lệch đủ để mắt rơi vào đúng chỗ mà
+// không cần ai khoanh vùng hộ.
+.iv-when {
+  margin-top: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid $rule;
+}
+
+.iv-when-day,
+.iv-when-kind {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+}
+
+.iv-when-at {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -.045em;
+    color: $ink;
+  }
+
+  span {
+    font-size: 17px;
+    font-weight: 600;
+    color: $label;
+  }
+
+  em {
+    font-size: 12.5px;
+    font-style: normal;
+    color: $label;
+  }
+}
+
+.iv-when-kind {
+  margin-top: 4px;
+  color: $ink;
+}
+
+.iv-count {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: $brand-deep;
+  font-variant-numeric: tabular-nums;
+}
+
+// Buổi đã qua thì khối giờ thôi đòi mắt, nhường chỗ cho kết quả ở dưới.
+.iv-when.is-past .iv-when-at b {
+  font-size: 27px;
+  color: $label;
+}
+
+.iv-over {
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+}
+
+// ---------- Dải trả lời ----------
+
+.iv-do {
+  margin-top: 18px;
+}
+
+.iv-do-ask {
+  margin-bottom: 10px;
+  padding: 9px 13px;
+  font-size: 13px;
+  font-weight: 700;
+  color: $warn-fg;
+  background-color: $warn-bg;
+  border-radius: 9px;
+}
+
+.iv-do-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+// Khung hỏi lại vẫn là một hộp — nó là biểu mẫu chen vào giữa dòng đọc, cần
+// ranh giới. Nhưng nền nhạt là đủ, không cần thêm viền kẻ quanh.
+.iv-panel {
+  margin-top: 6px;
+  padding: 16px 18px 18px;
+  background-color: $tint;
+  border-radius: 10px;
+}
+
+.iv-warn {
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: $warn-fg;
+}
+
+.iv-f {
+  display: block;
+
+  > span {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $label;
+
+    em {
+      font-size: 11.5px;
+      font-style: normal;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  input,
+  textarea {
+    margin-top: 5px;
+  }
+
+  textarea {
+    line-height: 1.6;
+    resize: vertical;
+  }
+}
+
+.iv-slots {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.iv-slot {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+
+  .iv-f {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .iv-link {
+    padding-bottom: 10px;
+  }
+}
+
+.iv-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.iv-again {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: $warn-fg;
+}
+
+// ---------- Khối chữ ----------
+
+.iv-block {
+  margin-top: 22px;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.iv-text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  // Khổ đọc dừng ở 68 ký tự. Khung chi tiết rộng 880px mà thả chữ 13.5px chạy
+  // hết bề ngang thì mỗi dòng gần 100 ký tự — mắt đi hết dòng rồi lạc dòng khi
+  // quay về đầu.
+  max-width: 68ch;
+  white-space: pre-line;
+}
+
+.iv-hint {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: $label;
+}
+
+// Ghi chú không phải cái hộp tô màu. Một đường kẻ ngang, một tiêu đề nhỏ mang
+// màu của việc, rồi chữ — đọc như một mục trong tài liệu chứ không như một
+// cảnh báo dán lên trang.
+.iv-note {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid $rule;
+
+  h3 {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: $label;
+  }
+
+  p {
+    margin-top: 6px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    white-space: pre-line;
+  }
+}
+
+.iv-note--wait h3 {
+  color: #1D4ED8;
+}
+
+.iv-note--stop h3 {
+  color: $stop-fg;
+}
+
+.iv-slots-view {
+  margin-top: 6px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-verdict {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.iv-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 24px;
+  margin-top: 16px;
+
+  dt {
+    font-size: 12px;
+    color: $label;
+  }
+
+  dd {
+    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Lịch sử xin đổi giờ ----------
+
+// Nhiều nhất là vài lần, nên một danh sách gạch ngang đủ dùng; không cần dựng
+// cả một vạch thời gian cho ba dòng.
+.iv-asks {
+  margin-top: 8px;
+  list-style: none;
+
+  li {
+    padding: 11px 0;
+    border-top: 1px solid $rule;
+  }
+
+  b {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  span {
+    display: block;
+    margin-top: 3px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: $label;
+    white-space: pre-line;
+  }
+}
+
+// ---------- Nút và liên kết ----------
+
+.iv-link,
+.iv-links a,
+.iv-block > a {
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover:not(:disabled) {
+    color: $ink;
+  }
+}
+
+.btn {
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background-color .16s, border-color .16s;
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+// Từ chối là việc khó lấy lại, nên nút của nó không mang màu thương hiệu.
+.btn--stop {
+  color: $stop-fg;
+  background-color: #fff;
+  border: 1px solid #FCA5A5;
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background-color: #B91C1C;
+    border-color: #B91C1C;
+  }
+}
+
+// Vào phòng là nút duy nhất đưa người dùng rời khỏi ứng dụng, nên nó to và
+// nặng hơn mọi nút khác. Nền vẫn là $brand-dark chứ không sáng hơn: chữ trắng
+// trên $brand-mid chỉ đạt 3.09:1, dưới ngưỡng đọc được.
+.btn--go {
+  padding: 12px 24px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+  box-shadow: 0 0 0 4px rgba(132, 204, 22, .22);
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+    border-color: $brand-deep;
+  }
+}
+
+@media (max-width: 620px) {
+  .iv-point {
+    display: none;
+  }
+
+  .iv-row {
+    padding: 13px 14px;
+  }
+
+  .iv-detail {
+    padding: 18px 16px 22px;
+  }
+
+  .iv-when-at b {
+    font-size: 25px;
+  }
+
+  .iv-do-row .btn {
+    flex: 1 1 100%;
+  }
+}

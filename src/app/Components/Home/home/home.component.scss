@@ -14,8 +14,8 @@ $ground: #F6F9F1;
 $panel-top: #101A07;
 $panel-bottom: #31500C;
 
-// styles.scss đặt font toàn cục là Times New Roman, trang này cần sans-serif.
-$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+// Giữ khớp với $sans trong styles/_tokens.scss. Be Vietnam Pro nạp ở index.html.
+$sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
 
 .home {
   flex: 1;
@@ -147,7 +147,8 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
     pointer-events: none;
   }
 
-  input {
+  input,
+  select {
     width: 100%;
     padding: 12px 12px 12px 41px;
     font: inherit;
@@ -163,6 +164,29 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
     &:focus {
       outline: none;
     }
+  }
+}
+
+// Ô chọn tỉnh: bỏ mũi tên mặc định của hệ điều hành và tự vẽ lại, để hai ô
+// trong cùng một viên thuốc trông là một khối chứ không phải hai thứ ghép vào.
+.hero-field--pick {
+  select {
+    padding-right: 34px;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    width: 9px;
+    height: 9px;
+    border-right: 1.7px solid $muted;
+    border-bottom: 1.7px solid $muted;
+    content: '';
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
   }
 }
 
@@ -233,7 +257,7 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
 .stats-inner {
   display: grid;
   gap: 20px;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding-top: 28px;
   padding-bottom: 28px;
   border-bottom: 1px solid $line;
@@ -311,10 +335,12 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
 
 /* ---------- Nhóm ngành ---------- */
 
+// auto-fill chứ không auto-fit: kho tin chỉ có hai ba vị trí thì hai ba ô giữ
+// đúng khổ của mình, không bị kéo giãn ra chiếm hết bề ngang.
 .cat-grid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
 }
 
 .cat {
@@ -364,6 +390,29 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   }
 }
 
+// Ô xám giữ chỗ lúc đang tải: cùng khổ với ô thật nên trang không giật.
+.cat--ghost,
+.job--ghost {
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 16px;
+  animation: home-breathe 1.4s ease-in-out infinite;
+}
+
+.cat--ghost {
+  height: 125px;
+}
+
+.job--ghost {
+  height: 214px;
+}
+
+@keyframes home-breathe {
+  50% {
+    opacity: .55;
+  }
+}
+
 .cat-count {
   font-size: 13px;
   color: $muted;
@@ -375,10 +424,11 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
 .job-grid {
   display: grid;
   gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
 .job {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 22px;
@@ -406,21 +456,39 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 14px;
+}
 
-  img {
-    border-radius: 12px;
-  }
+// Không dùng ảnh: logo công ty của backend hay thiếu, mà một ô ảnh vỡ trên
+// trang đầu thì xấu hơn hai chữ cái đầu tên công ty.
+.job-logo {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  font-size: 16px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 12px;
 }
 
 // Điểm phù hợp — thứ duy nhất trên thẻ dùng màu nền đặc, để mắt bắt ngay.
-.job-match {
+.job-score {
   padding: 4px 11px;
   font-size: 12.5px;
   font-weight: 750;
   color: $brand-deep;
   background-color: #ECFCCB;
   border-radius: 999px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+
+  // Tuyển gấp không phải điểm số, nên đổi sắc để không đọc nhầm thành phần trăm.
+  &--warm {
+    color: #8A4B00;
+    background-color: #FEF0D6;
+  }
 }
 
 .job-company {
@@ -441,6 +509,12 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
     color: $muted;
     background-color: $tint;
     border-radius: 999px;
+  }
+
+  .job-tag--mark {
+    font-weight: 700;
+    color: $brand-deep;
+    background-color: #ECFCCB;
   }
 }
 
@@ -463,6 +537,45 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
     font-size: 13px;
     color: $muted;
   }
+}
+
+// Phủ kín thẻ nhưng nằm dưới chữ, nên bôi đen tiêu đề vẫn được.
+.job-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 16px;
+
+  &:focus-visible {
+    outline: 2px solid $brand-dark;
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- Trạng thái ---------- */
+
+.home-fail {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 24px;
+  text-align: center;
+  background-color: $ground;
+  border: 1px solid $line;
+  border-radius: 16px;
+
+  p {
+    font-size: 15px;
+    color: $muted;
+  }
+}
+
+.home-empty {
+  padding: 26px 0;
+  font-size: 15px;
+  color: $muted;
 }
 
 /* ---------- Dải kêu gọi ---------- */
@@ -577,7 +690,14 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 760px) {
+  .stats-inner {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 380px) {
   .stats-inner {
     grid-template-columns: 1fr;
     gap: 14px;
@@ -598,5 +718,10 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   .job:hover,
   .cta-button:hover {
     transform: none;
+  }
+
+  .cat--ghost,
+  .job--ghost {
+    animation: none;
   }
 }

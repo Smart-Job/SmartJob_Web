@@ -1,0 +1,321 @@
+// Style màn sửa CV: tờ A4 ở giữa, bảng phụ bên phải, thanh công cụ nổi theo phần tử.
+
+@use '../../../../styles/tokens' as *;
+
+$page-w: 794px;
+
+// Chữ, nền giấy, vệt bôi đen, thanh cuộn và vòng focus đến từ lớp .work dùng
+// chung trong styles.scss. Ở đây chỉ còn những gì riêng của màn này.
+.ed-page {
+  flex: 1;
+  padding: 0 0 56px;
+}
+
+.ed-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 24px;
+  background-color: rgba(255, 255, 255, .93);
+  border-bottom: 1px solid $line;
+  backdrop-filter: blur(6px);
+}
+
+.ed-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: $ink;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 9px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+}
+
+.ed-title {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: $ink;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  outline: none;
+
+  &:hover {
+    border-color: $line;
+  }
+
+  &:focus {
+    background-color: #fff;
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+}
+
+.ed-flag {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #92400E;
+  background-color: #FEF3C7;
+  border-radius: 999px;
+}
+
+.ed-flag--ok {
+  color: $brand-deep;
+  background-color: $tint;
+}
+
+.ed-hint {
+  max-width: $page-w + 320px;
+  padding: 16px 24px 0;
+  margin: 0 auto;
+  font-size: 13px;
+  color: $muted;
+}
+
+.ed-state {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 24px;
+  font-size: 14px;
+  color: $muted;
+}
+
+
+.ed-body {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 24px 0;
+}
+
+.ed-body--hidden {
+  display: none;
+}
+
+.ed-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+// Tờ CV dựng ở khổ A4 thật. Không thu nhỏ bằng transform: vị trí thanh công cụ
+// nổi tính theo getBoundingClientRect, co trang lại là phải bù tỉ lệ cho mọi
+// phép tính toạ độ.
+.ed-sheet {
+  width: $page-w;
+  min-height: 1123px;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 4px;
+  box-shadow: 0 8px 30px rgba(18, 25, 11, .09);
+}
+
+.ed-tools {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background-color: #fff;
+  border: 1px solid $line-hover;
+  border-radius: 9px;
+  box-shadow: 0 4px 14px rgba(18, 25, 11, .14);
+  transform: translate(-4px, -50%);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: $brand-deep;
+    cursor: pointer;
+    background-color: transparent;
+    border: 0;
+    border-radius: 7px;
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    &:hover {
+      background-color: $tint;
+    }
+
+    &.on {
+      color: #fff;
+      background-color: $brand-dark;
+    }
+  }
+}
+
+.ed-side {
+  flex: 0 0 272px;
+  position: sticky;
+  top: 72px;
+}
+
+.ed-panel {
+  padding: 15px 16px 17px;
+  margin-bottom: 14px;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 13px;
+
+  h2 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.ed-panel-note {
+  margin: 5px 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: $muted;
+}
+
+.ed-field {
+  display: block;
+  margin-bottom: 10px;
+
+  input[type="text"] {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 13px;
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $line;
+    border-radius: 8px;
+    outline: none;
+
+    &:focus {
+      background-color: #fff;
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+  }
+}
+
+.ed-field--flag {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: $brand-dark;
+    cursor: pointer;
+  }
+}
+
+.ed-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $muted;
+}
+
+
+.btn {
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+.btn--ghost {
+  color: $brand-deep;
+  background-color: #fff;
+  border: 1px solid $line;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+}
+
+@media (max-width: 1140px) {
+  .ed-body {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .ed-side {
+    position: static;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: $page-w;
+  }
+}
+
+.ed-panel--bad {
+  border-color: #FCA5A5;
+  background-color: #FEF2F2;
+
+  h2 {
+    color: #991B1B;
+  }
+}
+
+.ed-problem {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  color: #7F1D1D;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+
+  &:hover {
+    background-color: #FEE2E2;
+  }
+}

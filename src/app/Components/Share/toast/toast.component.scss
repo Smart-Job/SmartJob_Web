@@ -16,6 +16,9 @@ $info-from: #33500F;
 $info-to: #4D7C0F;
 $info-shadow: rgba(51, 80, 15, .34);
 
+// Cố ý KHÔNG dùng Be Vietnam Pro như phần còn lại của ứng dụng. Thông báo là
+// chữ nhỏ, hiện chớp nhoáng rồi biến mất; font hệ thống đọc gọn hơn ở cỡ đó và
+// không phải chờ tải. Đây là ngoại lệ có chủ đích, không phải sót.
 $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
 
 // Component nay khong chiem cho trong bo cuc: ca chong thong bao dung

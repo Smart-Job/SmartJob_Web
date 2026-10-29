@@ -3,9 +3,11 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   NgZone,
   OnDestroy,
+  Output,
   ViewChild
 } from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
@@ -35,6 +37,12 @@ export class MascotComponent implements AfterViewInit, OnDestroy {
 
   /** Bề ngang hiển thị, tính bằng pixel. Chiều cao tự suy theo tỉ lệ hình. */
   @Input() size: number = 88;
+
+  /** Khung trợ lý đang mở hay không; chỉ dùng để đặt nhãn và aria cho đúng. */
+  @Input() pressed: boolean = false;
+
+  /** Bấm vào Jobi. Nó tự nảy, còn mở gì thì nơi đặt nó quyết định. */
+  @Output() poke: EventEmitter<void> = new EventEmitter<void>();
 
   @ViewChild('button') private button?: ElementRef<HTMLButtonElement>;
   @ViewChild('scene') private scene?: ElementRef<SVGGElement>;
@@ -91,8 +99,9 @@ export class MascotComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Bấm vào Jobi: nảy một cái, chớp mắt rồi cười. */
+  /** Bấm vào Jobi: nảy một cái, chớp mắt rồi cười, và báo ra ngoài. */
   boop(): void {
+    this.poke.emit();
     this.booping = true;
 
     if (this.boopTimer) {

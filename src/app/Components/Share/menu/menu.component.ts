@@ -24,6 +24,31 @@ export class MenuComponent {
   // Thêm mục mới cho menu chức năng tại đây.
   readonly menu: MenuItem[] = [
     {
+      labelKey: 'menu.jobs',
+      link: '/jobs',
+      icon: 'M3.5 6.5h13v10h-13Z M7.5 6.5V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2 M3.5 10.5h13'
+    },
+    {
+      labelKey: 'menu.applications',
+      link: '/applications',
+      icon: 'M4 4.5h12v12H4Z M7 8.5h6 M7 11.5h6 M7 14.5h3'
+    },
+    {
+      labelKey: 'menu.interviews',
+      link: '/interviews',
+      icon: 'M3.5 5.5h13v11h-13Z M3.5 8.5h13 M7 3.5v3 M13 3.5v3 M7.5 12h5'
+    },
+    {
+      labelKey: 'menu.myCv',
+      link: '/cv/mine',
+      icon: 'M5 2.5h7l3 3v12H5Z M12 2.5v3h3 M7.5 9h5 M7.5 12h5'
+    },
+    {
+      labelKey: 'menu.cvTemplates',
+      link: '/cv/templates',
+      icon: 'M3 3.5h6v6H3Z M11 3.5h6v6h-6Z M3 11.5h6v5H3Z M11 11.5h6v5h-6Z'
+    },
+    {
       labelKey: 'menu.createCv',
       link: '/cv/create',
       icon: 'M11.5 2.5H6A1.5 1.5 0 0 0 4.5 4v12A1.5 1.5 0 0 0 6 17.5h8a1.5 1.5 0 0 0 1.5-1.5V6.5Z '
@@ -78,7 +103,7 @@ export class MenuComponent {
   }
 
   onSearch() {
-    console.log('search: ', this.searchText);
+    this.router.navigate(['/jobs'], {queryParams: {keyword: this.searchText.trim() || null}});
   }
 
   onLogOut() {

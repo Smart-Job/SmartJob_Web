@@ -1,0 +1,600 @@
+// Style màn danh sách CV: một màn danh sách, một màn chi tiết.
+//
+// Hai màn dùng chung một khổ hẹp. Danh sách không còn bị ép vào thanh 288px nên
+// mỗi hàng trải ra một dòng: ảnh tí hon, tên bản với mẫu và mốc lưu, rồi tỉ lệ
+// khai đủ dạt về phải. Khung chi tiết vẫn vừa đúng khổ A4 thật.
+
+@use '../../../../styles/tokens' as *;
+
+// Tờ CV dựng ở khổ A4 thật. Bề rộng trang tính ngược từ ba con số này nên cột
+// bên phải vừa đúng 794px và tờ CV hiện ở tỉ lệ 1:1, không phải co lại.
+$page-w: 794px;
+$page-h: 1123px;
+$edge: 28px;
+// Hai màn không đứng cạnh nhau nữa nên khổ hẹp lại đúng bằng tờ A4 cộng lề:
+// tờ CV vẫn hiện ở tỉ lệ 1:1, không phải co lại.
+$wide: $page-w + $edge * 2;
+
+// Chữ phụ của màn này. $muted dùng chung của dự án chỉ đạt 4.32:1 trên nền
+// $ground — dưới ngưỡng 4.5:1 cho chữ thường — nên ở đây dùng màu đậm hơn,
+// đạt 7.0:1 trên nền trang và 6.7:1 trên hàng đang chọn.
+$label: #4A5A3C;
+
+.cl-page {
+  flex: 1;
+  // --sheet-scale do mã đo ra và gắn thẳng vào thẻ .cl-sheet; giá trị ở đây chỉ
+  // là mức dự phòng cho nhịp vẽ đầu, trước khi phép đo đầu tiên xong.
+  --sheet-scale: .5;
+  --thumb-scale: .085;
+  padding: 0 0 28px;
+}
+
+.cl-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.cl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  max-width: $wide;
+  padding: 18px $edge 14px;
+  margin: 0 auto;
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 13px;
+    color: $label;
+  }
+}
+
+.cl-state {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  max-width: $wide;
+  padding: 48px $edge;
+  margin: 0 auto;
+  font-size: 14px;
+  color: $label;
+}
+
+.cl-empty {
+  max-width: 560px;
+  padding: 44px $edge 48px;
+  margin: 0 auto;
+  text-align: center;
+
+  p {
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    color: $label;
+  }
+}
+
+.cl-body {
+  max-width: $wide;
+  padding: 0 $edge;
+  margin: 0 auto;
+}
+
+// ---------- Thanh chọn ----------
+
+// Danh sách đứng một mình nên không dính trần và không cuộn riêng: để cả
+// trang cuộn một nhịp, không phải hai khung cuộn lồng nhau.
+// Không khung. Hàng nằm thẳng trên nền giấy, ngăn nhau bằng một đường kẻ —
+// cái hộp trắng bo góc viền xám là thứ làm mọi danh sách trên đời giống nhau.
+.cl-rail {
+  min-width: 0;
+}
+
+// Không lề trong: hộp cao đúng bằng ô nhập, nên kính lúp căn giữa theo 50% là
+// đúng tâm ô chứ không bị lề dưới kéo lệch xuống.
+.cl-search {
+  position: relative;
+  margin-bottom: 16px;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 17px;
+    height: 17px;
+    color: $label;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    padding: 8px 12px 8px 36px;
+    font: inherit;
+    font-size: 13px;
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $line;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+
+    &:focus {
+      background-color: #fff;
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+  }
+}
+
+.cl-rows {
+  list-style: none;
+  border-top: 1px solid $rule;
+  // Kẻ ngang và vệt rê chuột tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào
+  // đúng mép trái của khung chi tiết — qua lại giữa hai màn, dòng chữ không
+  // nhảy ngang.
+  margin: 0 -12px;
+}
+
+// Hàng là một đường dẫn sang màn khác, nên lúc rê chuột nó phải nói điều đó:
+// nền sáng lên, tên đổi màu, vòng sáng quanh tờ giấy, mũi nhọn nhích sang phải.
+.cl-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 14px 12px;
+  border-bottom: 1px solid $rule;
+  transition: background-color .14s;
+
+  &:hover {
+    background-color: $tint;
+
+    .cl-thumb {
+      outline: 2px solid $brand-dark;
+      outline-offset: 1px;
+    }
+
+    .cl-row-name {
+      color: $brand-deep;
+    }
+
+    .cl-point {
+      color: $brand-deep;
+      transform: translateX(2px);
+    }
+  }
+}
+
+.cl-point {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: $line-hover;
+  transition: color .14s, transform .14s;
+}
+
+// Tỉ lệ khai đủ: con số duy nhất so được bản nào đầy hơn bản nào.
+.cl-fill {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: $brand-deep;
+  font-variant-numeric: tabular-nums;
+}
+
+// Lớp phủ hết hàng để bấm đâu trong hàng cũng chọn được, và vòng focus của bàn
+// phím chạy đúng viền hàng.
+.cl-row-hit {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+
+// Đường về là một liên kết, không phải một nút: màu và cỡ lấy từ .cl-link,
+// ở đây chỉ thêm mũi tên và bỏ gạch chân cho khỏi gạch qua cả mũi tên.
+.cl-back {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  text-decoration: none;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.cl-row-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.cl-row-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.cl-row-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-row-mark {
+  flex: 0 0 auto;
+  color: $brand-dark;
+
+  svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// Ảnh tí hon: iframe vẽ ở khổ A4 thật rồi co bằng transform. Dùng transform chứ
+// không dùng zoom vì zoom co cả hộp bố cục, làm trang bên trong phải dựng lại ở
+// khổ khác và sai tỉ lệ chữ.
+.cl-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+  overflow: hidden;
+  width: calc(#{$page-w} * var(--thumb-scale));
+  height: calc(#{$page-h} * var(--thumb-scale));
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 3px;
+
+  iframe {
+    display: block;
+    width: $page-w;
+    height: $page-h;
+    border: 0;
+    transform: scale(var(--thumb-scale));
+    transform-origin: top left;
+    pointer-events: none;
+  }
+}
+
+.cl-thumb-wait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-image: linear-gradient(100deg, $tint 30%, #FAFCF5 46%, $tint 62%);
+  background-size: 300% 100%;
+  animation: cl-wait 1.5s ease-in-out infinite;
+}
+
+@keyframes cl-wait {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.cl-pages {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 2px 0;
+  font-size: 12px;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-step {
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid $rule;
+  border-radius: 7px;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+
+  &:disabled {
+    color: $label;
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+// ---------- Khung chi tiết ----------
+
+.cl-detail {
+  min-width: 0;
+}
+
+.cl-head {
+  padding-bottom: 13px;
+}
+
+.cl-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+
+  h1 {
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.03em;
+    overflow-wrap: break-word;
+  }
+}
+
+.cl-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 11px 4px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+  background-color: $brand-dark;
+  border-radius: 999px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.cl-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 9px;
+
+  div {
+    display: flex;
+    gap: 7px;
+    align-items: baseline;
+  }
+
+  dt {
+    font-size: 12.5px;
+    color: $label;
+  }
+
+  dd {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Cụm lệnh dạt sang phải cùng dòng với tên CV, không chiếm thêm một dòng riêng.
+.cl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.cl-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background-color: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 11px;
+
+  p {
+    flex: 1;
+    min-width: 220px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #7F1D1D;
+  }
+}
+
+.cl-confirm-btns {
+  display: flex;
+  gap: 8px;
+}
+
+// ---------- Tờ CV ----------
+
+.cl-sheet {
+  position: relative;
+  overflow: hidden;
+  // Chờ phép đo đầu tiên rồi mới hiện, không thì tờ CV nháy một nhịp ở cỡ sai.
+  // Dùng visibility chứ không display vì vẫn phải đo được vị trí của nó.
+  visibility: hidden;
+  width: calc(#{$page-w} * var(--sheet-scale));
+  height: calc(#{$page-h} * var(--sheet-scale));
+  margin: 0 auto;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 3px;
+  box-shadow: 0 14px 40px rgba(18, 25, 11, .13);
+
+  iframe {
+    display: block;
+    width: $page-w;
+    height: $page-h;
+    border: 0;
+    transform: scale(var(--sheet-scale));
+    transform-origin: top left;
+    // Tờ CV ở đây để xem; muốn sửa thì bấm nút Sửa CV.
+    pointer-events: none;
+    animation: cl-sheet-in .5s cubic-bezier(.16, 1, .3, 1) both;
+  }
+}
+
+@keyframes cl-sheet-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.cl-sheet.is-fit {
+  visibility: visible;
+}
+
+.cl-sheet.is-busy {
+  opacity: .5;
+}
+
+.cl-sheet-wait,
+.cl-sheet-none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 32px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: $label;
+  background-color: $tint;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-sheet iframe,
+  .cl-thumb-wait {
+    animation: none;
+  }
+}
+
+// ---------- Nút và liên kết ----------
+
+.cl-link {
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover:not(:disabled) {
+    color: $ink;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+  }
+}
+
+.cl-link--danger {
+  color: #B91C1C;
+
+  &:hover:not(:disabled) {
+    color: #7F1D1D;
+  }
+}
+
+.btn {
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: background-color .16s, border-color .16s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+.btn--ghost {
+  color: $brand-deep;
+  background-color: #fff;
+  border: 1px solid $line;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+}
+
+.btn--danger {
+  color: #fff;
+  background-color: #DC2626;
+  border: 1px solid #DC2626;
+
+  &:hover:not(:disabled) {
+    background-color: #B91C1C;
+  }
+}
+
+// ---------- Theo bề rộng ----------
+
+@media (max-width: 600px) {
+  .cl-point {
+    display: none;
+  }
+
+  .cl-row {
+    padding: 11px 12px;
+  }
+
+  .cl-page {
+    --thumb-scale: .07;
+  }
+
+  .cl-bar {
+    align-items: stretch;
+  }
+}

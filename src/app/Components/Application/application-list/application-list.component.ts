@@ -1,0 +1,733 @@
+// Hồ sơ đã nộp: một màn danh sách, một màn chi tiết.
+//
+// /applications là danh sách, /applications/12 là một đơn chiếm cả trang. Khung
+// chi tiết ở đây chở cả tờ CV đã nộp, nên nửa màn là quá hẹp: tờ CV phải thu
+// nhỏ tới mức không đọc nổi thứ chính mình đã gửi đi.
+//
+// Bộ lọc của danh sách nằm trong chính đường dẫn, nên bấm quay lại trình duyệt
+// hay bấm đường về trên màn chi tiết đều trả đúng danh sách người ta rời đi.
+//
+// Câu hỏi của màn này là "đơn của tôi đang ở đâu", nên thứ lớn nhất trong khung
+// chi tiết là vạch tiến trình trạng thái, không phải nội dung tin.
+
+import {CommonModule} from '@angular/common';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
+import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {
+  Application,
+  ApplicationFilter,
+  ApplicationHistory,
+  ApplicationStatus,
+  STATUS_TRACK
+} from '../../../Models/application';
+import {Lookup} from '../../../Models/lookup';
+import {ResponseBackend} from '../../../Models/response';
+import {ResumeSummary, ResumeVersion, toResumeContent} from '../../../Models/resume';
+import {ApplicationService} from '../../../Services/applicationService';
+import {LookupService} from '../../../Services/lookupService';
+import {renderResume} from '../../../Services/resumeRenderer';
+import {ResumeService} from '../../../Services/resumeService';
+import {TokenService} from '../../../Services/tokenService';
+import {ToastService} from '../../../Services/toastService';
+import {MenuComponent} from '../../Share/menu/menu.component';
+
+const PAGE_SIZE = 20;
+/** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
+const LIST_QUERY_KEY = 'apps.filters';
+/** Khổ A4 ở 96dpi, đúng khổ mà mẫu CV của backend dựng theo. */
+const PAGE_W = 794;
+const PAGE_H = 1123;
+/** Số CV tối đa nạp vào ô đổi CV — nhiều hơn thế thì ô chọn cũng không đọc nổi. */
+const RESUME_LIMIT = 50;
+
+type SheetState = 'loading' | 'ready' | 'none';
+
+/** Bản lưu đã là một trang hoàn chỉnh hay chỉ là mảnh HTML trần. */
+const SHEET_DOC = /<html|<style/i;
+
+/**
+ * Bọc mảnh HTML trần thành một tờ giấy đọc được.
+ *
+ * CV nộp từ màn sửa mang theo cả khung mẫu lẫn thẻ style của nó; nhưng CV nào
+ * được đổ thẳng vào cơ sở dữ liệu thì phần html chỉ là mấy thẻ section không
+ * có lấy một dòng style — để nguyên thì nhà tuyển dụng nhìn thấy một mớ chữ
+ * Times dính sát mép giấy. Lớp bọc này không đụng tới CV dựng đủ khung.
+ */
+function wrapSheet(fragment: string): string {
+  return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>'
+    + 'body{margin:0;padding:48px 56px;font:14px/1.6 "Segoe UI",Arial,sans-serif;color:#12190B}'
+    + 'h1{font-size:24px;margin-bottom:4px}'
+    + 'h2{font-size:14px;margin:22px 0 6px;padding-bottom:4px;'
+    + 'border-bottom:1px solid #E2E8DA;color:#3F6212;text-transform:uppercase;letter-spacing:.06em}'
+    + 'p{margin:3px 0}'
+    + '</style></head><body>' + fragment + '</body></html>';
+}
+
+@Component({
+  selector: 'app-application-list',
+  standalone: true,
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent],
+  templateUrl: './application-list.component.html',
+  styleUrl: './application-list.component.scss'
+})
+export class ApplicationListComponent implements OnInit {
+
+  items: Application[] = [];
+  selectedId: number = 0;
+  /** Bản đầy đủ của đơn đang chọn: có thêm lịch sử và các lần nộp trước. */
+  detail: Application | null = null;
+  /** Đơn mà bản đầy đủ trên thuộc về, để câu trả lời chậm không rơi sang đơn khác. */
+  private detailFor: number = 0;
+
+  loading: boolean = true;
+  failed: boolean = false;
+
+  keyword: string = '';
+  /** Từ khoá của lần tìm gần nhất, không phải chữ đang gõ trong ô. */
+  searched: string = '';
+  /** Trạng thái đang lọc; rỗng là xem tất cả. */
+  picked: ApplicationStatus[] = [];
+
+  page: number = 0;
+  totalPages: number = 0;
+  totalItems: number = 0;
+
+  /** Đánh số lần tải để kết quả của lần trước không rơi vào danh sách mới. */
+  private loadToken: number = 0;
+
+  /** Đường dẫn có mã đơn thì đây là màn chi tiết, không thì là màn danh sách. */
+  isDetail: boolean = false;
+  /** Bộ lọc của danh sách vừa rời, gắn vào đường về trên màn chi tiết. */
+  backQuery: Params = {};
+
+  // ---------- CV đã nộp ----------
+
+  cvHtml: SafeHtml | null = null;
+  cvState: SheetState = 'none';
+  /** Tỉ lệ thu tờ A4 cho vừa bề ngang khung, đo bằng mã chứ không đặt cứng. */
+  cvScale: number = 1;
+  sheetHeight: number = 0;
+  private fitQueued: boolean = false;
+
+  @ViewChild('sheetBox') sheetBox?: ElementRef<HTMLElement>;
+
+  // Rút đơn là việc không lấy lại được: khi khung hỏi lại mở ra, đưa con trỏ
+  // vào chính nó để trình đọc màn hình đọc lời cảnh báo, không thì người dùng
+  // bàn phím không biết vừa có ai hỏi gì.
+  @ViewChild('withdrawPanel') set withdrawPanel(panel: ElementRef<HTMLElement> | undefined) {
+    panel?.nativeElement.focus();
+  }
+
+  // ---------- Đổi CV và rút đơn ----------
+
+  changeOpen: boolean = false;
+  changeResumeId: number = 0;
+  myResumes: ResumeSummary[] = [];
+  resumesLoaded: boolean = false;
+
+  withdrawOpen: boolean = false;
+  withdrawReason: string = '';
+
+  /** Đang chạy một lệnh ghi; khoá mọi nút để không bấm hai lần. */
+  busy: boolean = false;
+
+  /** Danh mục lý do từ chối, để đổi mã backend trả về thành chữ đọc được. */
+  private reasons: {[code: string]: string} = {};
+
+  tokenService: TokenService = new TokenService();
+
+  readonly track: ApplicationStatus[] = STATUS_TRACK;
+  /** Dải lọc: năm bước của vạch tiến trình cộng hai điểm dừng. */
+  readonly tabs: ApplicationStatus[] = [...STATUS_TRACK, 'REJECTED', 'WITHDRAWN'];
+
+  constructor(private http: HttpClient,
+              private route: ActivatedRoute,
+              private router: Router,
+              private sanitizer: DomSanitizer,
+              private toast: ToastService,
+              private translate: TranslateService) {
+  }
+
+  applicationService: ApplicationService = new ApplicationService(this.http);
+  resumeService: ResumeService = new ResumeService(this.http);
+  lookupService: LookupService = new LookupService(this.http);
+
+  ngOnInit() {
+    if (this.isGuest) {
+      this.loading = false;
+      return;
+    }
+    this.loadReasons();
+
+    // Hai route riêng, hai thành phần riêng: Angular dựng lại từ đầu mỗi lần
+    // qua lại, nên đọc ảnh chụp là đủ, không phải theo dõi tham số đổi.
+    const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
+    if (id) {
+      this.isDetail = true;
+      this.backQuery = this.recallFilters();
+      this.pick(id);
+      return;
+    }
+
+    this.readFilters();
+    this.search();
+  }
+
+  /** Bộ lọc nằm trong đường dẫn: chia được cho người khác, quay lại được. */
+  private readFilters(): void {
+    const query = this.route.snapshot.queryParamMap;
+    this.keyword = query.get('q') ?? '';
+    this.picked = (query.get('s') ?? '').split(',')
+      .filter(value => this.tabs.includes(value as ApplicationStatus)) as ApplicationStatus[];
+    this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
+  }
+
+  /** Chỉ ghi thứ khác mặc định, để đường dẫn sạch khi không lọc gì. */
+  private writeFilters(): void {
+    const params: Params = {};
+    if (this.searched) {
+      params['q'] = this.searched;
+    }
+    if (this.picked.length) {
+      params['s'] = this.picked.join(',');
+    }
+    if (this.page) {
+      params['page'] = this.page + 1;
+    }
+    this.backQuery = params;
+    try {
+      sessionStorage.setItem(LIST_QUERY_KEY, JSON.stringify(params));
+    } catch {
+      // Trình duyệt chặn lưu trữ thì đường về mất bộ lọc, không hỏng gì thêm.
+    }
+    this.router.navigate([], {relativeTo: this.route, queryParams: params, replaceUrl: true});
+  }
+
+  private recallFilters(): Params {
+    try {
+      return JSON.parse(sessionStorage.getItem(LIST_QUERY_KEY) ?? '{}') as Params;
+    } catch {
+      return {};
+    }
+  }
+
+  // Khung hẹp lại thì tờ CV phải thu theo. Dùng HostListener để Angular tự gỡ
+  // bộ nghe khi rời màn, không để mỗi lần vào màn bỏ lại một bộ nghe chết.
+  @HostListener('window:resize')
+  onResize(): void {
+    this.scheduleFit();
+  }
+
+  // Esc đóng khung hỏi lại, giống mọi hộp thoại khác. Không chạm tới gì đang
+  // gửi đi: bấm Esc giữa chừng không huỷ được lệnh đã bay.
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.busy) {
+      this.closePanels();
+    }
+  }
+
+  get isGuest(): boolean {
+    return !this.tokenService.isLoggedIn();
+  }
+
+  goLogin(): void {
+    this.router.navigate(['/login']);
+  }
+
+  private loadReasons(): void {
+    this.lookupService.getLookup('APPLICATION_REJECTION_REASON').subscribe({
+      next: (response: ResponseBackend) => {
+        for (const row of (response.data ?? []) as Lookup[]) {
+          this.reasons[row.code] = row.name;
+        }
+      },
+      error: () => {
+      }
+    });
+  }
+
+  // ---------- Danh sách ----------
+
+  search(): void {
+    const token = ++this.loadToken;
+    this.loading = true;
+    this.failed = false;
+    this.searched = this.keyword.trim();
+    this.writeFilters();
+
+    const filter: ApplicationFilter = {
+      page: this.page,
+      size: PAGE_SIZE,
+      keyword: this.searched,
+      // Mảng rỗng và null khác nhau với backend, nên không lọc thì gửi null.
+      statuses: this.picked.length ? this.picked : null
+    };
+
+    this.applicationService.searchApplications(filter).subscribe({
+      next: (response: ResponseBackend) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        this.loading = false;
+        if (!response.success) {
+          this.fail(response.message);
+          return;
+        }
+        const page = response.data ?? {};
+        this.items = page.items ?? [];
+        this.totalPages = page.totalPages ?? 0;
+        this.totalItems = page.totalItems ?? 0;
+      },
+      error: (error: HttpErrorResponse) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        this.loading = false;
+        this.fail(error.error?.message ?? this.translate.instant('common.systemError'));
+      }
+    });
+  }
+
+  private fail(message: string): void {
+    this.failed = true;
+    this.items = [];
+    this.detail = null;
+    this.selectedId = 0;
+    this.toast.error(message);
+  }
+
+  onSearch(): void {
+    this.page = 0;
+    this.search();
+  }
+
+  toggleStatus(status: ApplicationStatus): void {
+    const at = this.picked.indexOf(status);
+    if (at >= 0) {
+      this.picked.splice(at, 1);
+    } else {
+      this.picked.push(status);
+    }
+    this.page = 0;
+    this.search();
+  }
+
+  isPicked(status: ApplicationStatus): boolean {
+    return this.picked.includes(status);
+  }
+
+  get hasFilter(): boolean {
+    return !!this.searched || !!this.picked.length;
+  }
+
+  clearFilters(): void {
+    this.keyword = '';
+    this.picked = [];
+    this.page = 0;
+    this.search();
+  }
+
+  goPage(page: number): void {
+    if (page < 0 || page >= this.totalPages || page === this.page) {
+      return;
+    }
+    this.page = page;
+    this.search();
+  }
+
+  /** Lấy bản đầy đủ của một đơn cùng với bản CV đã nộp kèm nó. */
+  private pick(id: number): void {
+    this.selectedId = id;
+    this.detail = null;
+    this.detailFor = 0;
+    this.loading = true;
+    this.failed = false;
+    this.closePanels();
+
+    this.applicationService.getApplication(id).subscribe({
+      next: (response: ResponseBackend) => {
+        if (id !== this.selectedId) {
+          return;
+        }
+        this.loading = false;
+        if (!response.success || !response.data) {
+          this.failed = true;
+          this.toast.error(response.message);
+          return;
+        }
+        this.detail = response.data as Application;
+        this.detailFor = id;
+        this.scheduleFit();
+      },
+      error: (error: HttpErrorResponse) => {
+        if (id !== this.selectedId) {
+          return;
+        }
+        this.loading = false;
+        this.failed = true;
+        this.toast.error(error.error?.message ?? this.translate.instant('common.systemError'));
+      }
+    });
+
+    this.loadResume(id);
+  }
+
+  /** Tải hỏng thì thử lại đúng thứ đang xem, chứ không quay về danh sách. */
+  reload(): void {
+    if (this.isDetail) {
+      this.pick(this.selectedId);
+    } else {
+      this.search();
+    }
+  }
+
+  /**
+   * Bản CV đúng như lúc nộp. Backend giữ sẵn HTML đã dựng cho hầu hết đơn; đơn
+   * nào không có thì dựng lại từ khung mẫu cộng nội dung.
+   *
+   * bypassSecurityTrust là bắt buộc: bộ lọc của Angular cắt mất thẻ <style>
+   * của mẫu, mà toàn bộ bố cục tờ CV nằm ở đó. Bù lại iframe để sandbox rỗng
+   * nên nội dung chạy ở origin riêng và không có quyền chạy script.
+   */
+  private loadResume(id: number): void {
+    this.cvHtml = null;
+    this.cvState = 'loading';
+
+    this.applicationService.getApplicationResume(id).subscribe({
+      next: (response: ResponseBackend) => {
+        if (id !== this.selectedId) {
+          return;
+        }
+        const content = response.data as ResumeVersion;
+        const html = this.sheetHtml(content);
+        if (!response.success || !html) {
+          this.cvState = 'none';
+          return;
+        }
+        this.cvHtml = this.sanitizer.bypassSecurityTrustHtml(html);
+        this.cvState = 'ready';
+        this.scheduleFit();
+      },
+      error: () => {
+        if (id === this.selectedId) {
+          this.cvState = 'none';
+        }
+      }
+    });
+  }
+
+  private sheetHtml(content: ResumeVersion | null): string {
+    if (!content) {
+      return '';
+    }
+    const saved = content.html?.trim();
+    if (saved) {
+      return SHEET_DOC.test(saved) ? saved : wrapSheet(saved);
+    }
+    return content.templateHtml
+      ? renderResume(content.templateHtml, toResumeContent(content))
+      : '';
+  }
+
+  /**
+   * Thu tờ A4 cho vừa bề ngang khung. CSS không chia được độ dài cho độ dài nên
+   * tỉ lệ phải đo bằng mã; đo một lần mỗi khung hình để đổi cỡ cửa sổ không
+   * chạy hàng trăm lần.
+   */
+  private scheduleFit(): void {
+    if (this.fitQueued) {
+      return;
+    }
+    this.fitQueued = true;
+    requestAnimationFrame(() => {
+      this.fitQueued = false;
+      this.fit();
+    });
+  }
+
+  private fit(): void {
+    const box = this.sheetBox?.nativeElement;
+    if (!box) {
+      return;
+    }
+    const width = box.clientWidth;
+    if (!width) {
+      return;
+    }
+    this.cvScale = Math.min(1, width / PAGE_W);
+    // transform: scale không lấy lại chỗ thừa, nên chiều cao chỗ chứa phải tự đặt.
+    this.sheetHeight = Math.round(PAGE_H * this.cvScale);
+  }
+
+  // ---------- Đổi CV ----------
+
+  openChange(): void {
+    this.withdrawOpen = false;
+    this.changeOpen = true;
+    this.changeResumeId = this.detail?.resumeId ?? 0;
+    if (this.resumesLoaded) {
+      return;
+    }
+    this.resumeService.searchResumes(0, RESUME_LIMIT, '').subscribe({
+      next: (response: ResponseBackend) => {
+        this.resumesLoaded = true;
+        this.myResumes = (response.data?.items ?? []) as ResumeSummary[];
+      },
+      error: () => {
+        this.resumesLoaded = true;
+        this.myResumes = [];
+      }
+    });
+  }
+
+  submitChange(): void {
+    const row = this.detail;
+    if (!row || this.busy) {
+      return;
+    }
+    if (!this.changeResumeId || this.changeResumeId === row.resumeId) {
+      this.closePanels();
+      return;
+    }
+    this.busy = true;
+    this.applicationService.changeResume(row.id, this.changeResumeId, row.version).subscribe({
+      next: (response: ResponseBackend) => {
+        this.busy = false;
+        if (!response.success) {
+          this.toast.error(response.message);
+          return;
+        }
+        this.closePanels();
+        this.toast.success(response.message);
+        // Đổi CV làm version của đơn tăng lên, nên phải đọc lại cả đơn lẫn tờ CV.
+        this.pick(row.id);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy = false;
+        this.onWriteError(error, row.id);
+      }
+    });
+  }
+
+  // ---------- Rút đơn ----------
+
+  openWithdraw(): void {
+    this.changeOpen = false;
+    this.withdrawOpen = true;
+    this.withdrawReason = '';
+  }
+
+  /**
+   * Rút đơn. Gửi kèm version đọc được lần gần nhất: đơn đã đổi ở nơi khác thì
+   * backend từ chối thay vì rút nhầm một đơn đã sang trạng thái khác.
+   *
+   * Lý do không bắt buộc, nhưng gửi chuỗi rỗng thì nhà tuyển dụng thấy một ô
+   * trống vô nghĩa, nên không nhập gì thì không gửi trường đó đi.
+   */
+  submitWithdraw(): void {
+    const row = this.detail;
+    if (!row || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.applicationService.withdraw(row.id, this.withdrawReason.trim(), row.version).subscribe({
+      next: (response: ResponseBackend) => {
+        this.busy = false;
+        if (!response.success) {
+          this.toast.error(response.message);
+          return;
+        }
+        this.closePanels();
+        this.toast.success(response.message);
+        // Chỉ còn một màn phải vẽ lại, và tờ CV không đổi theo việc rút đơn,
+        // nên đọc lại tại chỗ thay vì dựng lại cả khung.
+        this.refresh(row.id);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy = false;
+        this.onWriteError(error, row.id);
+      }
+    });
+  }
+
+  /**
+   * Vì sao không rút được. Backend chỉ trả canWithdraw, không nói lý do, nên
+   * suy từ trạng thái: ba trạng thái cuối là đã xong chuyện, không còn gì để rút.
+   */
+  get noWithdrawWhy(): string {
+    const row = this.detail;
+    if (!row || row.canWithdraw) {
+      return '';
+    }
+    const key = 'apps.cannotWithdraw.' + row.status;
+    const text = this.translate.instant(key);
+    return text === key ? '' : text;
+  }
+
+  closePanels(): void {
+    this.changeOpen = false;
+    this.withdrawOpen = false;
+  }
+
+  /**
+   * Lệnh ghi hỏng. Gần như lần nào cũng vì đơn đã đổi ở nơi khác kể từ lần đọc
+   * này — nhà tuyển dụng chuyển trạng thái, hoặc chính người dùng mở hai tab —
+   * nên số bản trong tay đã cũ và bấm lại cũng hỏng tiếp. Đọc lại đơn ngay,
+   * nhưng không đóng khung đang mở để chữ vừa gõ không mất.
+   *
+   * Backend báo trường hợp này bằng nhiều mã khác nhau: đơn đã khép lại thì
+   * trả 400 chứ không phải 409, nên không lọc theo mã mà đọc lại trong mọi lỗi.
+   */
+  private onWriteError(error: HttpErrorResponse, id: number): void {
+    this.toast.error(error.error?.message ?? this.translate.instant('common.systemError'));
+    this.refresh(id);
+  }
+
+  /** Đọc lại đơn tại chỗ: cập nhật số bản và quyền, không đụng tới tờ CV. */
+  private refresh(id: number): void {
+    this.applicationService.getApplication(id).subscribe({
+      next: (response: ResponseBackend) => {
+        if (id !== this.selectedId || !response.success || !response.data) {
+          return;
+        }
+        const row = response.data as Application;
+        this.detail = row;
+        this.detailFor = id;
+        // Việc vừa định làm nay không làm được nữa thì khung hỏi lại cũng không
+        // còn nghĩa gì: đóng nó đi thay vì để người dùng bấm lần nữa cho hỏng tiếp.
+        this.withdrawOpen = this.withdrawOpen && row.canWithdraw;
+        this.changeOpen = this.changeOpen && row.canChangeResume;
+        this.scheduleFit();
+      },
+      error: () => {
+      }
+    });
+  }
+
+  // ---------- Đổi dữ liệu thành chữ đọc được ----------
+
+  companyName(row: Application): string {
+    return row.company?.tradeName || row.company?.name || '';
+  }
+
+  isVerified(row: Application): boolean {
+    return row.company?.verificationStatus === 'VERIFIED';
+  }
+
+  /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */
+  initials(row: Application): string {
+    const parts = this.companyName(row).trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) {
+      return '?';
+    }
+    const first = parts[0].charAt(0);
+    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+    return (first + last).toUpperCase();
+  }
+
+  statusText(status: string | null): string {
+    if (!status) {
+      return '';
+    }
+    const key = 'apps.status.' + status;
+    const text = this.translate.instant(key);
+    return text === key ? status : text;
+  }
+
+  /** Đơn đã dừng hẳn: bị từ chối hoặc tự rút. */
+  isClosed(row: Application | null): boolean {
+    return row?.status === 'REJECTED' || row?.status === 'WITHDRAWN';
+  }
+
+  /**
+   * Bước hiện tại trên vạch tiến trình. Đơn bị từ chối hoặc tự rút thì không
+   * còn đứng ở bước nào — vạch dừng tại bước cuối cùng nó đã đi qua, lấy từ
+   * lịch sử; không có lịch sử thì coi như mới dừng ở bước nộp.
+   */
+  trackIndex(row: Application | null): number {
+    if (!row) {
+      return -1;
+    }
+    if (!this.isClosed(row)) {
+      return STATUS_TRACK.indexOf(row.status);
+    }
+    let reached = 0;
+    for (const step of row.histories ?? []) {
+      const at = step.toStatus ? STATUS_TRACK.indexOf(step.toStatus) : -1;
+      if (at > reached) {
+        reached = at;
+      }
+    }
+    return reached;
+  }
+
+  stepState(row: Application | null, index: number): string {
+    const now = this.trackIndex(row);
+    if (index < now) {
+      return 'done';
+    }
+    if (index === now) {
+      return this.isClosed(row) ? 'stop' : 'now';
+    }
+    return 'next';
+  }
+
+  /** Lý do từ chối: đổi mã sang chữ bằng danh mục, mã lạ thì hiện nguyên mã. */
+  reasonText(code: string | null): string {
+    if (!code) {
+      return '';
+    }
+    return this.reasons[code] ?? code;
+  }
+
+  historyText(step: ApplicationHistory): string {
+    if (step.action === 'STATUS_CHANGED' && step.toStatus) {
+      return this.translate.instant('apps.history.STATUS_CHANGED', {status: this.statusText(step.toStatus)});
+    }
+    const key = 'apps.history.' + step.action;
+    const text = this.translate.instant(key);
+    return text === key ? step.action : text;
+  }
+
+  actorText(step: ApplicationHistory): string {
+    if (step.actorName) {
+      return step.actorName;
+    }
+    const key = 'apps.actor.' + (step.actorType ?? '');
+    const text = this.translate.instant(key);
+    return text === key ? '' : text;
+  }
+
+  dateText(value: string | null): string {
+    if (!value) {
+      return '';
+    }
+    const time = new Date(value);
+    if (Number.isNaN(time.getTime())) {
+      return '';
+    }
+    return time.toLocaleDateString(this.locale(), {day: '2-digit', month: '2-digit', year: 'numeric'});
+  }
+
+  timeText(value: string | null): string {
+    if (!value) {
+      return '';
+    }
+    const time = new Date(value);
+    if (Number.isNaN(time.getTime())) {
+      return '';
+    }
+    return time.toLocaleString(this.locale(), {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  private locale(): string {
+    return (this.translate.currentLang ?? '').startsWith('en') ? 'en-GB' : 'vi-VN';
+  }
+}

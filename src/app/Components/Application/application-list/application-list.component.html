@@ -1,0 +1,331 @@
+<app-menu></app-menu>
+
+<main class="ap-page work">
+
+  <header class="ap-bar" *ngIf="!isDetail">
+    <h1>{{ 'apps.title' | translate }}</h1>
+    <p *ngIf="!loading && !failed && !isGuest">{{ 'apps.found' | translate: {count: totalItems} }}</p>
+  </header>
+
+  <!-- Mở một đơn là rời khỏi danh sách, nên phải có đường về. backQuery giữ
+       nguyên bộ lọc của danh sách, kể cả khi tải lại trang. -->
+  <header class="ap-bar" *ngIf="isDetail">
+    <a class="ap-link ap-back" [routerLink]="['/applications']" [queryParams]="backQuery">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 5-5 5 5 5"/>
+      </svg>
+      {{ 'apps.back' | translate }}
+    </a>
+  </header>
+
+  <!-- Màn này chỉ có nghĩa khi đã đăng nhập: đơn ứng tuyển là của một người. -->
+  <div class="ap-empty" *ngIf="isGuest">
+    <p>{{ 'apps.guest' | translate }}</p>
+    <button type="button" class="btn btn--primary" (click)="goLogin()">{{ 'menu.login' | translate }}</button>
+  </div>
+
+  <ng-container *ngIf="!isGuest && !isDetail">
+
+    <form class="ap-filters" (ngSubmit)="onSearch()">
+      <div class="ap-field">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="9" r="6"/>
+          <path d="m13.5 13.5 3.5 3.5"/>
+        </svg>
+        <input type="text" [(ngModel)]="keyword" name="keyword" maxlength="150"
+               [placeholder]="'apps.searchPlaceholder' | translate"
+               [attr.aria-label]="'apps.searchPlaceholder' | translate"/>
+      </div>
+
+      <button type="submit" class="btn btn--primary">{{ 'apps.search' | translate }}</button>
+      <button type="button" class="ap-link" *ngIf="hasFilter" (click)="clearFilters()">
+        {{ 'apps.clear' | translate }}
+      </button>
+    </form>
+
+    <!-- Lọc theo trạng thái bằng chính những viên trạng thái đang nằm trong
+         danh sách, nên bấm cái nào là thấy ngay cái đó. -->
+    <div class="ap-tabs" role="group" [attr.aria-label]="'apps.filterLabel' | translate">
+      <button type="button" class="ap-tab" *ngFor="let status of tabs"
+              [class.is-on]="isPicked(status)" [attr.aria-pressed]="isPicked(status)"
+              (click)="toggleStatus(status)">
+        <i class="ap-dot" [attr.data-s]="status" aria-hidden="true"></i>
+        {{ statusText(status) }}
+      </button>
+    </div>
+
+    <div class="ap-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="ap-state" *ngIf="failed && !loading">
+      <span>{{ 'apps.loadFailed' | translate }}</span>
+      <button type="button" class="btn btn--primary" (click)="search()">{{ 'apps.retry' | translate }}</button>
+    </div>
+
+    <div class="ap-empty" *ngIf="!loading && !failed && !items.length">
+      <p>{{ (hasFilter ? 'apps.noMatch' : 'apps.empty') | translate }}</p>
+      <button type="button" class="ap-link" *ngIf="hasFilter" (click)="clearFilters()">
+        {{ 'apps.clear' | translate }}
+      </button>
+      <a class="btn btn--primary" *ngIf="!hasFilter" routerLink="/jobs">{{ 'apps.findJobs' | translate }}</a>
+    </div>
+
+    <div class="ap-body" *ngIf="!loading && !failed && items.length">
+
+      <nav class="ap-list" [attr.aria-label]="'apps.listLabel' | translate">
+        <ul>
+          <li class="ap-row" *ngFor="let row of items">
+            <span class="ap-logo" aria-hidden="true">{{ initials(row) }}</span>
+
+            <span class="ap-row-text">
+              <b class="ap-row-title" [attr.id]="'app-title-' + row.id">{{ row.postTitle }}</b>
+              <span class="ap-row-co">{{ companyName(row) }}</span>
+            </span>
+
+            <span class="ap-pill" [attr.data-s]="row.status"><i aria-hidden="true"></i>{{ statusText(row.status) }}</span>
+
+            <span class="ap-row-when">{{ dateText(row.appliedAt) }}</span>
+
+            <!-- Mũi nhọn giờ nói "mở ra" chứ không nói "đang chọn", nên hàng nào cũng có. -->
+            <svg class="ap-point" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m8 5 5 5-5 5"/>
+            </svg>
+
+            <!-- Liên kết phủ cả hàng, không phải nút: mở tab mới và sao chép
+                 địa chỉ đều được, đúng nghĩa một hàng dẫn sang trang khác. -->
+            <a class="ap-row-hit" [routerLink]="['/applications', row.id]"
+               [attr.aria-labelledby]="'app-title-' + row.id"></a>
+          </li>
+        </ul>
+
+        <nav class="ap-pages" *ngIf="totalPages > 1" [attr.aria-label]="'apps.pagesLabel' | translate">
+          <button type="button" class="ap-step" [disabled]="page === 0" (click)="goPage(page - 1)">
+            {{ 'apps.prev' | translate }}
+          </button>
+          <span>{{ 'apps.pageOf' | translate: {page: page + 1, total: totalPages} }}</span>
+          <button type="button" class="ap-step" [disabled]="page + 1 >= totalPages" (click)="goPage(page + 1)">
+            {{ 'apps.next' | translate }}
+          </button>
+        </nav>
+      </nav>
+
+    </div>
+
+  </ng-container>
+
+  <!-- Màn chi tiết: một đơn chiếm cả trang, không còn là cột bên phải. -->
+  <ng-container *ngIf="!isGuest && isDetail">
+
+    <div class="ap-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="ap-state" *ngIf="failed && !loading">
+      <span>{{ 'apps.oneFailed' | translate }}</span>
+      <button type="button" class="btn btn--primary" (click)="reload()">{{ 'apps.retry' | translate }}</button>
+    </div>
+
+    <div class="ap-body" *ngIf="detail as row">
+      <article class="ap-detail">
+
+        <header class="ap-head">
+          <span class="ap-logo ap-logo--big" aria-hidden="true">{{ initials(row) }}</span>
+
+          <div class="ap-head-text">
+            <h1>
+              <!-- Tên tin dẫn thẳng sang tin gốc: đọc lại yêu cầu là việc đầu
+                   tiên người ta làm khi đơn đổi trạng thái. -->
+              <a [routerLink]="['/jobs', row.postId]">{{ row.postTitle }}</a>
+            </h1>
+            <p class="ap-co">
+              {{ companyName(row) }}
+              <span class="ap-verified" *ngIf="isVerified(row)">{{ 'jobs.verified' | translate }}</span>
+            </p>
+          </div>
+
+          <span class="ap-pill" [attr.data-s]="row.status"><i aria-hidden="true"></i>{{ statusText(row.status) }}</span>
+        </header>
+
+        <!-- Vạch tiến trình: thứ duy nhất trả lời câu hỏi "đơn của tôi đang ở
+             đâu". Đơn bị từ chối hoặc tự rút thì vạch dừng lại tại bước cuối
+             cùng nó đi qua, không vẽ tiếp. -->
+        <ol class="ap-track" [class.is-closed]="isClosed(row)"
+            [attr.aria-label]="'apps.trackLabel' | translate">
+          <li *ngFor="let step of track; let i = index" [attr.data-state]="stepState(row, i)"
+              [attr.aria-current]="stepState(row, i) === 'now' ? 'step' : null">
+            <span class="ap-track-mark" aria-hidden="true"></span>
+            <span class="ap-track-name">{{ statusText(step) }}</span>
+          </li>
+        </ol>
+
+        <p class="ap-stop" *ngIf="isClosed(row)">
+          {{ (row.status === 'WITHDRAWN' ? 'apps.stoppedByMe' : 'apps.stoppedByEmployer') | translate }}
+          <ng-container *ngIf="row.statusChangedAt"> · {{ dateText(row.statusChangedAt) }}</ng-container>
+        </p>
+
+        <dl class="ap-facts">
+          <div>
+            <dt>{{ 'apps.appliedAt' | translate }}</dt>
+            <dd>{{ timeText(row.appliedAt) }}</dd>
+          </div>
+          <div *ngIf="row.statusChangedAt">
+            <dt>{{ 'apps.changedAt' | translate }}</dt>
+            <dd>{{ timeText(row.statusChangedAt) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'apps.seen' | translate }}</dt>
+            <dd>{{ (row.viewed ? 'apps.seenYes' : 'apps.seenNo') | translate }}</dd>
+          </div>
+          <div *ngIf="row.postStatus">
+            <dt>{{ 'apps.postStatus' | translate }}</dt>
+            <dd>{{ 'apps.post.' + row.postStatus | translate }}</dd>
+          </div>
+          <div *ngIf="row.reapplyAvailableAt">
+            <dt>{{ 'apps.reapplyAt' | translate }}</dt>
+            <dd>{{ dateText(row.reapplyAvailableAt) }}</dd>
+          </div>
+        </dl>
+
+        <!-- Lý do từ chối chỉ hiện khi nhà tuyển dụng chọn chia sẻ nó. -->
+        <section class="ap-note ap-note--stop" *ngIf="row.status === 'REJECTED' && row.rejectionShared">
+          <h3>{{ 'apps.rejectReason' | translate }}</h3>
+          <p *ngIf="row.rejectionReasonCode">{{ reasonText(row.rejectionReasonCode) }}</p>
+          <p *ngIf="row.rejectionNote" >{{ row.rejectionNote }}</p>
+        </section>
+
+        <section class="ap-note" *ngIf="row.status === 'WITHDRAWN' && row.withdrawReason">
+          <h3>{{ 'apps.withdrawReason' | translate }}</h3>
+          <p>{{ row.withdrawReason }}</p>
+        </section>
+
+        <section class="ap-note" *ngIf="row.interviewSummary?.latestInterviewStatus as state">
+          <h3>{{ 'apps.interview' | translate }}</h3>
+          <p>
+            {{ 'apps.interviewRound' | translate: {round: row.interviewSummary?.currentRoundNo || 1} }}
+            · {{ 'apps.interviewState.' + state | translate }}
+          </p>
+          <!-- Sang thẳng buổi phỏng vấn: giờ hẹn và nút xác nhận nằm bên đó. -->
+          <a class="ap-link" *ngIf="row.interviewSummary?.latestInterviewId as interviewId"
+             [routerLink]="['/interviews', interviewId]">{{ 'apps.seeInterview' | translate }}</a>
+        </section>
+
+        <section class="ap-block" *ngIf="row.coverLetter">
+          <h3>{{ 'apps.coverLetter' | translate }}</h3>
+          <!-- Thư do chính người dùng nhập: giữ xuống dòng bằng CSS, không đổ
+               vào innerHTML để nó không thành thẻ HTML trong trang. -->
+          <p class="ap-text">{{ row.coverLetter }}</p>
+        </section>
+
+        <section class="ap-block">
+          <h3>{{ 'apps.contact' | translate }}</h3>
+          <dl class="ap-facts">
+            <div>
+              <dt>{{ 'jobs.fullName' | translate }}</dt>
+              <dd>{{ row.fullName }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'jobs.email' | translate }}</dt>
+              <dd>{{ row.email }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'jobs.phone' | translate }}</dt>
+              <dd>{{ row.phone }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- CV đã nộp. Đây là bản chụp lúc nộp, sửa CV sau đó không đổi bản này. -->
+        <section class="ap-block ap-cv">
+          <div class="ap-cv-head">
+            <h3>{{ 'apps.sentCv' | translate }}</h3>
+            <button type="button" class="ap-link" *ngIf="row.canChangeResume && !changeOpen"
+                    [disabled]="busy" (click)="openChange()">
+              {{ 'apps.changeCv' | translate }}
+            </button>
+          </div>
+          <p class="ap-hint">{{ 'apps.sentCvHint' | translate }}</p>
+
+          <form class="ap-panel" *ngIf="changeOpen" (ngSubmit)="submitChange()">
+            <label class="ap-f">
+              <span>{{ 'apps.pickCv' | translate }}</span>
+              <select [(ngModel)]="changeResumeId" name="changeResumeId" [disabled]="busy">
+                <option *ngFor="let cv of myResumes" [ngValue]="cv.id">
+                  {{ cv.title }}{{ cv.primary ? ' · ' + ('cvList.primary' | translate) : '' }}
+                </option>
+              </select>
+            </label>
+            <p class="ap-hint" *ngIf="resumesLoaded && !myResumes.length">{{ 'apps.noCv' | translate }}</p>
+            <div class="ap-panel-foot">
+              <button type="submit" class="btn btn--primary" [disabled]="busy || !myResumes.length">
+                {{ (busy ? 'apps.saving' : 'apps.changeSave') | translate }}
+              </button>
+              <button type="button" class="ap-link" [disabled]="busy" (click)="closePanels()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </form>
+
+          <div class="ap-sheet" #sheetBox [style.height.px]="sheetHeight">
+            <!-- Tờ CV bị gỡ khỏi thứ tự tab và khỏi cây trợ năng: để nguyên thì
+                 mỗi liên kết trong CV thành một điểm dừng tab chết. -->
+            <iframe *ngIf="cvState === 'ready'" [srcdoc]="cvHtml" sandbox=""
+                    [style.transform]="'scale(' + cvScale + ')'"
+                    tabindex="-1" aria-hidden="true" [attr.inert]="true"
+                    [title]="'apps.sentCv' | translate"></iframe>
+          </div>
+          <p class="ap-hint" *ngIf="cvState === 'loading'">{{ 'common.loading' | translate }}</p>
+          <p class="ap-hint" *ngIf="cvState === 'none'">{{ 'apps.noSheet' | translate }}</p>
+        </section>
+
+        <!-- Lịch sử: ai đổi gì, lúc nào. Chỉ bản chi tiết mới có. -->
+        <section class="ap-block" *ngIf="row.histories?.length">
+          <h3>{{ 'apps.history.title' | translate }}</h3>
+          <ol class="ap-time">
+            <li *ngFor="let step of row.histories">
+              <span class="ap-time-mark" aria-hidden="true"></span>
+              <b>{{ historyText(step) }}</b>
+              <span class="ap-time-when">{{ timeText(step.createdAt) }}</span>
+              <span class="ap-time-who" *ngIf="actorText(step)">{{ actorText(step) }}</span>
+              <span class="ap-time-note" *ngIf="step.note">{{ step.note }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <section class="ap-foot" *ngIf="row.canWithdraw || noWithdrawWhy">
+          <p class="ap-hint" *ngIf="noWithdrawWhy">{{ noWithdrawWhy }}</p>
+
+          <button type="button" class="btn btn--stop" *ngIf="row.canWithdraw && !withdrawOpen"
+                  [disabled]="busy" (click)="openWithdraw()">
+            {{ 'apps.withdraw' | translate }}
+          </button>
+
+          <form class="ap-panel" *ngIf="withdrawOpen" (ngSubmit)="submitWithdraw()" #withdrawPanel
+                tabindex="-1" role="alertdialog" aria-live="assertive"
+                [attr.aria-label]="'apps.withdraw' | translate">
+            <p class="ap-warn">{{ 'apps.withdrawWarn' | translate }}</p>
+            <label class="ap-f">
+              <span>
+                {{ 'apps.withdrawWhy' | translate }}
+                <em>{{ withdrawReason.length }}/500</em>
+              </span>
+              <textarea [(ngModel)]="withdrawReason" name="withdrawReason" rows="3" maxlength="500"
+                        [disabled]="busy"
+                        [placeholder]="'apps.withdrawWhyHint' | translate"></textarea>
+            </label>
+            <div class="ap-panel-foot">
+              <button type="submit" class="btn btn--stop" [disabled]="busy">
+                {{ (busy ? 'apps.withdrawing' : 'apps.withdrawSend') | translate }}
+              </button>
+              <button type="button" class="ap-link" [disabled]="busy" (click)="closePanels()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </article>
+    </div>
+
+  </ng-container>
+
+</main>

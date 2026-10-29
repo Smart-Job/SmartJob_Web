@@ -1,7 +1,8 @@
 <button #button type="button" class="mascot" (click)="boop()"
         [class.is-booping]="booping"
         [style.width.px]="size"
-        [attr.aria-label]="'common.mascotBoop' | translate">
+        [attr.aria-expanded]="pressed"
+        [attr.aria-label]="(pressed ? 'agent.closeLabel' : 'agent.openLabel') | translate">
 
   <!-- Jobi bản chuyên cho tương tác: mặt chính diện, HAI mắt cân xứng, không
        cầm đạo cụ nào. Bản cũ (robot-search.svg) cầm kính lúp che mất một bên

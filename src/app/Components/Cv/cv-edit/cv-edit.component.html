@@ -1,0 +1,104 @@
+<app-menu></app-menu>
+
+<main class="ed-page work">
+
+  <header class="ed-bar">
+    <button type="button" class="ed-icon" (click)="goBack()" [title]="'cvEdit.back' | translate">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11.5 5 6.5 10l5 5"/>
+      </svg>
+    </button>
+
+    <!-- maxlength khớp giới hạn của backend: vượt 150 ký tự nó trả về câu lỗi
+         tiếng Anh thô "size must be between 0 and 150", không dịch được. -->
+    <input class="ed-title" type="text" maxlength="150" [(ngModel)]="title" (blur)="onTitleBlur()"
+           [placeholder]="'cvEdit.titlePlaceholder' | translate"/>
+
+    <span class="ed-flag" *ngIf="dirty && !saving">{{ 'cvEdit.unsaved' | translate }}</span>
+    <span class="ed-flag ed-flag--ok" *ngIf="!dirty && !saving && !loading">{{ 'cvEdit.saved' | translate }}</span>
+
+    <!-- Lưu xong là không còn gì để lưu: nút biến mất, chỉ hiện lại khi có
+         sửa đổi mới. Dấu "Đã lưu" cạnh đây mới là thứ cần đọc lúc đó. -->
+    <button type="button" class="btn btn--primary" *ngIf="dirty || saving"
+            [disabled]="saving" (click)="save()">
+      {{ (saving ? 'cvEdit.saving' : 'common.save') | translate }}
+    </button>
+  </header>
+
+  <p class="ed-hint" *ngIf="!loading && !failed">{{ 'cvEdit.hint' | translate }}</p>
+
+  <div class="ed-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+  <div class="ed-state" *ngIf="failed && !loading">
+    <span>{{ 'cvEdit.loadFailed' | translate }}</span>
+    <button type="button" class="btn btn--ghost" (click)="load()">{{ 'cvEdit.retry' | translate }}</button>
+  </div>
+
+  <div class="ed-body" [class.ed-body--hidden]="loading || failed">
+
+    <!-- Thanh công cụ nổi nằm ngoài shadow DOM: đặt nút vào trong tờ CV là xen
+         thêm phần tử lạ vào HTML của mẫu và làm xô lệch bố cục của nó. -->
+    <div class="ed-wrap" #wrap (pointerleave)="hideBar()">
+      <div class="ed-sheet" #host></div>
+
+      <div class="ed-tools" *ngIf="bar" [style.top.px]="bar.top" [style.left.px]="bar.left">
+        <button type="button" *ngIf="bar.canAdd" (click)="onAdd()" [title]="'cvEdit.add' | translate">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M8 3.5v9M3.5 8h9"/>
+          </svg>
+        </button>
+        <button type="button" *ngIf="bar.canRemove" (click)="onRemove()" [title]="'cvEdit.remove' | translate">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M3.5 8h9"/>
+          </svg>
+        </button>
+        <button type="button" *ngIf="bar.hasExtra" (click)="toggleItemExtras()"
+                [class.on]="itemExtraPath === bar.itemPath" [title]="'cvEdit.more' | translate">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="4" cy="8" r="1.3"/>
+            <circle cx="8" cy="8" r="1.3"/>
+            <circle cx="12" cy="8" r="1.3"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <aside class="ed-side">
+
+      <section class="ed-panel ed-panel--bad" *ngIf="problems.length">
+        <h2>{{ 'cvEdit.problems' | translate }}</h2>
+        <button type="button" class="ed-problem" *ngFor="let p of problems" (click)="focusProblem(p)">
+          {{ problemLabel(p) }}
+        </button>
+      </section>
+
+      <!-- Trường mẫu không in ra vẫn phải sửa được: chúng vẫn được lưu, nên đổi
+           sang mẫu khác có chỗ hiển thị là hiện ra ngay, không phải nhập lại. -->
+      <section class="ed-panel" *ngIf="itemExtraPath && itemExtras.length">
+        <h2>{{ 'cvEdit.itemExtraTitle' | translate }}</h2>
+        <p class="ed-panel-note">{{ 'cvEdit.extraNote' | translate }}</p>
+        <label class="ed-field" *ngFor="let f of itemExtras" [class.ed-field--flag]="f.bool">
+          <input *ngIf="f.bool" type="checkbox" [ngModel]="flagOf(f.path)" [name]="f.path"
+                 (ngModelChange)="onExtraChange(f.path, $event)"/>
+          <span class="ed-label">{{ f.label }}</span>
+          <input *ngIf="!f.bool" type="text" [ngModel]="valueOf(f.path)" [name]="f.path"
+                 (ngModelChange)="onExtraChange(f.path, $event)"/>
+        </label>
+      </section>
+
+      <section class="ed-panel" *ngIf="profileExtras.length">
+        <h2>{{ 'cvEdit.extraTitle' | translate }}</h2>
+        <p class="ed-panel-note">{{ 'cvEdit.extraNote' | translate }}</p>
+        <label class="ed-field" *ngFor="let f of profileExtras">
+          <span class="ed-label">{{ f.label }}</span>
+          <input type="text" [ngModel]="valueOf(f.path)" [name]="f.path"
+                 (ngModelChange)="onExtraChange(f.path, $event)"/>
+        </label>
+      </section>
+
+    </aside>
+
+  </div>
+
+</main>

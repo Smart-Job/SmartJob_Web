@@ -1,0 +1,114 @@
+// Gọi API CV: danh mục mẫu, tạo CV mới và lưu nội dung CV.
+
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {API_URL} from '../app.constants';
+import {ResponseBackend} from '../Models/response';
+import {ResumeContent} from '../Models/resume';
+import {buildHeaders} from './apiHeader';
+import {TokenService} from './tokenService';
+
+/** Thân yêu cầu của PUT resumes/{id}: nội dung CV kèm HTML đã dựng. */
+export interface UpdateResumeRequest extends ResumeContent {
+  templateRevisionId: number;
+  html: string;
+}
+
+export class ResumeService {
+  constructor(private http: HttpClient) {
+  }
+
+  apiUrl: string | undefined;
+  idToken: string | undefined;
+  tokenService: TokenService = new TokenService();
+
+  searchTemplates(page: number, size: number, keyword: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resume-templates/search';
+    this.idToken = this.tokenService.getToken();
+
+    
+    const filter = {
+      page: page,
+      size: size,
+      keyword: keyword,
+      active: true
+    };
+    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+  }
+
+  // templateRevisionId chứ không phải id của mẫu: CV gắn vào đúng một BẢN của
+  // mẫu, nên quản trị viên sửa mẫu về sau cũng không làm xô lệch CV đã tạo.
+  createResume(title: string, templateRevisionId: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes';
+    this.idToken = this.tokenService.getToken();
+    const body = {
+      title: title,
+      templateRevisionId: templateRevisionId
+    };
+    return this.http.post<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
+  }
+
+  // Lệnh tìm kiếm chỉ trả phần mô tả mẫu, không trả templateHtml nữa; muốn dựng
+  // bản xem trước thì phải lấy từng mẫu bằng lệnh này.
+  getTemplate(id: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resume-templates/' + id;
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
+  // primary = true thì chỉ lấy CV chính; để null là lấy hết.
+  searchResumes(page: number, size: number, keyword: string,
+                primary: boolean | null = null): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/search';
+    this.idToken = this.tokenService.getToken();
+    const filter = {
+      page: page,
+      size: size,
+      keyword: keyword,
+      primary: primary,
+      templateCode: null
+    };
+    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+  }
+
+  deleteResume(id: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/' + id;
+    this.idToken = this.tokenService.getToken();
+    return this.http.delete<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
+  duplicateResume(id: number, title: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/' + id + '/duplicate';
+    this.idToken = this.tokenService.getToken();
+    return this.http.post<ResponseBackend>(this.apiUrl, {title: title}, {headers: buildHeaders(this.idToken)});
+  }
+
+  /** Đánh dấu CV chính. Lệnh này không có thân yêu cầu. */
+  setPrimary(id: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/' + id + '/primary';
+    this.idToken = this.tokenService.getToken();
+    return this.http.patch<ResponseBackend>(this.apiUrl, null, {headers: buildHeaders(this.idToken)});
+  }
+
+  getResume(id: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/' + id;
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
+  // Backend ghi thẳng lên nội dung hiện tại, không còn lưu theo từng bản nên
+  // không có khoá chống ghi đè nào: tab nào lưu sau thì nội dung của tab đó thắng.
+  updateResume(id: number, body: UpdateResumeRequest): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/' + id;
+    this.idToken = this.tokenService.getToken();
+    return this.http.put<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
+  }
+
+  // Tên CV không nằm trong body của PUT nên phải đổi bằng lệnh riêng.
+  updateTitle(id: number, title: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/' + id + '/title';
+    this.idToken = this.tokenService.getToken();
+    return this.http.patch<ResponseBackend>(this.apiUrl, {title: title}, {headers: buildHeaders(this.idToken)});
+  }
+}
+

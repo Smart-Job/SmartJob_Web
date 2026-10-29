@@ -1,0 +1,821 @@
+// Style khung trợ lý tìm việc — lớp nổi mở ra từ Jobi ở góc dưới bên phải.
+//
+// Hội thoại dựng bằng bong bóng tin nhắn — đây là chỗ DUY NHẤT trong ứng dụng
+// đi ngược Luật Không Hộp, và là lựa chọn của người dùng. Lý do đứng vững: một
+// cuộc trò chuyện cần biết ai đang nói ở từng dòng, mà bong bóng nói điều đó
+// bằng vị trí và màu nền, không tốn một chữ nào. Bản ghi có nhãn tên thì đọc
+// lại được nhưng theo không kịp lúc đang nói chuyện.
+//
+// Đổi lại, bong bóng bị giữ trong đúng bảng màu của hệ thống: bên mình là lime
+// thẫm $brand-dark với chữ trắng, bên Jobi là $tint. Không viền, không bóng,
+// không góc bo 20px kiểu ứng dụng nhắn tin.
+//
+// Việc làm thì nằm NGOÀI bong bóng: chúng là danh sách bấm được, mà danh sách
+// đọc tốt nhất trên nền giấy chứ không trong một ô đã nhuộm nền.
+//
+// KHÔNG ĐỔ BÓNG, kể cả khi đây là thứ nổi trên trang. Luật Chỉ Giấy Mới Có
+// Bóng không chừa ngoại lệ nào ngoài tờ CV khổ A4. Khung tách khỏi trang bằng
+// một đường kẻ màu mực nhạt ($muted) — đậm hơn hẳn mọi đường kẻ khác trong
+// ứng dụng, vì đây là thứ duy nhất phải tự dựng ranh giới của mình chứ không
+// có một mặt giấy đỡ lưng. Đường kẻ, không phải chiều sâu.
+
+@use '../../../../styles/tokens' as *;
+
+// Chữ phụ của màn này. $muted dùng chung chỉ đạt 4.32:1 trên nền $ground —
+// dưới ngưỡng 4.5:1 cho chữ thường — nên ở đây dùng màu đậm hơn.
+$label: #4A5A3C;
+// Màu của việc chưa xong, lấy từ bảng trạng thái: dùng cho nhãn tuyển gấp.
+$warn-fg: #854D0E;
+
+// z-index 950: trên Jobi (900) và trên mọi nội dung trang, nhưng dưới thông
+// báo nổi (1000) để toast không bị che.
+$layer: 950;
+
+// Không chiếm chỗ trong bố cục: cả khung lẫn nền mờ đều position: fixed.
+:host {
+  display: contents;
+}
+
+.ag-veil {
+  position: fixed;
+  inset: 0;
+  z-index: $layer - 1;
+  display: none;
+  background-color: rgba(18, 25, 11, .32);
+}
+
+.ag-panel {
+  position: fixed;
+  right: 22px;
+  // Chừa chỗ cho Jobi ở dưới: nó cao 76px và cách đáy 22px.
+  bottom: 112px;
+  z-index: $layer;
+  display: flex;
+  flex-direction: column;
+  width: 410px;
+  max-width: calc(100vw - 44px);
+  height: min(640px, calc(100vh - 150px));
+  overflow: hidden;
+  background-color: $paper;
+  border: 1px solid $muted;
+  border-radius: 14px;
+}
+
+.ag-bar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex: none;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid $rule;
+
+  h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -.015em;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: $label;
+  }
+}
+
+.ag-bar-acts {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: none;
+}
+
+.ag-link {
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    opacity: .72;
+  }
+}
+
+// Nút "cuộc trò chuyện mới" trên thanh đầu nằm trên nền giấy, không thừa màu
+// của bong bóng nào, nên nó tự khai màu của mình.
+.ag-bar .ag-link {
+  color: $brand-deep;
+
+  &:hover {
+    color: $ink;
+    opacity: 1;
+  }
+}
+
+.ag-shut {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: $label;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  transition: color .16s, background-color .16s;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    color: $ink;
+    background-color: $tint;
+  }
+}
+
+// Phần cuộn của khung. Khung là position: fixed nên nó không nằm trong dòng
+// cuộn của trang — đây là nhịp cuộn của riêng một lớp nổi, không phải khung
+// cuộn lồng trong mặt làm việc.
+.ag-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- Khung trống ---------- */
+
+.ag-intro {
+  padding: 16px 0 4px;
+
+  p {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: $label;
+  }
+}
+
+.ag-samples {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 14px;
+}
+
+.ag-chip {
+  max-width: 100%;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: $label;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 1px solid $rule;
+  border-radius: 999px;
+  transition: color .16s, background-color .16s, border-color .16s;
+
+  &:hover {
+    color: #fff;
+    background-color: $brand-dark;
+    border-color: $brand-dark;
+  }
+}
+
+/* ---------- Dòng hội thoại ---------- */
+
+.ag-thread {
+  padding: 12px 0 4px;
+  list-style: none;
+}
+
+.ag-turn {
+  padding: 7px 0;
+}
+
+// Chữ chỉ trình đọc màn hình nghe thấy: tên người nói. Mắt đã biết ai nói nhờ
+// vị trí bong bóng và mặt Jobi, nhưng tai thì không.
+.ag-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.ag-line {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+
+  .is-you & {
+    justify-content: flex-end;
+  }
+}
+
+.ag-face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+}
+
+// Góc dưới phía người nói bo nhỏ hẳn lại — đó là chi tiết duy nhất còn sót của
+// cái đuôi bong bóng, đủ để chỉ hướng mà không phải vẽ thêm hình tam giác.
+.ag-bubble {
+  max-width: 82%;
+  overflow-wrap: anywhere;
+  // Cộng 1px bù cho đường viền mà chỉ bong bóng của Jobi có, để hai bên cao
+  // bằng nhau và chữ nằm cùng một đường.
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #fff;
+  white-space: pre-wrap;
+  background-color: $brand-dark;
+  border-radius: 14px 14px 4px;
+}
+
+// Nền $tint một mình chỉ chênh nền giấy 1.08:1 — mắt không thấy mép ô. Không
+// màu nền nào trong bảng đủ chênh, nên bong bóng của Jobi mang thêm một đường
+// kẻ: mảng màu nhạt cộng viền $line-hover mới thành một cái ô nhìn ra được.
+// Nền $tint một mình chỉ chênh nền giấy 1.08:1 — mắt không thấy mép ô. Không
+// màu nền nào trong bảng đủ chênh, nên bong bóng của Jobi mang thêm một đường
+// kẻ: mảng màu nhạt cộng viền $line-hover mới thành một cái ô nhìn ra được.
+.ag-bubble--bot {
+  padding: 9px 13px;
+  color: $ink;
+  white-space: normal;
+  background-color: $tint;
+  border: 1px solid $line-hover;
+  border-radius: 14px 14px 14px 4px;
+}
+
+// CHỮ BÊN TRONG BONG BÓNG CỦA JOBI do [innerHTML] chèn vào lúc chạy, nên nó
+// KHÔNG mang thuộc tính _ngcontent mà Angular gắn cho mọi thẻ viết trong
+// khuôn mẫu. Quy tắc con thường biên dịch thành `li[_ngcontent-x]` và trượt
+// hết — thẻ ul rơi về mặc định trình duyệt, mà reset chung đã xoá padding của
+// nó, nên dấu đầu dòng bị vẽ ra ngoài mép bong bóng.
+//
+// ::ng-deep xuyên qua được lớp bọc đó; :host phía trước giữ nó trong cây DOM
+// của chính thành phần này, không rò ra phần còn lại của ứng dụng.
+:host ::ng-deep .ag-bubble--bot {
+
+  p {
+    margin-bottom: 9px;
+  }
+
+  // Dấu đầu dòng TỰ VẼ bằng ::before chứ không để trình duyệt vẽ. Marker của
+  // list-style nằm ngoài hộp chữ nên nó thò ra khỏi bong bóng, và
+  // list-style-type nhận chuỗi ('– ') thì Safari không hiểu. Vẽ tay thì dấu
+  // luôn nằm trong lề đã chừa, dù là chấm, số mấy chữ số, hay mục con.
+  ul,
+  ol {
+    margin-bottom: 9px;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  ol {
+    counter-reset: md-row;
+  }
+
+  li {
+    position: relative;
+    margin-bottom: 4px;
+    padding-left: 15px;
+
+    &::before {
+      position: absolute;
+      left: 1px;
+      color: $brand-dark;
+      content: '•';
+    }
+
+    &.md-sub {
+      padding-left: 28px;
+
+      &::before {
+        left: 15px;
+        content: '–';
+      }
+    }
+  }
+
+  ol > li {
+    padding-left: 20px;
+    counter-increment: md-row;
+
+    &::before {
+      left: 0;
+      font-size: .92em;
+      font-weight: 600;
+      content: counter(md-row) '.';
+      font-variant-numeric: tabular-nums;
+    }
+
+    &.md-sub::before {
+      left: 15px;
+      content: '–';
+    }
+  }
+
+  // Trình duyệt tự đổi thẻ code sang font monospace của hệ điều hành. Hệ thống
+  // này chỉ có một chữ, nên kéo nó về $sans; nền phải sáng hơn bong bóng mới
+  // tách ra được, nên dùng trắng chứ không dùng $tint như chỗ khác.
+  code {
+    padding: 1px 5px;
+    font-family: inherit;
+    font-size: .94em;
+    background-color: #fff;
+    border-radius: 4px;
+  }
+
+  b,
+  strong {
+    font-weight: 700;
+  }
+
+  .md-head {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.ag-bubble--wrong {
+  color: #7F1D1D;
+  background-color: #FEF2F2;
+  border-color: #F3C8C8;
+
+  p {
+    margin-bottom: 6px;
+  }
+}
+
+/* ---------- Việc làm kèm câu trả lời ---------- */
+
+// Dải tràn hết bề ngang khung, không thụt theo bong bóng: thẻ bị cắt ở mép
+// phải là thứ nói với người ta rằng còn kéo được nữa, mà mép đó phải là mép
+// khung thì mới nói được điều đó.
+.ag-rail-wrap {
+  margin: 10px -16px 2px;
+}
+
+.ag-rail-head {
+  padding: 0 16px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-rail {
+  display: flex;
+  gap: 10px;
+  padding: 1px 16px 8px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 16px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.ag-card {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  width: 224px;
+  padding: 11px 12px;
+  background-color: #fff;
+  border: 1px solid $line-hover;
+  border-radius: 12px;
+  scroll-snap-align: start;
+  transition: border-color .14s, background-color .14s;
+
+  &:hover {
+    background-color: $tint;
+    border-color: $brand-dark;
+
+    .ag-card-title {
+      color: $brand-deep;
+    }
+  }
+}
+
+// Tuyển gấp là chữ màu, không phải viên nhuộm nền.
+.ag-card-flag {
+  font-size: 11px;
+  font-weight: 700;
+  color: $warn-fg;
+}
+
+.ag-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  // Tên tin dài thì cắt ở dòng thứ hai: thẻ nào cũng cao bằng nhau thì mắt dò
+  // ngang một dải mới thành dò được.
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ag-card-co,
+.ag-card-meta,
+.ag-card-skills {
+  overflow: hidden;
+  font-size: 12px;
+  color: $label;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-card-co {
+  font-size: 12.5px;
+}
+
+.ag-card-foot {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid $rule;
+}
+
+.ag-card-pay {
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-card-score {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $label;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-job-hit {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+
+  &:focus-visible {
+    outline: 2px solid $brand-mid;
+    outline-offset: -2px;
+  }
+}
+
+/* ---------- Đang trả lời ---------- */
+
+.ag-wait {
+  padding: 7px 0 4px;
+}
+
+// Ba chấm thở. Một lượt mất 9–15 giây, lâu đủ để người ta cần thấy khung còn
+// sống chứ không treo.
+.ag-dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 1.6em;
+
+  i {
+    width: 6px;
+    height: 6px;
+    background-color: $brand-dark;
+    border-radius: 999px;
+    animation: ag-breathe 1.1s ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: .18s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: .36s;
+    }
+  }
+}
+
+@keyframes ag-breathe {
+  50% {
+    opacity: .25;
+  }
+}
+
+/* ---------- Thanh soạn ---------- */
+
+.ag-compose {
+  flex: none;
+  padding: 12px 16px 14px;
+  border-top: 1px solid $rule;
+}
+
+/* ---------- Đính kèm CV ---------- */
+
+.ag-attach {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-bottom: 9px;
+}
+
+// Nút kẹp giấy. Chưa đính thì là một viên rỗng như bộ lọc; đính rồi thì đảo
+// hẳn sang nền lime — đúng cách bộ lọc trong hệ thống này báo "đang bật".
+.ag-clip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+  cursor: pointer;
+  background: none;
+  border: 1px solid $rule;
+  border-radius: 999px;
+  transition: color .16s, background-color .16s, border-color .16s;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover:not(:disabled) {
+    color: $ink;
+    border-color: $line-hover;
+  }
+
+  &.is-on {
+    color: #fff;
+    background-color: $brand-dark;
+    border-color: $brand-dark;
+  }
+
+  &.is-on:hover:not(:disabled) {
+    color: #fff;
+    background-color: $brand-deep;
+    border-color: $brand-deep;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+.ag-clip-off {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: $label;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 999px;
+
+  svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  &:hover {
+    color: $ink;
+    background-color: $tint;
+  }
+}
+
+// Bảng chọn mở LÊN TRÊN: nút nằm sát đáy khung, mở xuống là rơi ra ngoài.
+.ag-picker {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 0;
+  z-index: 1;
+  width: 280px;
+  max-width: 100%;
+  max-height: 260px;
+  padding: 10px 0 6px;
+  overflow-y: auto;
+  background-color: $paper;
+  border: 1px solid $muted;
+  border-radius: 10px;
+}
+
+.ag-picker-head {
+  padding: 0 12px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $label;
+  border-bottom: 1px solid $rule;
+}
+
+.ag-picker-note {
+  padding: 10px 12px 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: $label;
+
+  a {
+    font-weight: 600;
+    color: $brand-deep;
+    text-underline-offset: 3px;
+  }
+}
+
+.ag-picker-list {
+  padding-top: 4px;
+  list-style: none;
+}
+
+.ag-picker-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: $ink;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: background-color .14s;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  em {
+    flex: none;
+    font-size: 11.5px;
+    font-style: normal;
+    font-weight: 600;
+    color: $brand-deep;
+  }
+
+  &:hover {
+    background-color: $tint;
+  }
+
+  // CV đang đính: một chấm lime trước tên, không phải một hàng nhuộm nền.
+  &.is-on span::before {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 7px;
+    background-color: $brand-dark;
+    border-radius: 999px;
+    content: '';
+  }
+}
+
+.ag-box {
+  display: flex;
+  gap: 9px;
+  align-items: flex-end;
+
+  textarea {
+    flex: 1;
+    min-width: 0;
+    max-height: 140px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: $ink;
+    resize: vertical;
+    background-color: #fff;
+    border: 1px solid $line;
+    border-radius: 8px;
+    outline: none;
+
+    &::placeholder {
+      color: $muted;
+    }
+
+    &:focus {
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+  }
+}
+
+.btn {
+  flex: none;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: background-color .16s, color .16s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+.ag-count {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: $label;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Màn hẹp ---------- */
+
+// Khung chiếm gần hết màn và tối nền phía sau: ở khổ này nó không còn là thứ
+// nằm cạnh trang nữa mà là thứ đang che trang, nên phải nói rõ điều đó.
+@media (max-width: 620px) {
+  .ag-veil {
+    display: block;
+  }
+
+  .ag-panel {
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-dots i {
+    animation: none;
+  }
+
+  .ag-card,
+  .ag-chip,
+  .ag-clip,
+  .ag-picker-row,
+  .ag-shut,
+  .btn {
+    transition: none;
+  }
+}

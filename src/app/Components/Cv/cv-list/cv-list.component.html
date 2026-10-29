@@ -1,0 +1,211 @@
+<app-menu></app-menu>
+
+<main class="cl-page work">
+
+  <header class="cl-bar" *ngIf="!isDetail">
+    <div>
+      <h1>{{ 'cvList.title' | translate }}</h1>
+      <p>{{ 'cvList.subtitle' | translate }}</p>
+    </div>
+
+    <button type="button" class="btn btn--primary" (click)="goTemplates()">
+      {{ 'cvList.create' | translate }}
+    </button>
+  </header>
+
+  <!-- Mở một CV là rời khỏi danh sách, nên phải có đường về. backQuery giữ
+       nguyên ô tìm và trang của danh sách, kể cả khi tải lại trang. -->
+  <header class="cl-bar" *ngIf="isDetail">
+    <a class="cl-link cl-back" [routerLink]="['/cv/mine']" [queryParams]="backQuery">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 5-5 5 5 5"/>
+      </svg>
+      {{ 'cvList.back' | translate }}
+    </a>
+  </header>
+
+  <!-- Màn danh sách: tìm, và những bản CV tìm được. -->
+  <ng-container *ngIf="!isDetail">
+    <div class="cl-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="cl-state" *ngIf="failed && !loading">
+      <span>{{ 'cvList.loadFailed' | translate }}</span>
+      <button type="button" class="btn btn--ghost" (click)="load()">{{ 'cvList.retry' | translate }}</button>
+    </div>
+
+    <div class="cl-empty" *ngIf="!loading && !failed && !items.length">
+      <p>{{ (searched ? 'cvList.noMatch' : 'cvList.empty') | translate }}</p>
+      <button type="button" class="btn btn--primary" *ngIf="!searched" (click)="goTemplates()">
+        {{ 'cvList.createFirst' | translate }}
+      </button>
+    </div>
+
+    <div class="cl-body" *ngIf="!loading && !failed && items.length">
+
+      <!-- Thanh chọn: dính lại khi tờ CV bên phải dài hơn màn hình. -->
+      <nav class="cl-rail" [attr.aria-label]="'cvList.railLabel' | translate">
+        <form class="cl-search" (ngSubmit)="onSearch()">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="6"/>
+            <path d="m13.5 13.5 3.5 3.5"/>
+          </svg>
+          <input type="text" [(ngModel)]="keyword" name="keyword"
+                 [placeholder]="'cvList.searchPlaceholder' | translate"/>
+        </form>
+
+        <ul class="cl-rows">
+          <!-- Liên kết phủ hết hàng chứ không bọc quanh nội dung hàng: thẻ bọc
+               không được chứa phần tử tương tác, mà hàng có <iframe>. -->
+          <li class="cl-row" *ngFor="let item of items">
+            <!-- Ảnh tí hon chỉ để nhận ra mẫu bằng màu và hình dáng. Nó bị gỡ khỏi
+                 cây trợ năng và khỏi thứ tự tab: để nguyên thì trình đọc màn hình
+                 đọc hết nội dung từng tờ CV, và mỗi liên kết trong CV thành một
+                 điểm dừng tab chết trước khi tới được nút nào. -->
+            <span class="cl-thumb">
+              <iframe *ngIf="shotState[item.id] === 'ready'" [srcdoc]="shots[item.id]" sandbox=""
+                      loading="lazy" tabindex="-1" aria-hidden="true" [attr.inert]="true"
+                      title=""></iframe>
+              <span class="cl-thumb-wait" *ngIf="shotState[item.id] === 'loading'"></span>
+            </span>
+
+            <span class="cl-row-text">
+              <b class="cl-row-name" [attr.id]="'cv-name-' + item.id">{{ item.title }}</b>
+              <span class="cl-row-meta">{{ templateName(item.templateCode) }}</span>
+              <span class="cl-row-meta">{{ savedAt(item.lastSavedAt) }}</span>
+            </span>
+
+            <!-- Hàng trải hết bề ngang thì tỉ lệ khai đủ về được bên phải, nơi
+                 mắt dò xuống một cột thẳng để so bản nào đầy hơn bản nào. -->
+            <span class="cl-fill" *ngIf="filled[item.id]">{{ filled[item.id] }}</span>
+
+            <span class="cl-row-mark" *ngIf="item.primary">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="m8 1.9 1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2l-3.6 1.8.7-4L2.2 6.2l4-.6Z"/>
+              </svg>
+              <span class="cl-hidden">{{ 'cvList.primary' | translate }}</span>
+            </span>
+
+            <!-- Mũi nhọn nói "mở ra", nên hàng nào cũng có. -->
+            <svg class="cl-point" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m8 5 5 5-5 5"/>
+            </svg>
+
+            <a class="cl-row-hit" [routerLink]="['/cv/mine', item.id]"
+               [attr.aria-labelledby]="'cv-name-' + item.id"></a>
+          </li>
+        </ul>
+
+        <nav class="cl-pages" *ngIf="totalPages > 1" [attr.aria-label]="'cvList.pagesLabel' | translate">
+          <button type="button" class="cl-step" [disabled]="page === 0" (click)="goPage(page - 1)">
+            {{ 'cvList.prev' | translate }}
+          </button>
+          <span>{{ 'cvList.pageOf' | translate: {page: page + 1, total: totalPages} }}</span>
+          <button type="button" class="cl-step" [disabled]="page + 1 >= totalPages" (click)="goPage(page + 1)">
+            {{ 'cvList.next' | translate }}
+          </button>
+        </nav>
+      </nav>
+    </div>
+
+  </ng-container>
+
+  <!-- Màn chi tiết: một bản CV chiếm cả trang, không còn là cột bên phải. -->
+  <ng-container *ngIf="isDetail">
+
+    <div class="cl-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="cl-state" *ngIf="failed && !loading">
+      <span>{{ 'cvList.oneFailed' | translate }}</span>
+      <button type="button" class="btn btn--ghost" (click)="reload()">{{ 'cvList.retry' | translate }}</button>
+    </div>
+
+    <div class="cl-body" *ngIf="selected as item">
+      <section class="cl-detail">
+
+        <!-- Tên, dự kiện và lệnh dồn vào hai dòng sát nhau: mỗi pixel ở đây là
+             một pixel tờ CV bên dưới mất đi. -->
+        <header class="cl-head">
+          <div class="cl-head-row" *ngIf="confirmId !== item.id">
+            <h1>{{ item.title }}</h1>
+
+            <span class="cl-mark" *ngIf="item.primary">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="m8 1.9 1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2l-3.6 1.8.7-4L2.2 6.2l4-.6Z"/>
+              </svg>
+              {{ 'cvList.primary' | translate }}
+            </span>
+
+            <div class="cl-tools">
+              <button type="button" class="cl-link" *ngIf="!item.primary"
+                      [disabled]="!!busyId" (click)="onSetPrimary(item)">
+                {{ 'cvList.setPrimary' | translate }}
+              </button>
+              <button type="button" class="cl-link" [disabled]="!!busyId" (click)="onDuplicate(item)">
+                {{ 'cvList.duplicate' | translate }}
+              </button>
+              <button type="button" class="cl-link cl-link--danger" [disabled]="!!busyId"
+                      (click)="askDelete(item)">
+                {{ 'cvList.delete' | translate }}
+              </button>
+              <button type="button" class="btn btn--primary" [disabled]="!!busyId" (click)="onEdit(item)">
+                {{ 'cvList.edit' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <dl class="cl-facts" *ngIf="confirmId !== item.id">
+            <div *ngIf="templateName(item.templateCode)">
+              <dt>{{ 'cvList.template' | translate }}</dt>
+              <dd>{{ templateName(item.templateCode) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'cvList.savedAt' | translate }}</dt>
+              <dd>{{ savedAt(item.lastSavedAt) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'cvList.sections' | translate }}</dt>
+              <dd>{{ filled[item.id] || '—' }}</dd>
+            </div>
+          </dl>
+
+          <!-- Câu hỏi phá hủy: thông báo ra trợ năng, con trỏ nhảy vào nút Xoá,
+               và bấm Esc là thoát. -->
+          <div class="cl-confirm" *ngIf="confirmId === item.id" role="alertdialog" aria-live="assertive"
+               [attr.aria-label]="'cvList.confirmDeleteNamed' | translate: {title: item.title}">
+            <p>{{ 'cvList.confirmDeleteNamed' | translate: {title: item.title} }}</p>
+            <div class="cl-confirm-btns">
+              <button #confirmFirst type="button" class="btn btn--danger"
+                      [disabled]="!!busyId" (click)="onDelete(item)">
+                {{ 'cvList.delete' | translate }}
+              </button>
+              <button type="button" class="btn btn--ghost" [disabled]="!!busyId" (click)="cancelDelete()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Tờ CV co vừa chỗ còn lại của khung nhìn, nên thấy hết cả tờ mà không
+             phải cuộn. Tỉ lệ do mã đo ra, không đặt cứng trong style. -->
+        <div class="cl-sheet" #sheet [class.is-busy]="busyId === item.id"
+             [class.is-fit]="fitted" [style.--sheet-scale]="sheetScale">
+          <iframe *ngIf="shotState[item.id] === 'ready'" [srcdoc]="shots[item.id]" sandbox=""
+                  tabindex="-1" aria-hidden="true" [attr.inert]="true"
+                  [title]="'cvList.shotOf' | translate: {title: item.title}"></iframe>
+
+          <div class="cl-sheet-wait" *ngIf="shotState[item.id] === 'loading'">
+            {{ 'common.loading' | translate }}
+          </div>
+
+          <p class="cl-sheet-none" *ngIf="shotState[item.id] === 'none'">{{ 'cvList.noShot' | translate }}</p>
+        </div>
+
+      </section>
+    </div>
+
+  </ng-container>
+
+</main>

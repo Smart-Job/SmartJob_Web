@@ -1,0 +1,341 @@
+<app-menu></app-menu>
+
+<main class="jb-page work">
+
+  <header class="jb-bar" *ngIf="!isDetail">
+    <h1>{{ 'jobs.title' | translate }}</h1>
+    <p *ngIf="!loading && !failed">{{ 'jobs.found' | translate: {count: totalJobs} }}</p>
+  </header>
+
+  <!-- Mở một tin là rời khỏi danh sách, nên phải có đường về. backQuery giữ
+       nguyên bộ lọc của danh sách, kể cả khi tải lại trang. -->
+  <header class="jb-bar" *ngIf="isDetail">
+    <a class="jb-link jb-back" [routerLink]="['/jobs']" [queryParams]="backQuery">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 5-5 5 5 5"/>
+      </svg>
+      {{ 'jobs.back' | translate }}
+    </a>
+  </header>
+
+  <!-- Màn danh sách: tìm, lọc, và những tin tìm được. -->
+  <ng-container *ngIf="!isDetail">
+    <form class="jb-filters" (ngSubmit)="onSearch()">
+      <div class="jb-field jb-field--grow">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="9" r="6"/>
+          <path d="m13.5 13.5 3.5 3.5"/>
+        </svg>
+        <input type="text" [(ngModel)]="keyword" name="keyword"
+               [placeholder]="'jobs.searchPlaceholder' | translate"
+               [attr.aria-label]="'jobs.searchPlaceholder' | translate"/>
+      </div>
+
+      <label class="jb-pick" *ngIf="categories.length">
+        <span class="jb-hidden">{{ 'jobs.category' | translate }}</span>
+        <select [(ngModel)]="categoryCode" name="categoryCode" (change)="onSearch()">
+          <option value="">{{ 'jobs.allCategories' | translate }}</option>
+          <option *ngFor="let row of categories" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <label class="jb-pick" *ngIf="provinces.length">
+        <span class="jb-hidden">{{ 'jobs.province' | translate }}</span>
+        <select [(ngModel)]="provinceCode" name="provinceCode" (change)="onSearch()">
+          <option value="">{{ 'jobs.allProvinces' | translate }}</option>
+          <option *ngFor="let row of provinces" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <label class="jb-pick">
+        <span class="jb-hidden">{{ 'jobs.position' | translate }}</span>
+        <select [(ngModel)]="positionCode" name="positionCode" (change)="onSearch()">
+          <option value="">{{ 'jobs.allPositions' | translate }}</option>
+          <option *ngFor="let row of positions" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <label class="jb-pick">
+        <span class="jb-hidden">{{ 'jobs.level' | translate }}</span>
+        <select [(ngModel)]="levelCode" name="levelCode" (change)="onSearch()">
+          <option value="">{{ 'jobs.allLevels' | translate }}</option>
+          <option *ngFor="let row of levels" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <!-- Hai bộ lọc này chỉ hiện khi danh mục tương ứng có dữ liệu. Backend chưa
+           định nghĩa bộ giá trị nào cho chúng nên hiện chúng tự ẩn. -->
+      <label class="jb-pick" *ngIf="workTypes.length">
+        <span class="jb-hidden">{{ 'jobs.workType' | translate }}</span>
+        <select [(ngModel)]="workType" name="workType" (change)="onSearch()">
+          <option value="">{{ 'jobs.allWorkTypes' | translate }}</option>
+          <option *ngFor="let row of workTypes" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <label class="jb-pick" *ngIf="jobTypes.length">
+        <span class="jb-hidden">{{ 'jobs.jobType' | translate }}</span>
+        <select [(ngModel)]="jobType" name="jobType" (change)="onSearch()">
+          <option value="">{{ 'jobs.allJobTypes' | translate }}</option>
+          <option *ngFor="let row of jobTypes" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <button type="button" class="jb-chip" *ngIf="skillCode" (click)="clearSkill()">
+        {{ 'jobs.skillFilter' | translate: {name: skillName} }}
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="m4.5 4.5 7 7m0-7-7 7"/>
+        </svg>
+      </button>
+
+      <button type="submit" class="btn btn--primary">{{ 'jobs.search' | translate }}</button>
+      <button type="button" class="jb-link" *ngIf="hasFilter" (click)="clearFilters()">
+        {{ 'jobs.clear' | translate }}
+      </button>
+    </form>
+
+    <div class="jb-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="jb-state" *ngIf="failed && !loading">
+      <span>{{ 'jobs.loadFailed' | translate }}</span>
+      <button type="button" class="btn btn--ghost" (click)="search()">{{ 'jobs.retry' | translate }}</button>
+    </div>
+
+    <div class="jb-empty" *ngIf="!loading && !failed && !jobs.length">
+      <p>{{ (hasFilter ? 'jobs.noMatch' : 'jobs.empty') | translate }}</p>
+      <button type="button" class="btn btn--ghost" *ngIf="hasFilter" (click)="clearFilters()">
+        {{ 'jobs.clear' | translate }}
+      </button>
+    </div>
+
+    <div class="jb-body" *ngIf="!loading && !failed && jobs.length">
+
+      <nav class="jb-list" [attr.aria-label]="'jobs.listLabel' | translate">
+        <ul>
+          <li class="jb-row" *ngFor="let job of jobs">
+            <span class="jb-logo" aria-hidden="true">{{ text.initials(job) }}</span>
+
+            <span class="jb-row-text">
+              <b class="jb-row-title" [attr.id]="'job-title-' + job.id">{{ job.title }}</b>
+
+              <span class="jb-row-co">
+                {{ text.companyName(job) }}
+                <svg *ngIf="text.isVerified(job)" class="jb-tick" viewBox="0 0 16 16" fill="currentColor"
+                     [attr.aria-label]="'jobs.verified' | translate" role="img">
+                  <path d="M8 1.6 9.7 3l2.2-.2.5 2.1 1.8 1.3-1 2 1 2-1.8 1.3-.5 2.1-2.2-.2L8 14.4 6.3 13l-2.2.2-.5-2.1L1.8 9.8l1-2-1-2 1.8-1.3.5-2.1L6.3 3Z"
+                        opacity=".18"/>
+                  <path d="m5.4 8.1 1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6"
+                        stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+
+              <span class="jb-row-meta">
+                {{ text.placeText(job) }}
+                <ng-container *ngIf="job.workType"> · {{ text.typeText(job.workType) }}</ng-container>
+              </span>
+            </span>
+
+            <!-- Hàng trải hết bề ngang thì lương về được bên phải, nơi mắt dò
+                 xuống một cột thẳng thay vì nhặt từng dòng giữa khối chữ. -->
+            <span class="jb-row-pay">{{ text.salaryText(job) }}</span>
+
+            <span class="jb-row-when" [class.is-urgent]="text.isUrgent(job)" [class.is-done]="text.isExpired(job)">
+              {{ text.deadlineText(job) }}
+            </span>
+
+            <!-- Mũi nhọn giờ nói "mở ra" chứ không nói "đang chọn", nên hàng nào cũng có. -->
+            <svg class="jb-point" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m8 5 5 5-5 5"/>
+            </svg>
+
+            <!-- Liên kết phủ cả hàng, không phải nút: mở tab mới và sao chép
+                 địa chỉ đều được, đúng nghĩa một hàng dẫn sang trang khác. -->
+            <a class="jb-row-hit" [routerLink]="['/jobs', job.id]"
+               [attr.aria-labelledby]="'job-title-' + job.id"></a>
+          </li>
+        </ul>
+
+        <nav class="jb-pages" *ngIf="totalPages > 1" [attr.aria-label]="'jobs.pagesLabel' | translate">
+          <button type="button" class="jb-step" [disabled]="page === 0" (click)="goPage(page - 1)">
+            {{ 'jobs.prev' | translate }}
+          </button>
+          <span>{{ 'jobs.pageOf' | translate: {page: page + 1, total: totalPages} }}</span>
+          <button type="button" class="jb-step" [disabled]="page + 1 >= totalPages" (click)="goPage(page + 1)">
+            {{ 'jobs.next' | translate }}
+          </button>
+        </nav>
+      </nav>
+    </div>
+
+  </ng-container>
+
+  <!-- Màn chi tiết: một tin chiếm cả trang, không còn là cột bên phải. -->
+  <ng-container *ngIf="isDetail">
+
+    <div class="jb-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+    <div class="jb-state" *ngIf="failed && !loading">
+      <span>{{ 'jobs.oneFailed' | translate }}</span>
+      <button type="button" class="btn btn--ghost" (click)="reload()">{{ 'jobs.retry' | translate }}</button>
+    </div>
+
+    <div class="jb-body" *ngIf="selected as job">
+      <article class="jb-detail">
+
+        <header class="jb-head">
+          <span class="jb-logo jb-logo--big" aria-hidden="true">{{ text.initials(job) }}</span>
+
+          <div class="jb-head-text">
+            <h1>{{ job.title }}</h1>
+            <p class="jb-co">
+              {{ text.companyName(job) }}
+              <span class="jb-verified" *ngIf="text.isVerified(job)">{{ 'jobs.verified' | translate }}</span>
+            </p>
+          </div>
+
+          <span class="jb-flag" *ngIf="text.isExpired(job)">{{ 'jobs.expired' | translate }}</span>
+        </header>
+
+        <p class="jb-pay">{{ text.salaryText(job) }}</p>
+
+        <dl class="jb-facts">
+          <div *ngIf="text.addressText(job)">
+            <dt>{{ 'jobs.place' | translate }}</dt>
+            <dd>{{ text.addressText(job) }}</dd>
+          </div>
+          <div *ngIf="job.workType">
+            <dt>{{ 'jobs.workType' | translate }}</dt>
+            <dd>{{ text.typeText(job.workType) }}</dd>
+          </div>
+          <div *ngIf="job.jobType">
+            <dt>{{ 'jobs.jobType' | translate }}</dt>
+            <dd>{{ text.typeText(job.jobType) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'jobs.experience' | translate }}</dt>
+            <dd>{{ text.experienceText(job) }}</dd>
+          </div>
+          <div *ngIf="job.jobPosition">
+            <dt>{{ 'jobs.position' | translate }}</dt>
+            <dd>{{ job.jobPosition.name }}</dd>
+          </div>
+          <div *ngIf="job.positions">
+            <dt>{{ 'jobs.positions' | translate }}</dt>
+            <dd>{{ job.positions }}</dd>
+          </div>
+          <div *ngIf="job.activeDate">
+            <dt>{{ 'jobs.posted' | translate }}</dt>
+            <dd>{{ text.dateText(job.activeDate) }}</dd>
+          </div>
+          <div *ngIf="job.expireDate">
+            <dt>{{ 'jobs.deadline' | translate }}</dt>
+            <dd>{{ text.dateText(job.expireDate) }} · {{ text.deadlineText(job) }}</dd>
+          </div>
+        </dl>
+
+        <section class="jb-block" *ngIf="job.description">
+          <h3>{{ 'jobs.description' | translate }}</h3>
+          <!-- Mô tả là chữ do nhà tuyển dụng nhập: giữ xuống dòng bằng CSS, không
+               đổ vào innerHTML để nó không thành thẻ HTML trong trang. -->
+          <p class="jb-text">{{ job.description }}</p>
+        </section>
+
+        <section class="jb-block" *ngIf="job.skills?.length">
+          <h3>{{ 'jobs.skills' | translate }}</h3>
+          <ul class="jb-chips">
+            <li *ngFor="let skill of job.skills">{{ skill.name }}</li>
+          </ul>
+        </section>
+
+        <section class="jb-block" *ngIf="job.benefits?.length">
+          <h3>{{ 'jobs.benefits' | translate }}</h3>
+          <ul class="jb-chips">
+            <li *ngFor="let benefit of job.benefits">{{ benefit.name }}</li>
+          </ul>
+        </section>
+
+        <!-- Ứng tuyển. Backend trả sẵn danh sách CV và thông tin liên hệ trong
+             cùng lệnh kiểm tra điều kiện, nên biểu mẫu không cần gọi thêm gì. -->
+        <section class="jb-apply">
+
+          <button type="button" class="btn btn--primary" *ngIf="isGuest" (click)="goLogin()">
+            {{ 'jobs.loginToApply' | translate }}
+          </button>
+
+          <!-- Nộp xong thì chỗ tiếp theo người ta muốn tới là màn theo dõi đơn. -->
+          <p class="jb-done" *ngIf="justApplied === job.id">
+            {{ 'jobs.applied' | translate }}
+            <a routerLink="/applications">{{ 'jobs.seeApplications' | translate }}</a>
+          </p>
+
+          <button type="button" class="btn btn--primary" *ngIf="!isGuest && canApply && !formOpen && justApplied !== job.id"
+                  (click)="openForm()">
+            {{ 'jobs.apply' | translate }}
+          </button>
+
+          <div class="jb-block-note" *ngIf="!isGuest && blockReason && justApplied !== job.id">
+            <p>{{ blockReason }}</p>
+            <button type="button" class="jb-link" *ngIf="eligibility?.reason === 'NO_READY_RESUME'"
+                    (click)="goTemplates()">
+              {{ 'jobs.makeCv' | translate }}
+            </button>
+          </div>
+
+          <form class="jb-form" *ngIf="formOpen" (ngSubmit)="submitApply()">
+            <h3>{{ 'jobs.applyTitle' | translate }}</h3>
+
+            <label class="jb-f">
+              <span>{{ 'jobs.chooseCv' | translate }}</span>
+              <select [(ngModel)]="applyResumeId" name="applyResumeId" required>
+                <option *ngFor="let cv of myResumes" [ngValue]="cv.id">
+                  {{ cv.title }}{{ cv.primary ? ' · ' + ('cvList.primary' | translate) : '' }}
+                </option>
+              </select>
+            </label>
+
+            <div class="jb-f-row">
+              <label class="jb-f">
+                <span>{{ 'jobs.fullName' | translate }}</span>
+                <input type="text" [(ngModel)]="applyName" name="applyName" maxlength="100" required/>
+              </label>
+              <label class="jb-f">
+                <span>{{ 'jobs.email' | translate }}</span>
+                <input type="email" [(ngModel)]="applyEmail" name="applyEmail" maxlength="100" required/>
+              </label>
+              <label class="jb-f">
+                <span>{{ 'jobs.phone' | translate }}</span>
+                <input type="tel" [(ngModel)]="applyPhone" name="applyPhone" maxlength="30" required/>
+              </label>
+            </div>
+
+            <label class="jb-f">
+              <span>
+                {{ 'jobs.coverLetter' | translate }}
+                <em>{{ applyLetter.length }}/3000</em>
+              </span>
+              <textarea [(ngModel)]="applyLetter" name="applyLetter" rows="5" maxlength="3000"
+                        [placeholder]="'jobs.coverLetterHint' | translate"></textarea>
+            </label>
+
+            <div class="jb-form-foot">
+              <button type="submit" class="btn btn--primary" [disabled]="applying">
+                {{ (applying ? 'jobs.applying' : 'jobs.applySend') | translate }}
+              </button>
+              <button type="button" class="jb-link" [disabled]="applying" (click)="closeForm()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </form>
+
+        </section>
+
+      </article>
+    </div>
+
+  </ng-container>
+
+</main>

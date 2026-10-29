@@ -1,25 +1,14 @@
 // Style màn thông tin cá nhân: thẻ hồ sơ bên trái, khối thông tin và form bên phải.
 
-$brand: #84CC16;
-$brand-dark: #4D7C0F;
-$brand-mid: #65A30D;
-$brand-deep: #3F6212;
-$ink: #12190B;
-$muted: #6B7A5E;
-$line: #E2E8DA;
-$line-hover: #C9D4BB;
-$field: #FBFDF7;
-$tint: #F1F5E9;
-$ground: #F6F9F1;
+// Màn này trước đây chép tay lại cả bảng màu; giờ lấy thẳng từ nguồn chung,
+// không còn hai bản giá trị phải giữ cho khớp nhau.
+@use '../../../../styles/tokens' as *;
 
-$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
-
+// Chữ, nền giấy, vệt bôi đen, thanh cuộn và vòng focus đến từ lớp .work dùng
+// chung trong styles.scss. Ở đây chỉ còn những gì riêng của màn này.
 .profile {
   flex: 1;
-  padding: 0 0 48px;
-  font-family: $sans;
-  color: $ink;
-  background-color: $ground;
+  padding: 0 0 56px;
 }
 
 .profile-bar {
@@ -30,7 +19,7 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   h1 {
     font-size: 25px;
     font-weight: 700;
-    letter-spacing: -.02em;
+    letter-spacing: -.03em;
   }
 
   p {
@@ -65,11 +54,8 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
 .profile-card {
   display: grid;
   justify-items: center;
-  padding: 26px 20px 24px;
+  padding: 8px 0 24px;
   text-align: center;
-  background-color: #fff;
-  border: 1px solid $line;
-  border-radius: 14px;
 }
 
 .profile-avatar {
@@ -82,7 +68,7 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   font-size: 25px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, $brand-dark 0%, $brand-mid 100%);
+  background-color: $brand-deep;
   border-radius: 50%;
 }
 
@@ -99,25 +85,23 @@ $sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, 
   overflow-wrap: anywhere;
 }
 
+// Mục, không phải thẻ. Tiêu đề mục đứng trên một đường kẻ, rồi nội dung —
+// đọc như một tài liệu có phần mục lục, không như một bảng điều khiển.
 .panel {
-  margin-bottom: 16px;
-  background-color: #fff;
-  border: 1px solid $line;
-  border-radius: 14px;
+  margin-bottom: 30px;
 }
 
 .panel-title {
-  padding: 15px 18px;
-  font-size: 13px;
+  padding-bottom: 10px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: $muted;
-  border-bottom: 1px solid $line;
+  letter-spacing: -.01em;
+  color: $ink;
+  border-bottom: 1px solid $rule;
 }
 
 .panel-body {
-  padding: 4px 18px 18px;
+  padding: 16px 0 0;
 }
 
 .info {

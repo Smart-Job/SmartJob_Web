@@ -1,0 +1,72 @@
+<app-menu></app-menu>
+
+<main class="tpl-page work">
+
+  <header class="tpl-bar">
+    <div class="tpl-bar-text">
+      <h1>{{ 'cvTemplates.title' | translate }}</h1>
+      <p>{{ 'cvTemplates.subtitle' | translate }}</p>
+    </div>
+
+    <form class="tpl-search" *ngIf="!needLogin" (ngSubmit)="load()">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="9" r="6"/>
+        <path d="m13.5 13.5 3.5 3.5"/>
+      </svg>
+      <input type="text" [(ngModel)]="keyword" name="keyword"
+             [placeholder]="'cvTemplates.searchPlaceholder' | translate"/>
+    </form>
+  </header>
+
+  <!-- Danh mục mẫu cũng đòi token, nên mời đăng nhập thẳng thay vì để người dùng
+       nhận câu "không tải được" rồi tự đoán vì sao. -->
+  <div class="tpl-gate" *ngIf="needLogin">
+    <p>{{ 'cvTemplates.needLogin' | translate }}</p>
+    <button type="button" class="btn btn--primary" (click)="goLogin()">
+      {{ 'login.submit' | translate }}
+    </button>
+  </div>
+
+  <div class="tpl-state" *ngIf="loading && !needLogin">{{ 'common.loading' | translate }}</div>
+
+  <div class="tpl-state" *ngIf="failed && !loading">
+    <span>{{ 'cvTemplates.loadFailed' | translate }}</span>
+    <button type="button" class="btn btn--ghost" (click)="load()">{{ 'cvTemplates.retry' | translate }}</button>
+  </div>
+
+  <div class="tpl-state" *ngIf="!loading && !failed && !needLogin && !cards.length">
+    {{ 'cvTemplates.empty' | translate }}
+  </div>
+
+  <div class="tpl-grid" *ngIf="!loading && cards.length">
+    <article class="tpl-card" *ngFor="let card of cards">
+
+      <!-- Xem trước bằng iframe chứ không nhúng thẳng vào trang: mẫu mang theo
+           thẻ <style> riêng, nhúng thẳng là CSS của nó rò ra toàn trang. sandbox
+           rỗng khoá mọi quyền, kể cả chạy script. Nội dung bị gỡ khỏi cây trợ
+           năng và khỏi thứ tự tab: để nguyên thì trình đọc màn hình đọc hết tờ
+           CV mẫu, và mỗi liên kết trong đó thành một điểm dừng tab chết. -->
+      <div class="tpl-shot">
+        <iframe *ngIf="card.state === 'ready'" [srcdoc]="card.preview" sandbox="" loading="lazy"
+                tabindex="-1" aria-hidden="true" [attr.inert]="true" title=""></iframe>
+
+        <div class="tpl-shot-wait" *ngIf="card.state === 'loading'" aria-hidden="true"></div>
+
+        <p class="tpl-shot-none" *ngIf="card.state === 'none'">{{ 'cvTemplates.noShot' | translate }}</p>
+      </div>
+
+      <div class="tpl-body">
+        <b class="tpl-name">{{ nameOf(card.template) }}</b>
+        <p class="tpl-note" *ngIf="noteOf(card.template)">{{ noteOf(card.template) }}</p>
+      </div>
+
+      <button type="button" class="btn btn--primary tpl-pick"
+              [disabled]="creatingId > 0"
+              (click)="onPick(card.template)">
+        {{ (creatingId === card.template.id ? 'cvTemplates.creating' : 'cvTemplates.use') | translate }}
+      </button>
+    </article>
+  </div>
+
+</main>

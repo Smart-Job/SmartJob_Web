@@ -14,5 +14,18 @@ $field: #FBFDF7;
 $tint: #F1F5E9;
 $ground: #F6F9F1;
 
-// styles.scss đặt font toàn cục là Times New Roman, mọi màn hình đều cần sans-serif.
-$sans: "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+// Chữ của cả ứng dụng. Be Vietnam Pro nạp ở index.html: font do người Việt vẽ
+// cho tiếng Việt, dấu thanh thiết kế riêng cho từng nguyên âm chứ không mượn
+// dấu của bảng Latin rồi chèn vào — chữ có dấu không bị chen và không nhảy dòng.
+// Dãy sau nó là đường lui khi mạng chặn Google Fonts.
+$sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", Roboto, Arial, sans-serif;
+
+// ---------- Mặt làm việc ----------
+// Nền giấy: trắng ngà, không ngả xanh như $ground. Các màn thao tác đặt nội
+// dung thẳng lên nền này thay vì bỏ vào thẻ trắng viền xám.
+$paper: #FCFDFA;
+// Đường kẻ mảnh, thay vai trò của viền thẻ. Đậm hơn $line một nhịp vì nó giờ
+// gánh việc chia tách một mình, không còn một cái hộp đỡ lưng.
+$rule: #D8E0CB;
+// Vệt bôi đen, lấy từ dải lime nhạt nhất.
+$mark: #E4F3C4;

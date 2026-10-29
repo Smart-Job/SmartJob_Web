@@ -1,0 +1,883 @@
+// Style màn hồ sơ đã nộp: một màn danh sách, một màn chi tiết.
+//
+// Hai màn dùng chung một khổ hẹp. Danh sách không còn bị ép vào cột 360px nên
+// mỗi hàng trải ra một dòng: viên logo, tên tin với công ty, rồi viên trạng
+// thái và ngày nộp dạt về phải. Khung chi tiết giữ nguyên bề ngang cũ — nó vốn
+// đã là cột phải — chỉ là giờ nó đứng một mình và tờ CV thở được.
+
+@use '../../../../styles/tokens' as *;
+
+$edge: 28px;
+// Hai màn không đứng cạnh nhau nữa nên khổ hẹp lại. Rộng hơn mấy màn khác
+// đúng một nhịp, vì khung chi tiết chở tờ CV khổ A4 rộng 794px: tới đây thì nó
+// vừa đủ hiện ở cỡ thật, không phải thu nhỏ để nhét vào.
+$wide: 920px;
+
+// Chữ phụ của màn này. $muted dùng chung của dự án chỉ đạt 4.32:1 trên nền
+// $ground — dưới ngưỡng 4.5:1 cho chữ thường — nên ở đây dùng màu đậm hơn.
+$label: #4A5A3C;
+
+// Bảy trạng thái, mỗi trạng thái một màu chấm. Trước đây mỗi trạng thái là một
+// viên nhuộm nền, bảy viên màu xếp trong một danh sách thì không viên nào còn
+// nổi lên. Giờ màu rút về một chấm 7px, chữ trở lại màu mực, và nền được trả
+// cho đúng một thứ trên màn: việc đang chờ người dùng làm.
+//
+// Thứ tự màu kể một hành trình: ô-liu trầm lúc vừa gửi, hổ phách khi có người
+// đọc, xanh dương khi hẹn gặp, ngọc khi có lời mời, rồi xanh thương hiệu đậm
+// nhất khi trúng tuyển. Đỏ và xám đá là hai lối rẽ ra khỏi hành trình đó.
+$states: (
+  'APPLIED': #4A5A3C,
+  'REVIEWING': #B45309,
+  'INTERVIEW': #1D4ED8,
+  'OFFER': #047857,
+  'HIRED': #3F6212,
+  'REJECTED': #991B1B,
+  'WITHDRAWN': #8C8681
+);
+
+// Chữ, nền giấy, vệt bôi đen, thanh cuộn và vòng focus đến từ lớp .work dùng
+// chung trong styles.scss. Ở đây chỉ còn những gì riêng của màn này.
+.ap-page {
+  flex: 1;
+  padding: 0 0 56px;
+}
+
+.ap-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  max-width: $wide;
+  padding: 20px $edge 0;
+  margin: 0 auto;
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  p {
+    font-size: 13px;
+    color: $label;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Dải tìm và lọc ----------
+
+.ap-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  max-width: $wide;
+  padding: 16px $edge 0;
+  margin: 0 auto;
+}
+
+.ap-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 220px;
+  align-items: center;
+
+  svg {
+    position: absolute;
+    left: 13px;
+    width: 18px;
+    height: 18px;
+    color: $label;
+    pointer-events: none;
+  }
+}
+
+// Mọi ô nhập của màn dùng chung một bộ khai báo, chỉ khác chỗ chừa cho biểu tượng.
+.ap-field input,
+.ap-f select,
+.ap-f textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 13.5px;
+  color: $ink;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 9px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+
+  &:focus {
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+  }
+}
+
+// Chừa chỗ cho kính lúp. Dòng này phải đứng SAU khối dùng chung ở trên: khối
+// đó đặt padding bằng lối viết gộp, nên cùng độ ưu tiên mà đứng sau là nó ghi
+// đè lề trái về 14px và chữ chạy đè lên biểu tượng.
+.ap-field input {
+  padding-left: 39px;
+}
+
+.ap-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-width: $wide;
+  padding: 14px $edge 18px;
+  margin: 0 auto;
+}
+
+.ap-tab {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid $rule;
+  border-radius: 999px;
+  transition: border-color .14s, background-color .14s, color .14s;
+
+  &:hover {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+
+  &.is-on {
+    color: $brand-deep;
+    background-color: $tint;
+    border-color: $brand-mid;
+  }
+}
+
+// Chấm màu trong viên lọc nhắc đúng màu của trạng thái ấy trong danh sách.
+.ap-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--fg);
+  border-radius: 50%;
+}
+
+@each $code, $tone in $states {
+  [data-s='#{$code}'] {
+    --fg: #{$tone};
+  }
+}
+
+.ap-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 7px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $ink;
+
+  i {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    background-color: var(--fg);
+    border-radius: 50%;
+  }
+}
+
+.ap-state {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  max-width: $wide;
+  padding: 44px $edge;
+  margin: 0 auto;
+  font-size: 14px;
+  color: $label;
+}
+
+.ap-empty {
+  max-width: 540px;
+  padding: 36px $edge 48px;
+  margin: 0 auto;
+  text-align: center;
+
+  p {
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: $label;
+  }
+
+  .btn {
+    display: inline-block;
+    text-decoration: none;
+  }
+}
+
+// ---------- Thân màn ----------
+
+.ap-body {
+  max-width: $wide;
+  padding: 0 $edge;
+  margin: 0 auto;
+}
+
+// Danh sách đứng một mình nên không dính trần và không cuộn riêng: để cả
+// trang cuộn một nhịp, không phải hai khung cuộn lồng nhau.
+// Không khung. Hàng nằm thẳng trên nền giấy, ngăn nhau bằng một đường kẻ —
+// cái hộp trắng bo góc viền xám là thứ làm mọi danh sách trên đời giống nhau.
+.ap-list {
+  border-top: 1px solid $rule;
+  // Kẻ ngang và vệt rê chuột tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào
+  // đúng mép trái của khung chi tiết — qua lại giữa hai màn, dòng chữ không
+  // nhảy ngang.
+  margin: 0 -12px;
+
+  ul {
+    list-style: none;
+  }
+}
+
+// Hàng là một đường dẫn sang màn khác, nên lúc rê chuột nó phải nói điều đó:
+// nền sáng lên, tên đổi màu, mũi nhọn nhích sang phải.
+.ap-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 15px 12px;
+  border-bottom: 1px solid $rule;
+  transition: background-color .14s;
+
+  &:hover {
+    background-color: $tint;
+
+    .ap-row-title {
+      color: $brand-deep;
+    }
+
+    .ap-point {
+      color: $brand-deep;
+      transform: translateX(2px);
+    }
+  }
+}
+
+.ap-point {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: $line-hover;
+  transition: color .14s, transform .14s;
+}
+
+.ap-row-hit {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+
+.ap-row-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.ap-row-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.ap-row-co {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: $label;
+}
+
+.ap-row-when {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-logo {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 9px;
+}
+
+.ap-logo--big {
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+  border-radius: 12px;
+}
+
+.ap-pages {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 2px 0;
+  font-size: 12px;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-step {
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid $rule;
+  border-radius: 7px;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+    background-color: $tint;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+// ---------- Khung chi tiết ----------
+
+// Trang đã là tờ giấy rồi, không lồng thêm một tờ nữa vào giữa.
+.ap-detail {
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.ap-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+// Đường về là một liên kết, không phải một nút: màu và cỡ lấy từ .ap-link,
+// ở đây chỉ thêm mũi tên và bỏ gạch chân cho khỏi gạch qua cả mũi tên.
+.ap-back {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  text-decoration: none;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.ap-head-text {
+  flex: 1;
+  min-width: 0;
+
+  h1 {
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.03em;
+    overflow-wrap: break-word;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: $brand-deep;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
+.ap-co {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 13.5px;
+  color: $label;
+}
+
+.ap-verified {
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background-color: $brand-dark;
+  border-radius: 999px;
+}
+
+// ---------- Vạch tiến trình ----------
+
+// Năm bước nằm trên một sợi dây; phần đã đi qua được tô, phần còn lại để rỗng.
+// Sợi dây vẽ bằng ::before của từng bước nên nó co giãn theo cột, không phải
+// một đường kẻ đặt cứng ở dưới.
+.ap-track {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin-top: 22px;
+  padding: 18px 0 2px;
+  list-style: none;
+  border-top: 1px solid $line;
+
+  li {
+    position: relative;
+    padding-top: 22px;
+    text-align: center;
+  }
+
+  li {
+    --mark: #fff;
+    --edge: #{$line};
+    --name: #{$label};
+    --ring: 0 0 0 0 transparent;
+    --weight: 600;
+  }
+
+  // Sợi dây nối sang bước trước. Bước đầu không có gì ở bên trái nên bỏ qua.
+  li + li::before {
+    position: absolute;
+    top: 6px;
+    right: 50%;
+    left: -50%;
+    height: 2px;
+    content: '';
+    background-color: var(--edge);
+  }
+
+  li[data-state='done'] {
+    --mark: #{$brand-mid};
+    --edge: #{$brand-mid};
+    --name: #{$brand-deep};
+  }
+
+  // Bước đang đứng: chấm đặc có quầng, là thứ đập vào mắt trước nhất của khung.
+  li[data-state='now'] {
+    --mark: #{$brand-dark};
+    --edge: #{$brand-dark};
+    --name: #{$brand-deep};
+    --ring: 0 0 0 4px rgba(132, 204, 22, .26);
+    --weight: 700;
+  }
+
+  // Điểm dừng của đơn bị từ chối hoặc tự rút: chấm viền đỏ rỗng, dây dừng ở đây.
+  li[data-state='stop'] {
+    --edge: #B91C1C;
+    --name: #991B1B;
+    --weight: 700;
+  }
+}
+
+.ap-track-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  background-color: var(--mark);
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  box-shadow: var(--ring);
+  transform: translateX(-50%);
+}
+
+.ap-track-name {
+  display: block;
+  font-size: 11.5px;
+  font-weight: var(--weight);
+  line-height: 1.3;
+  color: var(--name);
+}
+
+.ap-track.is-closed li[data-state='next'] {
+  opacity: .55;
+}
+
+.ap-stop {
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #991B1B;
+}
+
+// ---------- Dữ kiện và khối chữ ----------
+
+.ap-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px 24px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid $line;
+
+  dt {
+    font-size: 12px;
+    color: $label;
+  }
+
+  dd {
+    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ap-block {
+  margin-top: 22px;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.ap-text {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  // Khổ đọc dừng ở 68 ký tự. Khung chi tiết rộng 880px mà thả chữ 13.5px chạy
+  // hết bề ngang thì mỗi dòng gần 100 ký tự — mắt đi hết dòng rồi lạc dòng khi
+  // quay về đầu.
+  max-width: 68ch;
+  // Thư giới thiệu do người dùng nhập, giữ nguyên chỗ xuống dòng của họ.
+  white-space: pre-line;
+}
+
+.ap-hint {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: $label;
+}
+
+.ap-note {
+  margin-top: 20px;
+  padding: 13px 16px;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 11px;
+
+  h3 {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: $label;
+  }
+
+  p {
+    margin-top: 5px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    overflow-wrap: break-word;
+    white-space: pre-line;
+  }
+}
+
+.ap-note--stop {
+  background-color: #FEF2F2;
+  border-color: #FECACA;
+
+  h3 {
+    color: #991B1B;
+  }
+
+  p {
+    color: #7F1D1D;
+  }
+}
+
+// ---------- Tờ CV đã nộp ----------
+
+.ap-cv-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+// Tờ A4 thu nhỏ cho vừa bề ngang khung. transform không lấy lại chỗ thừa nên
+// chiều cao của chỗ chứa do mã đặt, theo đúng tỉ lệ vừa đo.
+// Giờ cả màn là nền giấy, nên tờ CV phải tự nổi lên: bóng đổ có độ lệch và độ
+// nhoè thật, đúng như một tờ giấy đặt trên mặt bàn. Đây là một trong ba chỗ duy
+// nhất còn đổ bóng trong ứng dụng, và cả ba đều là tờ CV thật.
+.ap-sheet {
+  position: relative;
+  margin-top: 14px;
+  overflow: hidden;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 4px;
+  box-shadow: 0 12px 34px rgba(18, 25, 11, .11);
+
+  iframe {
+    width: 794px;
+    height: 1123px;
+    border: 0;
+    transform-origin: top left;
+  }
+}
+
+// ---------- Khung đổi CV và rút đơn ----------
+
+.ap-panel {
+  margin-top: 12px;
+  padding: 15px 16px 16px;
+  background-color: $field;
+  border: 1px solid $line;
+  border-radius: 12px;
+}
+
+.ap-warn {
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #92400E;
+}
+
+.ap-f {
+  display: block;
+
+  > span {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $label;
+
+    em {
+      font-size: 11.5px;
+      font-style: normal;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  select,
+  textarea {
+    margin-top: 5px;
+  }
+
+  textarea {
+    line-height: 1.6;
+    resize: vertical;
+  }
+}
+
+.ap-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.ap-foot {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid $line;
+}
+
+// ---------- Lịch sử ----------
+
+.ap-time {
+  margin-top: 12px;
+  padding-left: 18px;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding: 0 0 14px 16px;
+    border-left: 2px solid $line;
+
+    &:last-child {
+      padding-bottom: 0;
+      border-left-color: transparent;
+    }
+  }
+
+  b {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+.ap-time-mark {
+  position: absolute;
+  top: 4px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  background-color: #fff;
+  border: 2px solid $brand-mid;
+  border-radius: 50%;
+}
+
+.ap-time-when,
+.ap-time-who {
+  display: block;
+  font-size: 11.5px;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-time-when {
+  margin-top: 2px;
+}
+
+.ap-time-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+// ---------- Nút và liên kết ----------
+
+.ap-link {
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover:not(:disabled) {
+    color: $ink;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+.btn {
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: background-color .16s, border-color .16s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+// Rút đơn là việc không lấy lại được, nên nút của nó không mang màu thương hiệu.
+.btn--stop {
+  color: #991B1B;
+  background-color: #fff;
+  border: 1px solid #FCA5A5;
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background-color: #B91C1C;
+    border-color: #B91C1C;
+  }
+}
+
+@media (max-width: 620px) {
+  .ap-point {
+    display: none;
+  }
+
+  .ap-row {
+    padding: 13px 14px;
+  }
+
+  .ap-detail {
+    padding: 18px 16px 22px;
+  }
+
+  // Năm bước không đủ chỗ nằm ngang trên màn hẹp: xếp dọc, dây nối chạy dọc theo.
+  .ap-track {
+    grid-auto-flow: row;
+    gap: 2px;
+
+    li {
+      padding: 0 0 14px 26px;
+      text-align: left;
+    }
+
+    li + li::before {
+      top: -14px;
+      right: auto;
+      bottom: auto;
+      left: 6px;
+      width: 2px;
+      height: 22px;
+    }
+  }
+
+  .ap-track-mark {
+    top: 1px;
+    left: 0;
+    transform: none;
+  }
+}
