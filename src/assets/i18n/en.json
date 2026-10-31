@@ -26,6 +26,19 @@
     "applications": "My applications",
     "interviews": "Interviews"
   },
+  "notif": {
+    "title": "Notifications",
+    "open": "Open notifications",
+    "openUnread": "Open notifications, {{count}} unread",
+    "readAll": "Mark all as read",
+    "empty": "No notifications yet. When your application is viewed or an interview is offered, it shows up here.",
+    "more": "Show more",
+    "remove": "Delete this notification",
+    "justNow": "Just now",
+    "minutes": "{{count}} minutes ago",
+    "hours": "{{count}} hours ago",
+    "days": "{{count}} days ago"
+  },
   "language": {
     "vi": "Tiếng Việt",
     "en": "English"
@@ -97,7 +110,6 @@
   },
   "agent": {
     "title": "Job assistant",
-    "lead": "Ask in plain words; the assistant searches the open postings and answers.",
     "openLabel": "Open the job assistant",
     "closeLabel": "Close the job assistant",
     "intro": "Say what you are after: the role, the place, the pay, the experience — the more specific, the better it filters. Attach a CV and it scores each posting against you. The assistant only talks about postings that really exist on SmartJob.",
@@ -105,8 +117,10 @@
     "sample2": "Any remote marketing internships?",
     "sample3": "Which jobs fit my CV?",
     "new": "New conversation",
+    "history": "Past chats",
+    "noChats": "No saved chats yet.",
     "you": "You",
-    "bot": "SmartJob assistant",
+    "bot": "Jobi",
     "threadLabel": "Conversation",
     "jobsLabel": "Jobs the assistant found",
     "matched": "Matching skills: {{names}}",
@@ -122,6 +136,7 @@
     "left": "{{count}} characters left",
     "needLogin": "You need to sign in again to attach a CV. Sign in, then ask again.",
     "resumeGone": "That CV could not be found. Pick another one and ask again.",
+    "chatGone": "That chat could not be opened. Start a new conversation instead.",
     "busy": "The assistant is busy or paused. Please try again in a moment."
   },
   "cvTemplates": {

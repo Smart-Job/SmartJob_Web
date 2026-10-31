@@ -17,7 +17,10 @@ let redirecting = false;
 // trong lúc TranslateService còn đang khởi tạo. Nếu request đó lọt vào đây thì
 // dòng inject bên dưới đòi lại chính TranslateService chưa dựng xong, DI báo
 // vòng lặp, request hỏng, và toàn bộ giao diện hiện ra dạng key.
-const SKIP_URLS = ['assets/', 'auth/refresh-token', 'auth/login', 'auth/google', 'auth/register'];
+// 'auth/logout' phải có mặt: đăng xuất với token đã hết hạn thì backend trả
+// 401, và bộ bắt lỗi bên dưới sẽ đi làm mới token rồi đá về màn đăng nhập kèm
+// lời than "phiên đã hết hạn" — giữa lúc người dùng đang chủ động thoát ra.
+const SKIP_URLS = ['assets/', 'auth/refresh-token', 'auth/login', 'auth/google', 'auth/register', 'auth/logout'];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (SKIP_URLS.some(url => req.url.includes(url))) {

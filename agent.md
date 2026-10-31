@@ -1,6 +1,6 @@
 # Trợ lý tìm việc AI (`agent`)
 
-Ứng viên hỏi về việc làm bằng ngôn ngữ tự nhiên, có thể đính kèm một CV có sẵn; BE tìm các tin đang mở phù hợp rồi viết câu trả lời. Phần 1–4 dành cho FE, phần 5–9 cho BE.
+Ứng viên hỏi về việc làm bằng ngôn ngữ tự nhiên, có thể đính kèm một CV có sẵn; BE tìm các tin đang mở phù hợp rồi viết câu trả lời. Phần 1–5 dành cho FE, phần 6–10 cho BE.
 
 Đường dẫn có tiền tố `/api/v1`, response bọc trong `ApiResponse` như các API khác (`data`, `message`, `statusCode`, `success`).
 
@@ -10,9 +10,9 @@
 
 1. Người dùng gõ câu hỏi.
 2. (Tùy chọn) Người dùng đính kèm CV: FE gọi `POST /resumes/search` để lấy danh sách CV của chính họ, cho chọn một CV hoặc không chọn. **Chọn CV là việc của FE**; BE chỉ nhận `resumeId`.
-3. FE gọi `POST /agent/chat` với câu hỏi, `resumeId` (nếu có) và lịch sử chat.
+3. FE gọi `POST /agent/chat` với câu hỏi, `resumeId` (nếu có), và — tùy người hỏi đã đăng nhập hay chưa — `conversationId` hoặc `history`.
 4. Hiển thị `reply` (Markdown) và các thẻ việc làm trong `jobs`.
-5. Thêm câu hỏi (`role: user`) và `reply` (`role: assistant`) vào lịch sử để gửi kèm ở lần hỏi sau.
+5. Giữ lấy `conversationId` trong response để gửi kèm ở lượt sau. Khách chưa đăng nhập không có mã này, nên phải tự thêm câu hỏi (`role: user`) và `reply` (`role: assistant`) vào `history`.
 
 Một lượt mất khoảng **9–15 giây** (gọi LLM 2 lần), FE nên hiển thị trạng thái "đang trả lời…" và không cho gửi lặp.
 
@@ -28,6 +28,7 @@ Một lượt mất khoảng **9–15 giây** (gọi LLM 2 lần), FE nên hiể
 {
   "message": "Tìm giúp mình việc Java backend ở Hà Nội lương trên 20 triệu",
   "resumeId": 12,
+  "conversationId": 7,
   "history": [
     { "role": "user", "content": "Chào bạn" },
     { "role": "assistant", "content": "Chào bạn, mình có thể giúp gì?" }
@@ -39,7 +40,8 @@ Một lượt mất khoảng **9–15 giây** (gọi LLM 2 lần), FE nên hiể
 | --- | --- | --- | --- |
 | `message` | Có | 1–2000 ký tự | Câu hỏi hiện tại |
 | `resumeId` | Không | CV của chính người gọi, cần token | `null`/bỏ trống = không đính kèm CV |
-| `history` | Không | Tối đa 50 tin; `role` là `user` hoặc `assistant`; `content` 1–4000 ký tự | Cũ → mới. BE chỉ dùng 10 tin gần nhất |
+| `conversationId` | Không | Đoạn chat của chính người gọi, **cần token** | Tiếp đoạn chat cũ. BE tự nạp lịch sử của đoạn đó, FE không gửi `history` nữa. Bỏ trống = mở đoạn mới |
+| `history` | Không | Tối đa 50 tin; `role` là `user` hoặc `assistant`; `content` 1–4000 ký tự | Cũ → mới. BE chỉ dùng 10 tin gần nhất. Chỉ dùng khi **không** có `conversationId` |
 
 ### Response
 
@@ -47,6 +49,7 @@ Một lượt mất khoảng **9–15 giây** (gọi LLM 2 lần), FE nên hiể
 {
   "data": {
     "reply": "Chào bạn, Smart Job đã tìm thấy 2 công việc phù hợp...\n\n1. **Java Backend Developer**...",
+    "conversationId": 7,
     "resumeId": 12,
     "jobs": [
       {
@@ -67,6 +70,7 @@ Một lượt mất khoảng **9–15 giây** (gọi LLM 2 lần), FE nên hiể
 | Trường | Ý nghĩa |
 | --- | --- |
 | `reply` | Câu trả lời dạng Markdown (in đậm, danh sách). Lưu vào `history` với `role: assistant` |
+| `conversationId` | Đoạn chat BE vừa lưu lượt này vào. `null` khi hỏi không kèm token — lúc đó BE không lưu gì cả |
 | `resumeId` | CV đã dùng, `null` nếu không đính kèm |
 | `jobs` | Các việc BE đã dùng để trả lời, tối đa khoảng 10. **Cùng dạng `HomeJobResponse` của `GET /home/featured-jobs`**, FE dùng lại component thẻ việc làm. Rỗng khi câu hỏi không cần tìm việc (vd chào hỏi) |
 | `jobs[].matchScore` | Điểm phù hợp 0–100, chỉ có khi tìm theo CV; `null` khi tìm theo tiêu chí |
@@ -78,13 +82,37 @@ Một lượt mất khoảng **9–15 giây** (gọi LLM 2 lần), FE nên hiể
 | HTTP | `message` (key) | Khi nào |
 | --- | --- | --- |
 | 400 | `AGENT_VALID_*` | Request sai ràng buộc ở bảng trên |
-| 401 | `COMMON_UNAUTHORIZED` | Gửi `resumeId` mà không có token; hoặc gửi token hết hạn/sai (kể cả khi không đính kèm CV) |
+| 401 | `COMMON_UNAUTHORIZED` | Gửi `resumeId` hoặc `conversationId` mà không có token; hoặc gửi token hết hạn/sai (kể cả khi không đính kèm CV) |
 | 404 | `RESUME_NOT_FOUND` | `resumeId` không tồn tại hoặc không phải CV của người gọi |
+| 404 | — | `conversationId` không tồn tại hoặc không phải đoạn chat của người gọi |
 | 503 | `AGENT_UNAVAILABLE` | Wrapper LLM lỗi, quá thời gian hoặc chưa cấu hình. FE cho phép thử lại |
 
 ---
 
-## 3. Các kiểu câu hỏi
+## 3. Đoạn chat đã lưu
+
+Ba lệnh này **bắt buộc token** và chỉ trả về đoạn chat của chính người gọi; thiếu token là 401, đoạn của người khác là 404. Khách chưa đăng nhập không dùng được lệnh nào ở đây — BE không lưu gì cho họ.
+
+| Lệnh | Trả về |
+| --- | --- |
+| `GET /agent/conversations/latest` | Đoạn vừa nói gần đây nhất, kèm toàn bộ tin nhắn. `data` là `null` nếu chưa chat lần nào |
+| `POST /agent/conversations/search` | Danh sách đoạn chat, đoạn hoạt động gần đây nhất lên đầu. Body: `{ page, size, keyword }`, `keyword` lọc theo tiêu đề (tối đa 100 ký tự) |
+| `GET /agent/conversations/{id}` | Một đoạn cụ thể, kèm toàn bộ tin nhắn |
+
+`ConversationResponse` (một dòng trong danh sách): `id`, `title`, `lastMessageAt`, `createdAt`.
+
+`ConversationDetailResponse` = như trên, cộng `messages` — **cũ nhất trước**:
+
+| Trường | Ghi chú |
+| --- | --- |
+| `id` | Mã tin nhắn |
+| `role` | Khai báo là chuỗi tự do chứ không phải hai giá trị cố định, FE nên lọc `user`/`assistant` |
+| `content` | Văn bản; với `assistant` là Markdown |
+| `resumeId` | CV đã đính kèm ở lượt đó |
+| `jobs` | Lưu dưới dạng `JsonNode` (khối JSON tự do), không bảo đảm là mảng |
+| `createdAt` | Thời điểm |
+
+## 4. Các kiểu câu hỏi
 
 | Câu hỏi | BE làm gì | `jobs` |
 | --- | --- | --- |
@@ -98,17 +126,18 @@ Câu trả lời chỉ dựa trên `jobs`; trợ lý được dặn không bịa
 
 ---
 
-## 4. Lưu ý cho FE
+## 5. Lưu ý cho FE
 
 - Khách chưa đăng nhập: ẩn nút đính kèm CV (hoặc yêu cầu đăng nhập), chỉ hỏi theo tiêu chí. Đã đăng nhập thì gửi token như các API khác.
 - Token hết hạn thì refresh rồi gửi lại, hoặc gọi không kèm token nếu không đính kèm CV — gửi token hỏng luôn bị 401.
-- Lịch sử chat do FE giữ (BE không lưu hội thoại). Đổi CV đính kèm giữa chừng vẫn dùng chung lịch sử được.
+- **Ai giữ lịch sử thì tùy người hỏi là ai.** Đã đăng nhập: BE lưu, FE chỉ cần gửi lại `conversationId`. Chưa đăng nhập: BE không lưu gì, mạch chuyện nằm cả ở `history` do FE dựng. Đổi CV đính kèm giữa chừng vẫn dùng chung một đoạn chat được.
+- Có `conversationId` rồi thì **đừng gửi kèm `history`**: BE đã tự nạp lịch sử của đoạn đó, gửi thêm là nó đọc cùng một đoạn hai lần.
 - `history` chỉ gồm văn bản; không cần gửi lại `jobs`.
 - Không tự gắn `resumeId` của người khác: BE luôn kiểm tra CV thuộc người gọi.
 
 ---
 
-## 5. Kiến trúc BE
+## 6. Kiến trúc BE
 
 ```
 POST /api/v1/agent/chat
@@ -120,7 +149,7 @@ POST /api/v1/agent/chat
           lặp tối đa max-steps, dừng sớm khi đã có việc
      3. Bước viết câu trả lời ── LlmClient.chatText ──► wrapper /api/core-ai/chat/text
           prompt = câu hỏi + CV (nếu có) + danh sách việc (AgentJobSummary, JSON)
-  ◄─ AgentChatResponse { reply, resumeId, jobs }
+  ◄─ AgentChatResponse { reply, conversationId, resumeId, jobs }
 ```
 
 | Package | Nội dung |
@@ -146,9 +175,9 @@ Một số quyết định:
 
 ---
 
-## 6. Tool
+## 7. Tool
 
-### 6.1. `search_jobs`
+### 7.1. `search_jobs`
 
 Tham số model có thể điền (đều tùy chọn): `skills[]`, `position`, `keyword`, `province`, `work_type` (`ONSITE|HYBRID|REMOTE`), `job_type` (`FULL_TIME|PART_TIME|INTERNSHIP`), `min_salary` (VND/tháng, số đầy đủ), `experience_years`.
 
@@ -167,11 +196,11 @@ Xử lý:
 
 Kết quả trả cho model: `total`, `appliedFilters`, `unrecognized`, `jobs` (`AgentJobSummary`, không có mô tả dài).
 
-### 6.2. `match_jobs_for_resume`
+### 7.2. `match_jobs_for_resume`
 
 Chỉ có khi request có `resumeId`. Gọi `HomeService.getFeaturedJobs(10, resumeId)` — cùng cách chấm điểm của khối Featured jobs (kỹ năng 50, vị trí 25, địa điểm 15, kinh nghiệm 10, bỏ việc dưới 30 điểm). Nếu không có việc đủ điểm (`personalized = false`), tool trả danh sách rỗng kèm gợi ý dùng `search_jobs`, **không** đưa danh sách chung ra như việc phù hợp.
 
-### 6.3. Thêm tool mới
+### 7.3. Thêm tool mới
 
 1. Tạo class trong `agent.tool.impl`, implement `AgentTool`, đánh dấu `@Component`:
    - `declaration()`: tên (snake_case, duy nhất), mô tả để model biết khi nào dùng, `parameters` theo JSON Schema (`type`, `properties`, `enum`, `description`); không có tham số thì để `null`.
@@ -182,7 +211,7 @@ Chỉ có khi request có `resumeId`. Gọi `HomeService.getFeaturedJobs(10, res
 
 ---
 
-## 7. Wrapper LLM
+## 8. Wrapper LLM
 
 | API | Dùng ở | Header | Body / Response |
 | --- | --- | --- | --- |
@@ -193,7 +222,7 @@ Chỉ có khi request có `resumeId`. Gọi `HomeService.getFeaturedJobs(10, res
 
 ---
 
-## 8. Cấu hình
+## 9. Cấu hình
 
 Đặt trong `.env` (đã có trong `.env.example`, `LLM_API_KEY` để trống):
 
@@ -214,7 +243,7 @@ Hai system prompt (`tool-system-instruction`, `answer-system-prompt`) có giá t
 
 ---
 
-## 9. Kiểm thử và giới hạn
+## 10. Kiểm thử và giới hạn
 
 Test: `AgentServiceTest`, `SearchJobsToolTest`, `MatchJobsForResumeToolTest`, `LlmDtoContractTest` (dùng response thật của wrapper). Chạy `mvn test` bằng JDK 21/22 — JDK 26 làm Lombok lỗi biên dịch.
 

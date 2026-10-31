@@ -6,12 +6,58 @@
        [attr.aria-label]="'agent.title' | translate">
 
   <header class="ag-bar">
-    <div>
-      <h2>{{ 'agent.title' | translate }}</h2>
-      <p>{{ 'agent.lead' | translate }}</p>
+
+    <!-- Chỉ mặt và tên. Câu giới thiệu "hỏi bằng tiếng thường…" đã nằm ở màn
+         trống, nơi nó còn cần thiết; treo thường trực trên đầu khung thì nó
+         chiếm hai dòng để nói một điều người dùng biết rồi ngay sau câu hỏi
+         đầu tiên. -->
+    <div class="ag-who">
+      <img src="assets/mascot/robot-avatar.svg" alt="" width="30" height="30" aria-hidden="true"/>
+      <h2>{{ 'agent.bot' | translate }}</h2>
     </div>
 
     <div class="ag-bar-acts">
+
+      <!-- Đoạn chat cũ chỉ có với người đã đăng nhập: backend chỉ lưu cho
+           người nó biết là ai. Khách hỏi xong đóng trình duyệt là mất, và nút
+           này hiện ra cũng chẳng mở được gì. -->
+      <div class="ag-hist" #listBox *ngIf="!isGuest">
+        <button type="button" class="ag-shut" (click)="toggleList()"
+                [class.is-on]="listOpen" [attr.aria-expanded]="listOpen"
+                [attr.aria-label]="'agent.history' | translate">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 2.2a5.8 5.8 0 1 1-5.47 7.7"/>
+            <path d="M2.2 5.2v2.9h2.9M8 5v3.2l2.3 1.4"/>
+          </svg>
+        </button>
+
+        <!-- Bảng này mở XUỐNG: nó treo dưới thanh đầu khung, không phải trên
+             ô gõ như bảng chọn CV. -->
+        <div class="ag-list" *ngIf="listOpen" role="group"
+             [attr.aria-label]="'agent.history' | translate">
+
+          <p class="ag-picker-head">{{ 'agent.history' | translate }}</p>
+
+          <p class="ag-picker-note" *ngIf="listLoading">{{ 'common.loading' | translate }}</p>
+
+          <p class="ag-picker-note" *ngIf="!listLoading && !conversations.length">
+            {{ 'agent.noChats' | translate }}
+          </p>
+
+          <ul class="ag-picker-list" *ngIf="!listLoading && conversations.length">
+            <li *ngFor="let row of conversations">
+              <button type="button" class="ag-picker-row"
+                      [class.is-on]="row.id === conversationId"
+                      (click)="openConversation(row)">
+                <span>{{ row.title }}</span>
+                <em>{{ dateText(row.lastMessageAt) }}</em>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
       <button type="button" class="ag-link" *ngIf="turns.length" (click)="reset()">
         {{ 'agent.new' | translate }}
       </button>
@@ -30,9 +76,13 @@
        lồng trong khung cuộn của mặt làm việc. -->
   <div class="ag-body">
 
+    <!-- Đang lấy một đoạn chat cũ về. Màn trống lúc này KHÔNG phải là chưa hỏi
+         gì, nên không được đưa ra lời mời hỏi câu đầu tiên. -->
+    <p class="ag-busy" *ngIf="threadLoading" aria-live="polite">{{ 'common.loading' | translate }}</p>
+
     <!-- Màn trống: nói trợ lý làm được gì bằng chính ba câu hỏi bấm được, thay
          vì một đoạn giới thiệu không ai đọc. -->
-    <section class="ag-intro" *ngIf="!turns.length">
+    <section class="ag-intro" *ngIf="!turns.length && !threadLoading">
       <p>{{ 'agent.intro' | translate }}</p>
       <div class="ag-samples">
         <button type="button" class="ag-chip" *ngFor="let key of samples" (click)="ask(key)">
@@ -101,7 +151,7 @@
 
               <!-- Thẻ dẫn sang trang khác nên là liên kết phủ kín, không phải
                    nút: mở tab mới và sao chép địa chỉ đều phải dùng được. -->
-              <a class="ag-job-hit" [routerLink]="['/jobs', row.job.id]"
+              <a class="ag-job-hit" [routerLink]="['/jobs', row.job.id]" (click)="onJobOpen()"
                  [attr.aria-labelledby]="'ag-job-' + ti + '-' + row.job.id"></a>
             </li>
           </ul>

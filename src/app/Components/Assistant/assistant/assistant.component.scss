@@ -64,23 +64,33 @@ $layer: 950;
 .ag-bar {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  // Thanh đầu giờ chỉ còn một hàng, nên mọi thứ canh giữa theo chiều dọc —
+  // flex-start là từ hồi bên trái có hai dòng chữ.
+  align-items: center;
   justify-content: space-between;
   flex: none;
-  padding: 14px 16px 12px;
+  padding: 11px 16px;
   border-bottom: 1px solid $rule;
 
   h2 {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: -.015em;
   }
+}
 
-  p {
-    margin-top: 2px;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: $label;
+// Mặt và tên đứng cạnh nhau: ai đang nói chuyện với mình thì nhìn một cái là
+// biết, không cần một câu mô tả.
+.ag-who {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+
+  img {
+    flex: none;
+    width: 30px;
+    height: 30px;
   }
 }
 
@@ -89,6 +99,13 @@ $layer: 950;
   gap: 10px;
   align-items: center;
   flex: none;
+}
+
+// Thanh đầu phải nổi trên phần cuộn: bảng đoạn chat cũ treo xuống từ đây và
+// phủ lên hội thoại.
+.ag-bar {
+  position: relative;
+  z-index: 1;
 }
 
 .ag-link {
@@ -138,9 +155,46 @@ $layer: 950;
     height: 14px;
   }
 
-  &:hover {
+  &:hover,
+  &.is-on {
     color: $ink;
     background-color: $tint;
+  }
+}
+
+/* ---------- Đoạn chat cũ ---------- */
+
+.ag-hist {
+  display: flex;
+}
+
+// Neo vào THANH ĐẦU chứ không vào cái nút. Neo vào nút thì mép phải của bảng
+// chạy theo nút, mà nút lại dịch sang trái mỗi khi chữ "cuộc trò chuyện mới"
+// hiện ra bên cạnh — đủ để 272px của bảng thò quá mép trái khung và bị
+// overflow: hidden của khung cắt mất. Neo vào thanh đầu thì mép phải đứng yên
+// dù bên cạnh có gì.
+//
+// Hình hài giữ y như bảng chọn CV: hai bảng làm cùng một việc.
+.ag-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 16px;
+  z-index: 2;
+  width: 272px;
+  max-width: calc(100% - 32px);
+  // Cửa sổ thấp thì bảng phải co lại, không thì đáy của nó bị khung cắt.
+  max-height: min(320px, calc(100vh - 230px));
+  padding: 10px 0 6px;
+  overflow-y: auto;
+  background-color: $paper;
+  border: 1px solid $muted;
+  border-radius: 10px;
+
+  // Ngày tháng chỉ là thứ để nhận ra đoạn nào, không phải một nhãn cần chú ý,
+  // nên nó không lấy màu thương hiệu như nhãn "CV chính" bên bảng kia.
+  .ag-picker-row em {
+    font-weight: 400;
+    color: $label;
   }
 }
 
@@ -156,6 +210,12 @@ $layer: 950;
 }
 
 /* ---------- Khung trống ---------- */
+
+.ag-busy {
+  padding: 18px 0 4px;
+  font-size: 13.5px;
+  color: $label;
+}
 
 .ag-intro {
   padding: 16px 0 4px;

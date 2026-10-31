@@ -6,14 +6,17 @@
 // mọi màn. Hỏi trợ lý giữa lúc đang đọc một tin tuyển dụng thì không phải rời
 // khỏi tin đó.
 //
-// MỘT LỆNH DUY NHẤT: POST /agent/chat. Lệnh này công khai, nhưng đính kèm CV
-// thì bắt buộc đăng nhập và CV phải của chính người hỏi.
+// AI NHỚ HỘI THOẠI THÌ TUỲ NGƯỜI HỎI LÀ AI.
+//   Đã đăng nhập: backend lưu từng lượt và trả về conversationId. Gửi lại mã
+//     đó ở lượt sau là nó tự nạp lịch sử của chính nó — FE không gửi kèm
+//     history nữa, gửi thêm là backend đọc cùng một đoạn hai lần. Đóng trình
+//     duyệt rồi mở lại vẫn còn, và còn trên cả máy khác.
+//   Chưa đăng nhập: backend không lưu gì cả. Mạch chuyện hoàn toàn do FE gửi
+//     kèm ở trường history, và chỉ sống trong một phiên trình duyệt.
 //
-// BACKEND KHÔNG NHỚ GÌ. Mỗi lượt là một lệnh độc lập; muốn trợ lý hiểu câu
-// trước thì FE phải gửi kèm lịch sử. Lịch sử chỉ gồm văn bản — danh sách việc
-// làm không gửi lại, backend tự tìm lại nếu cần.
+// ĐÍNH KÈM CV thì bắt buộc đăng nhập và CV phải của chính người hỏi.
 //
-// MỘT LƯỢT MẤT 9–15 GIÂY vì backend gọi mô hình ngôn ngữ hai lần. Nên màn này
+// MỘT LƯỢT MẤT 9–18 GIÂY vì backend gọi mô hình ngôn ngữ hai lần. Nên màn này
 // khoá ô gửi suốt thời gian chờ và nói rõ đang trả lời, thay vì để người ta
 // tưởng hỏng rồi bấm thêm mấy lần nữa.
 
@@ -33,7 +36,16 @@ import {
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {AgentChatRequest, AgentChatResponse, ChatMessage, ChatTurn} from '../../../Models/agent';
+import {AGENT_CHAT_STORE_KEY} from '../../../app.constants';
+import {
+  AgentChatRequest,
+  AgentChatResponse,
+  ChatMessage,
+  ChatTurn,
+  Conversation,
+  ConversationDetail,
+  ConversationMessage
+} from '../../../Models/agent';
 import {HomeJob} from '../../../Models/home';
 import {ResponseBackend} from '../../../Models/response';
 import {ResumeSummary} from '../../../Models/resume';
@@ -48,8 +60,13 @@ const MAX_MESSAGE = 2000;
 const MAX_HISTORY = 50;
 const MAX_CONTENT = 4000;
 
-/** Giữ hội thoại qua lần tải lại trang; chỉ trong một phiên trình duyệt. */
-const STORE_KEY = 'agent.chat';
+/** Số đoạn chat lấy về một lần; danh sách này để tìm lại, không để duyệt hết. */
+const CONVERSATION_PAGE = 30;
+
+/**
+ * Giữ hội thoại của KHÁCH qua lần tải lại trang; đã đăng nhập thì backend giữ.
+ * Tên khoá nằm ở app.constants vì lúc đăng xuất thanh menu cũng phải dọn nó.
+ */
 const MAX_TURNS_SAVED = 20;
 
 /** Câu mẫu cho màn trống, đặt ở i18n nên đổi được theo ngôn ngữ. */
@@ -67,6 +84,19 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
   turns: ChatTurn[] = [];
   question: string = '';
   sending: boolean = false;
+
+  /**
+   * Đoạn chat backend đang giữ. null nghĩa là lượt tới sẽ mở một đoạn mới —
+   * hoặc không mở gì cả, nếu người hỏi là khách.
+   */
+  conversationId: number | null = null;
+  /** Đang nạp một đoạn chat: màn trống lúc này không phải là chưa hỏi gì. */
+  threadLoading: boolean = false;
+
+  /** Danh sách đoạn chat cũ, đoạn vừa nói gần đây nhất lên đầu. */
+  conversations: Conversation[] = [];
+  listOpen: boolean = false;
+  listLoading: boolean = false;
 
   /** CV chọn được để đính kèm; rỗng khi chưa đăng nhập hoặc chưa có CV nào. */
   resumes: ResumeSummary[] = [];
@@ -88,6 +118,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
   // chỗ khai biến.
   @ViewChild('box') askBox?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('attachBox') attachBox?: ElementRef<HTMLElement>;
+  @ViewChild('listBox') listBox?: ElementRef<HTMLElement>;
   /** Chỉ cuộn khi vừa có lượt mới, không cuộn ở mỗi vòng dựng lại. */
   private scrollPending: boolean = false;
   private focusPending: boolean = false;
@@ -119,9 +150,16 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
   // câu trả lời về sẽ rơi vào một khung không ai nhìn.
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.shown && !this.sending) {
-      this.close();
+    if (!this.shown || this.sending) {
+      return;
     }
+    // Esc gỡ thứ đang phủ lên trên trước, rồi mới tới cả khung.
+    if (this.listOpen || this.pickerOpen) {
+      this.listOpen = false;
+      this.pickerOpen = false;
+      return;
+    }
+    this.close();
   }
 
   constructor(private http: HttpClient, private translate: TranslateService) {
@@ -134,7 +172,12 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
   markdown: MarkdownText = new MarkdownText();
 
   ngOnInit() {
-    this.restore();
+    if (this.isGuest) {
+      this.restore();
+      return;
+    }
+    // Đã đăng nhập thì backend mới là nơi giữ hội thoại, không phải máy này.
+    this.loadLatest();
   }
 
   ngAfterViewChecked() {
@@ -157,6 +200,116 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     return MAX_MESSAGE - this.question.length;
   }
 
+  // ---------- Đoạn chat cũ ----------
+
+  /**
+   * Mở khung là nạp luôn đoạn gần nhất, không đợi người dùng đi tìm: hội thoại
+   * bỏ dở ở máy khác cũng phải hiện ra đúng chỗ nó đang dở.
+   */
+  private loadLatest(): void {
+    this.threadLoading = true;
+    this.agentService.getLatestConversation().subscribe({
+      next: (response: ResponseBackend) => {
+        this.threadLoading = false;
+        const detail = response.data as ConversationDetail | null;
+        if (detail) {
+          this.apply(detail);
+          return;
+        }
+        // Chưa chat lần nào trên tài khoản này: có thể vẫn còn đoạn đã hỏi lúc
+        // chưa đăng nhập, nó nằm ở máy.
+        this.restore();
+      },
+      error: () => {
+        this.threadLoading = false;
+        this.restore();
+      }
+    });
+  }
+
+  toggleList(): void {
+    if (this.sending) {
+      return;
+    }
+    this.listOpen = !this.listOpen;
+    if (this.listOpen) {
+      this.pickerOpen = false;
+      // Hỏi lại mỗi lần mở: vừa chat xong là danh sách đã khác, và đây là lệnh
+      // nhẹ chứ không phải một lượt gọi mô hình ngôn ngữ.
+      this.loadConversations();
+    }
+  }
+
+  private loadConversations(): void {
+    this.listLoading = true;
+    this.agentService.searchConversations(0, CONVERSATION_PAGE, '').subscribe({
+      next: (response: ResponseBackend) => {
+        this.listLoading = false;
+        this.conversations = response.data?.items ?? [];
+      },
+      error: () => {
+        this.listLoading = false;
+        this.conversations = [];
+      }
+    });
+  }
+
+  openConversation(row: Conversation): void {
+    this.listOpen = false;
+    if (row.id === this.conversationId || this.sending) {
+      return;
+    }
+    this.threadLoading = true;
+    this.turns = [];
+    // Bỏ mã đoạn cũ ngay từ đây: mở không được thì màn hình trống, mà màn hình
+    // trống còn đeo mã một đoạn chat thì câu hỏi kế tiếp lại nối vào một đoạn
+    // người dùng không còn nhìn thấy.
+    this.conversationId = null;
+    this.agentService.getConversation(row.id).subscribe({
+      next: (response: ResponseBackend) => {
+        this.threadLoading = false;
+        const detail = response.data as ConversationDetail | null;
+        if (detail) {
+          this.apply(detail);
+          return;
+        }
+        this.fail(this.translate.instant('agent.chatGone'));
+      },
+      error: (error: HttpErrorResponse) => {
+        this.threadLoading = false;
+        this.fail(error.status === 404
+          ? this.translate.instant('agent.chatGone')
+          : this.translate.instant('common.systemError'));
+      }
+    });
+  }
+
+  /**
+   * Đổ một đoạn chat của backend lên màn.
+   *
+   * Hai chỗ không tin lời khai của backend: role khai là chuỗi tự do chứ không
+   * phải hai giá trị cố định, nên hạ chữ thường rồi mới so — khai sai hoa
+   * thường thì mất trắng cả đoạn chat; và jobs lưu dưới dạng khối JSON tự do,
+   * nên có thể không phải mảng.
+   */
+  private apply(detail: ConversationDetail): void {
+    this.conversationId = detail.id;
+    this.turns = (detail.messages ?? [])
+      .map((row: ConversationMessage) => ({
+        role: (row.role ?? '').toLowerCase(),
+        content: row.content ?? '',
+        jobs: Array.isArray(row.jobs) ? row.jobs : [],
+        failed: false
+      }))
+      .filter(turn => turn.role === 'user' || turn.role === 'assistant')
+      .map(turn => ({...turn, role: turn.role as 'user' | 'assistant'}));
+    this.scrollPending = true;
+  }
+
+  dateText(value: string): string {
+    return this.text.dateText(value);
+  }
+
   // ---------- Đính kèm CV ----------
 
   /**
@@ -169,8 +322,11 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
       return;
     }
     this.pickerOpen = !this.pickerOpen;
-    if (this.pickerOpen && !this.resumesAsked && this.tokenService.isLoggedIn()) {
-      this.loadResumes();
+    if (this.pickerOpen) {
+      this.listOpen = false;
+      if (!this.resumesAsked && this.tokenService.isLoggedIn()) {
+        this.loadResumes();
+      }
     }
   }
 
@@ -205,17 +361,17 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     });
   }
 
-  // Bấm ra ngoài thì đóng bảng chọn. Dùng pointerdown chứ không dùng click:
-  // bấm vào một CV trong bảng sẽ đóng bảng ở ngay trình xử lý của nó, nếu nghe
-  // click thì sự kiện ngoài chạy trước và bảng đóng mất trước khi chọn xong.
+  // Bấm ra ngoài thì đóng bảng đang mở. Dùng pointerdown chứ không dùng click:
+  // bấm vào một hàng trong bảng sẽ đóng bảng ở ngay trình xử lý của nó, nếu
+  // nghe click thì sự kiện ngoài chạy trước và bảng đóng mất trước khi chọn xong.
   @HostListener('document:pointerdown', ['$event'])
   onOutside(event: Event): void {
-    if (!this.pickerOpen) {
-      return;
-    }
-    const inside = this.attachBox?.nativeElement.contains(event.target as Node);
-    if (!inside) {
+    const target = event.target as Node;
+    if (this.pickerOpen && !this.attachBox?.nativeElement.contains(target)) {
       this.pickerOpen = false;
+    }
+    if (this.listOpen && !this.listBox?.nativeElement.contains(target)) {
+      this.listOpen = false;
     }
   }
 
@@ -233,10 +389,12 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
       return;
     }
 
-    // Lịch sử phải lấy TRƯỚC khi thêm câu hỏi mới: backend nhận câu hỏi ở
-    // trường message, gửi kèm trong history nữa là nó thấy câu đó hai lần.
-    const history = this.buildHistory();
+    // Gửi mã đoạn chat mà không kèm token thì backend trả 401, kể cả khi câu
+    // hỏi vốn công khai — nên khách thì tuyệt đối không gửi.
+    const saved = this.isGuest ? null : this.conversationId;
+
     this.pickerOpen = false;
+    this.listOpen = false;
     this.push({role: 'user', content: message, jobs: [], failed: false});
     this.question = '';
     this.sending = true;
@@ -244,7 +402,10 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     const body: AgentChatRequest = {
       message: message,
       resumeId: this.attached?.id ?? null,
-      history: history
+      conversationId: saved,
+      // Có mã đoạn chat thì backend tự nạp lịch sử của nó; gửi thêm là nó đọc
+      // cùng một đoạn hai lần. Chưa có mã thì mạch chuyện nằm cả ở đây.
+      history: saved === null ? this.buildHistory() : []
     };
 
     this.agentService.chat(body).subscribe({
@@ -255,6 +416,9 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
           return;
         }
         const answer = response.data as AgentChatResponse;
+        // Lượt đầu của người đã đăng nhập mở ra một đoạn mới: nhớ lấy mã, từ
+        // lượt sau backend tự lo lịch sử.
+        this.conversationId = answer.conversationId ?? this.conversationId;
         this.push({
           role: 'assistant',
           content: answer.reply ?? '',
@@ -265,7 +429,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
       },
       error: (error: HttpErrorResponse) => {
         this.sending = false;
-        this.fail(this.errorText(error));
+        this.fail(this.errorText(error, saved !== null));
       }
     });
   }
@@ -288,9 +452,14 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     this.send();
   }
 
+  /**
+   * Bắt đầu lại từ đầu. Bỏ mã đoạn chat đi là lượt tới mở một đoạn mới ở
+   * backend; đoạn cũ không mất, nó nằm trong danh sách đoạn chat.
+   */
   reset(): void {
     this.turns = [];
     this.question = '';
+    this.conversationId = null;
     this.save();
   }
 
@@ -308,6 +477,19 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
 
   jobsOf(turn: ChatTurn): HomeJob[] {
     return turn.jobs ?? [];
+  }
+
+  /**
+   * Bấm vào một tin trong dải ngang. Màn hẹp thì khung phủ kín trang, nên để
+   * khung nguyên đó là người dùng bấm xong chẳng thấy gì đổi — tin mở ra sau
+   * lưng khung. Màn rộng khung nằm cạnh trang, nhìn thấy cả hai, nên để yên.
+   *
+   * 620px là đúng ngưỡng mà stylesheet bật nền mờ và cho khung chiếm cả màn.
+   */
+  onJobOpen(): void {
+    if (window.matchMedia('(max-width: 620px)').matches) {
+      this.close();
+    }
   }
 
   private push(turn: ChatTurn): void {
@@ -340,12 +522,19 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
    * dùng nguyên văn; chỉ những mã mà người dùng tự xử lý được mới viết lại cho
    * rõ phải làm gì.
    */
-  private errorText(error: HttpErrorResponse): string {
+  private errorText(error: HttpErrorResponse, sentConversation: boolean): string {
     const sent = error.error?.message ?? '';
     if (error.status === 401) {
       return this.translate.instant('agent.needLogin');
     }
     if (error.status === 404) {
+      // 404 giờ có hai nghĩa: CV không còn, hoặc đoạn chat không còn là của
+      // mình. Bỏ mã đoạn chat đi để lượt sau bắt đầu lại từ đầu — nếu thủ phạm
+      // thật ra là CV thì lượt sau vẫn 404 và lúc đó lời nhắn mới nói đúng.
+      if (sentConversation) {
+        this.conversationId = null;
+        return this.translate.instant('agent.chatGone');
+      }
       return this.translate.instant('agent.resumeGone');
     }
     if (error.status === 503) {
@@ -357,11 +546,16 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     return sent || this.translate.instant('common.systemError');
   }
 
-  // ---------- Giữ hội thoại qua lần tải lại trang ----------
+  // ---------- Giữ hội thoại của khách qua lần tải lại trang ----------
 
   private save(): void {
+    // Đã đăng nhập thì backend giữ rồi; lưu thêm ở máy chỉ tạo ra một bản thứ
+    // hai để về sau lệch nhau.
+    if (!this.isGuest) {
+      return;
+    }
     try {
-      sessionStorage.setItem(STORE_KEY, JSON.stringify(this.turns.slice(-MAX_TURNS_SAVED)));
+      sessionStorage.setItem(AGENT_CHAT_STORE_KEY, JSON.stringify(this.turns.slice(-MAX_TURNS_SAVED)));
     } catch {
       // Hết chỗ hoặc trình duyệt chặn lưu trữ: hội thoại chỉ sống tới khi tải
       // lại trang, không hỏng gì thêm.
@@ -370,7 +564,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
 
   private restore(): void {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? '[]');
+      const saved = JSON.parse(sessionStorage.getItem(AGENT_CHAT_STORE_KEY) ?? '[]');
       if (Array.isArray(saved)) {
         this.turns = saved.filter((turn: ChatTurn) => turn?.role && typeof turn.content === 'string');
       }

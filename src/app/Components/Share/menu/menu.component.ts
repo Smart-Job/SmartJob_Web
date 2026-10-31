@@ -1,19 +1,24 @@
 // Thanh menu dùng chung, đặt ở đầu mỗi trang: <app-menu></app-menu>
 
 import {CommonModule} from '@angular/common';
+import {HttpClient} from '@angular/common/http';
 import {Component, HostListener, Input} from '@angular/core';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
+import {AGENT_CHAT_STORE_KEY} from '../../../app.constants';
 import {MenuItem} from '../../../Models/menu';
 import {User} from '../../../Models/user';
+import {NotificationHub} from '../../../Services/notificationHub';
 import {TokenService} from '../../../Services/tokenService';
+import {UserService} from '../../../Services/userService';
 import {LanguageSwitcherComponent} from '../language-switcher/language-switcher.component';
+import {NotificationBellComponent} from '../notification-bell/notification-bell.component';
 
 @Component({
   selector: 'app-menu',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule, TranslateModule, LanguageSwitcherComponent, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, TranslateModule, LanguageSwitcherComponent, NotificationBellComponent, RouterLink],
   templateUrl: './menu.component.html',
   styleUrl: './menu.component.scss'
 })
@@ -58,6 +63,8 @@ export class MenuComponent {
 
   menuOpen: boolean = false;
   userOpen: boolean = false;
+  /** Đang thoát ra: chặn bấm lần hai trong lúc chờ backend thu hồi phiên. */
+  loggingOut: boolean = false;
   tokenService: TokenService = new TokenService();
 
   // Đọc một lần chứ không gọi getUser() trong template: template chạy lại mỗi
@@ -65,8 +72,10 @@ export class MenuComponent {
   // localStorage.
   user: User | null = this.tokenService.getUser();
 
-  constructor(private router: Router) {
+  constructor(private router: Router, private http: HttpClient, private hub: NotificationHub) {
   }
+
+  userService: UserService = new UserService(this.http);
 
   /** Hai chữ cái đầu của họ tên, dùng làm ảnh đại diện khi chưa có ảnh thật. */
   get initials(): string {
@@ -106,12 +115,39 @@ export class MenuComponent {
     this.router.navigate(['/jobs'], {queryParams: {keyword: this.searchText.trim() || null}});
   }
 
+  /**
+   * Thoát ra. Gọi backend TRƯỚC khi xoá token, vì lệnh thu hồi phiên cần chính
+   * token đó; xoá trước thì lệnh đi tay không và phiên vẫn sống ở phía server.
+   *
+   * Lệnh hỏng cũng vẫn dọn sạch ở máy: không bao giờ được giữ người dùng lại
+   * trong trạng thái đang-đăng-nhập chỉ vì mạng rớt.
+   */
   onLogOut() {
-    this.tokenService.clearToken();
-    if (this.router.url === '/home') {
-      window.location.reload();
-    } else {
-      this.router.navigate(['/home']);
+    if (this.loggingOut) {
+      return;
     }
+    this.loggingOut = true;
+    this.userService.logout().subscribe({
+      next: () => this.finishLogOut(),
+      error: () => this.finishLogOut()
+    });
+  }
+
+  private finishLogOut(): void {
+    this.tokenService.clearToken();
+    // Dong dong realtime va quen sach hop thu: trang se nap lai ngay sau day,
+    // nhung ket noi dang mo thi phai tu bao no thoi di.
+    this.hub.stop();
+    // Hội thoại với trợ lý cũng là chuyện riêng: để lại trên một máy dùng chung
+    // là người sau mở khung ra đọc được.
+    try {
+      sessionStorage.removeItem(AGENT_CHAT_STORE_KEY);
+    } catch {
+      // Trình duyệt chặn lưu trữ thì vốn chẳng có gì để dọn.
+    }
+    // Nạp lại cả trang chứ không chỉ chuyển đường dẫn: khung trợ lý sống ngoài
+    // router-outlet nên chuyển trang không huỷ nó, và đoạn chat của người vừa
+    // thoát sẽ còn nguyên trên màn cho người kế tiếp.
+    this.router.navigate(['/home']).then(() => window.location.reload());
   }
 }

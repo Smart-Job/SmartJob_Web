@@ -1,0 +1,298 @@
+// Style chuông thông báo trên thanh đầu trang.
+//
+// Bảng này là em ruột của .user-panel trong menu.component.scss: cùng một
+// thanh, cùng một kiểu mở ra, nên dùng đúng bộ số của nó — nền trắng, viền
+// $line, bo 14px, đổ bóng, mở xuống và neo mép phải. Khác đi một chút là thanh
+// đầu trang có hai tấm menu trông như của hai ứng dụng.
+
+@use '../../../../styles/tokens' as *;
+
+// Chữ phụ của bảng này. $muted chung đạt 4.59:1 trên nền trắng, vừa đủ — nhưng
+// cả hàng nhuộm $tint khi rê chuột, và trên nền đó nó rơi xuống 4.15:1, dưới
+// ngưỡng 4.5:1 cho chữ thường. Nên mọi chữ phụ trong bảng dùng màu đậm hơn:
+// 7.45:1 trên trắng, 6.73:1 trên $tint.
+$label: #4A5A3C;
+
+:host {
+  flex: none;
+  display: block;
+}
+
+.nb {
+  position: relative;
+}
+
+.nb-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: $ink;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  transition: background-color .15s, box-shadow .15s;
+
+  svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  &:hover {
+    background-color: $tint;
+  }
+
+  &.open {
+    background-color: $tint;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .28);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 3px;
+  }
+}
+
+// Ngồi lên vành chuông. Màu mực thẫm chứ không phải đỏ: trong ứng dụng này đỏ
+// chỉ dành cho việc đã sai, mà một thông báo chưa đọc thì không sai gì cả.
+.nb-badge {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 17px;
+  color: #fff;
+  text-align: center;
+  background-color: $brand-dark;
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+
+// Neo theo mép PHẢI như .user-panel: chuông nằm gần rìa thanh menu, neo trái
+// là bảng tràn ra ngoài màn hình.
+.nb-panel {
+  position: absolute;
+  top: calc(100% + 11px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: 348px;
+  max-width: calc(100vw - 28px);
+  max-height: min(460px, calc(100vh - 120px));
+  padding: 7px;
+  overflow: hidden;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(18, 25, 11, .15);
+}
+
+.nb-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  flex: none;
+  padding: 8px 11px 10px;
+  border-bottom: 1px solid $line;
+
+  b {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+}
+
+.nb-link {
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background: none;
+  border: none;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: $ink;
+  }
+}
+
+.nb-note {
+  padding: 18px 11px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: $label;
+}
+
+.nb-list {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+  }
+}
+
+.nb-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  // Chừa chỗ bên phải cho nút xoá, để chữ dài không chạy xuống dưới nó.
+  padding: 9px 30px 9px 11px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 9px;
+  transition: background-color .14s;
+
+  &:hover {
+    background-color: $tint;
+  }
+}
+
+// Chấm lime trước mục chưa đọc. Thụt lề của hàng không đổi theo việc có chấm
+// hay không: chấm nằm tuyệt đối, nên đọc rồi thì chữ không nhảy sang trái.
+.nb-dot {
+  position: absolute;
+  top: 15px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
+  background-color: $brand-dark;
+  border-radius: 999px;
+}
+
+.nb-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nb-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: $ink;
+
+  .is-new & {
+    font-weight: 700;
+  }
+}
+
+.nb-body {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: $label;
+  // Hai dòng là đủ để biết chuyện gì; muốn đọc hết thì bấm vào.
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+// Cùng màu với dòng nội dung, chỉ nhỏ hơn: thứ bậc ở đây do cỡ chữ và độ đậm
+// lo, không cần thêm một bậc xám thứ ba mà bậc đó lại không đủ tương phản.
+.nb-time {
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: $label;
+}
+
+// Chỉ hiện khi rê chuột vào hàng hoặc khi chính nó được chọn bằng bàn phím:
+// một dấu nhân trên mỗi hàng là một bảng đầy dấu nhân.
+.nb-drop {
+  position: absolute;
+  top: 9px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: $label;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 7px;
+  opacity: 0;
+  transition: opacity .14s, color .14s, background-color .14s;
+
+  svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  &:hover {
+    color: $ink;
+    background-color: #fff;
+  }
+
+  li:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.nb-more {
+  flex: none;
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-top: 1px solid $line;
+
+  &:hover:not(:disabled) {
+    color: $ink;
+    background-color: $tint;
+  }
+
+  &:disabled {
+    color: $label;
+    cursor: default;
+  }
+}
+
+// Màn hẹp: bảng rộng gần hết màn, neo vào mép phải của khung xem thay vì của
+// cái nút, không thì nó thò ra ngoài.
+@media (max-width: 420px) {
+  .nb-panel {
+    right: -64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-button,
+  .nb-row,
+  .nb-drop,
+  .nb-more {
+    transition: none;
+  }
+}

@@ -12,5 +12,10 @@ export const GOOGLE_CLIENT_ID = '881169755601-72svkhb53i1igp69p2s26e4it1ddoa5e.a
 // không làm hỏng buổi phỏng vấn đang diễn ra.
 export const VIDEO_ROOM_URL = 'https://embed.videosdk.live/rtc-js-prebuilt/0.3.43/';
 
+// Chỗ khung trợ lý giữ hội thoại của khách vãng lai. Để ở đây vì lúc đăng xuất
+// cũng phải dọn nó, mà thanh menu thì không được kéo theo cả gói trợ lý chỉ để
+// biết một cái tên khoá.
+export const AGENT_CHAT_STORE_KEY = 'agent.chat';
+
 export const SUPPORTED_LANGUAGES = ['vi', 'en'] as const;
 export const DEFAULT_LANGUAGE = 'vi';

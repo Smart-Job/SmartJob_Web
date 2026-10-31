@@ -26,6 +26,19 @@
     "applications": "Hồ sơ đã nộp",
     "interviews": "Lịch phỏng vấn"
   },
+  "notif": {
+    "title": "Thông báo",
+    "open": "Mở thông báo",
+    "openUnread": "Mở thông báo, {{count}} mục chưa đọc",
+    "readAll": "Đánh dấu đã đọc hết",
+    "empty": "Chưa có thông báo nào. Khi hồ sơ của bạn được xem hoặc có lời mời phỏng vấn, thông báo sẽ hiện ở đây.",
+    "more": "Xem thêm",
+    "remove": "Xoá thông báo này",
+    "justNow": "Vừa xong",
+    "minutes": "{{count}} phút trước",
+    "hours": "{{count}} giờ trước",
+    "days": "{{count}} ngày trước"
+  },
   "language": {
     "vi": "Tiếng Việt",
     "en": "English"
@@ -97,7 +110,6 @@
   },
   "agent": {
     "title": "Trợ lý tìm việc",
-    "lead": "Hỏi bằng tiếng thường, trợ lý tìm trong tin đang tuyển rồi trả lời.",
     "openLabel": "Mở trợ lý tìm việc",
     "closeLabel": "Đóng trợ lý tìm việc",
     "intro": "Nói rõ việc bạn muốn: nghề, nơi làm, mức lương, kinh nghiệm — càng cụ thể thì trợ lý càng lọc đúng. Đính kèm CV thì nó chấm điểm phù hợp cho từng tin. Trợ lý chỉ nói về những tin có thật trên SmartJob.",
@@ -105,8 +117,10 @@
     "sample2": "Có việc thực tập marketing làm từ xa không?",
     "sample3": "Việc nào hợp với CV của mình?",
     "new": "Cuộc trò chuyện mới",
+    "history": "Đoạn chat cũ",
+    "noChats": "Chưa có đoạn chat nào được lưu.",
     "you": "Bạn",
-    "bot": "Trợ lý SmartJob",
+    "bot": "Jobi",
     "threadLabel": "Nội dung trò chuyện",
     "jobsLabel": "Việc làm trợ lý tìm được",
     "matched": "Trùng kỹ năng: {{names}}",
@@ -122,6 +136,7 @@
     "left": "Còn {{count}} ký tự",
     "needLogin": "Cần đăng nhập lại để đính kèm CV. Bạn đăng nhập rồi hỏi lại giúp nhé.",
     "resumeGone": "Không tìm thấy CV vừa chọn. Bạn chọn CV khác rồi hỏi lại nhé.",
+    "chatGone": "Không mở được đoạn chat này. Bạn bắt đầu một cuộc trò chuyện mới nhé.",
     "busy": "Trợ lý đang bận hoặc tạm ngưng. Bạn thử lại sau một lát nhé."
   },
   "cvTemplates": {

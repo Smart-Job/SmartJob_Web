@@ -118,13 +118,31 @@ export class JobSearchComponent implements OnInit {
   ngOnInit() {
     this.loadLookups();
 
-    // Hai route riêng, hai thành phần riêng: Angular dựng lại từ đầu mỗi lần
-    // qua lại, nên đọc ảnh chụp là đủ, không phải theo dõi tham số đổi.
+    // /jobs và /jobs/:id là hai route khác nhau nên Angular dựng lại thành
+    // phần mỗi lần qua lại giữa chúng; ảnh chụp đủ để biết đang ở màn nào.
     const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
     if (id) {
       this.isDetail = true;
       this.backQuery = this.recallFilters();
-      this.pick(id);
+
+      // NHƯNG /jobs/1 sang /jobs/2 là CÙNG một route: Angular dùng lại đúng
+      // thành phần này và ngOnInit không chạy lần nữa. Đọc ảnh chụp một lần
+      // thì tin thứ hai trở đi đổi đường dẫn mà màn hình đứng yên. Phải nghe
+      // trên dòng tham số. Dòng này phát ngay giá trị hiện tại nên nó cũng là
+      // lần nạp đầu tiên luôn.
+      this.route.paramMap.subscribe(params => {
+        const next = Number(params.get('id') ?? 0);
+        if (!next || next === this.selectedId) {
+          return;
+        }
+        const first = this.selectedId === 0;
+        this.pick(next);
+        // Đang đọc dở tin cũ mà bấm sang tin khác thì phải về đầu trang, không
+        // thì tin mới mở ra ở giữa chừng.
+        if (!first) {
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+      });
       return;
     }
 

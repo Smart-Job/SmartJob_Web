@@ -139,13 +139,29 @@ export class InterviewListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Hai route riêng, hai thành phần riêng: Angular dựng lại từ đầu mỗi lần
-    // qua lại, nên đọc ảnh chụp là đủ, không phải theo dõi tham số đổi.
+    // /interviews và /interviews/:id là hai route khác nhau nên Angular dựng lại
+    // thành phần mỗi lần qua lại giữa chúng; ảnh chụp đủ để biết đang ở màn nào.
     const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
     if (id) {
       this.isDetail = true;
       this.backQuery = this.recallFilters();
-      this.pick(id);
+
+      // NHƯNG /interviews/1 sang /interviews/2 là CÙNG một route: Angular dùng lại
+      // đúng thành phần này và ngOnInit không chạy lần nữa. Đọc ảnh chụp một
+      // lần thì cái thứ hai trở đi đổi đường dẫn mà màn hình đứng yên — bảng
+      // thông báo bày nhiều mục cùng loại nên bấm liên tiếp là chuyện thường.
+      // Dòng này phát ngay giá trị hiện tại nên kiêm luôn lần nạp đầu.
+      this.route.paramMap.subscribe(params => {
+        const next = Number(params.get('id') ?? 0);
+        if (!next || next === this.selectedId) {
+          return;
+        }
+        const first = this.selectedId === 0;
+        this.pick(next);
+        if (!first) {
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+      });
       return;
     }
 

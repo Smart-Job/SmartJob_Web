@@ -52,6 +52,9 @@
         {{ 'menu.login' | translate }}
       </a>
 
+      <!-- Chuông chỉ có khi đã đăng nhập: hộp thư là của một người cụ thể. -->
+      <app-notification-bell *ngIf="isLoggedIn()"></app-notification-bell>
+
       <div class="user-menu" *ngIf="isLoggedIn()">
         <button type="button" class="user-button" [class.open]="userOpen"
                 [attr.aria-expanded]="userOpen"
@@ -81,7 +84,7 @@
           </a>
 
           <!-- Thêm mục tài khoản khác vào phía trên nút đăng xuất. -->
-          <button type="button" class="user-item" (click)="onLogOut()">
+          <button type="button" class="user-item" [disabled]="loggingOut" (click)="onLogOut()">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12.5 6V4.5a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H11a1.5 1.5 0 0 0 1.5-1.5V14"/>
