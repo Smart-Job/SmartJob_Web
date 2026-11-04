@@ -4,9 +4,15 @@ FROM node:20-alpine AS build
 WORKDIR /app
 
 # Cài dependency trước, tách khỏi source code. Sửa code mà package.json không đổi
-# thì Docker dùng lại lớp cache này, khỏi npm ci lại từ đầu.
+# thì Docker dùng lại lớp cache này, khỏi cài lại từ đầu.
+#
+# Dùng `npm install` chứ không `npm ci`, và chặn vùng nhớ của Node ở 512MB:
+# máy build nhỏ bị hết RAM giữa chừng, chặn lại thì Node dọn rác sớm thay vì
+# bị hệ điều hành giết. Đánh đổi: `npm install` được phép sửa package-lock.json
+# và lấy bản mới hơn trong khoảng cho phép, nên bản build không còn lặp lại y
+# hệt như `npm ci`.
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN NODE_OPTIONS="--max-old-space-size=512" npm install
 
 COPY . .
 
