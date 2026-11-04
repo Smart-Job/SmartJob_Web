@@ -1,5 +1,8 @@
 # App ỨNG VIÊN. Một dịch vụ duy nhất: nginx phục vụ bản build tĩnh.
 #
+# Thay cho lệnh:
+#   docker run -d --name smartjob -p 4200:80 --restart unless-stopped -m 128m fe
+#
 # Backend KHÔNG nằm trong tệp này — nó đã chạy sẵn ở nơi khác, và app chỉ cần
 # biết URL của nó qua biến API_BASE_URL.
 #
@@ -11,11 +14,11 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        # Trần vùng nhớ của Node lúc dựng. Hạ xuống 512 nếu máy build nhỏ;
-        # nâng lên 2048 nếu bản dựng báo hết vùng nhớ.
+        # Trần vùng nhớ của Node LÚC DỰNG. Không dính dáng gì tới mem_limit bên
+        # dưới: mem_limit bó container đang chạy, cái này bó bước build.
         NODE_HEAP_MB: ${NODE_HEAP_MB:-512}
-    image: smartjob-web:latest
-    container_name: smartjob-web
+    image: fe
+    container_name: smartjob
     restart: unless-stopped
 
     environment:
@@ -25,7 +28,10 @@ services:
 
     ports:
       # Cổng ngoài đổi được bằng biến, khỏi sửa tệp khi ba app chạy cùng máy.
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_PORT:-4200}:80"
+
+    # nginx phục vụ file tĩnh nên 128MB là thoải mái (thực dùng chừng 15MB).
+    mem_limit: ${WEB_MEM:-128m}
 
     healthcheck:
       # wget có sẵn trong busybox của nginx:alpine, không phải cài thêm.
