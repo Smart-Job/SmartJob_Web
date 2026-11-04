@@ -4,7 +4,21 @@
 // vào đúng chỗ trong dữ liệu, nên gõ xong là giá trị chảy về dữ liệu; lúc lưu
 // thì dựng lại HTML từ dữ liệu. Nhờ vậy trường nào mẫu không có chỗ hiển thị
 // vẫn còn nguyên và vẫn được gửi lên, đổi mẫu cũng không mất.
+//
+// BỐ CỤC CŨNG SỬA ĐƯỢC, hai mức:
+//   - Bảng bên phải: kéo mục đổi thứ tự, kéo sang khối khác (cột chính / cột
+//     phụ của mẫu), hoặc kéo xuống ô ẩn. Xem Services/resumeArrange.ts.
+//   - Trên chính tờ CV: nắm tay cầm ở thanh công cụ nổi và kéo một phần tử lên
+//     xuống để đổi thứ tự trong mục đó.
+// Mẫu không bị sửa — mọi thay đổi là của riêng CV này, nhúng vào chuỗi html gửi
+// lên backend.
 
+import {
+  CdkDragDrop,
+  DragDropModule,
+  moveItemInArray,
+  transferArrayItem
+} from '@angular/cdk/drag-drop';
 import {CommonModule} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {AfterViewInit, Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
@@ -32,6 +46,16 @@ import {
   writeAt,
   writeRawAt
 } from '../../../Services/resumeRenderer';
+import {
+  ArrangePlan,
+  ZoneKind,
+  applyArrange,
+  arrangeComment,
+  mergePlan,
+  planOf,
+  readArrange,
+  zonesOf
+} from '../../../Services/resumeArrange';
 import {ResumeService, UpdateResumeRequest} from '../../../Services/resumeService';
 import {checkResume, normalizeResume, pruneResume, ResumeProblem} from '../../../Services/resumeValidator';
 import {ToastService} from '../../../Services/toastService';
@@ -62,6 +86,8 @@ const EDIT_STYLE = `<style>
   [data-item] { outline-offset: 3px; }
   [data-item].sj-on { outline: 1px dashed rgba(132, 204, 22, .75); }
   [data-path].sj-bad { outline: 2px solid #DC2626; outline-offset: 1px; background-color: rgba(220, 38, 38, .08); }
+  [data-item].sj-lift { outline: 2px solid #84CC16; outline-offset: 3px;
+                        background-color: rgba(132, 204, 22, .08); border-radius: 3px; }
 </style>`;
 
 interface ItemBar {
@@ -72,6 +98,7 @@ interface ItemBar {
   left: number;
   canAdd: boolean;
   canRemove: boolean;
+  canMove: boolean;
   hasExtra: boolean;
 }
 
@@ -81,10 +108,17 @@ interface ExtraField {
   bool: boolean;
 }
 
+/** Một lượt kéo phần tử trên chính tờ CV. */
+interface ItemDrag {
+  repeatPath: string;
+  node: HTMLElement;
+  grip: HTMLElement;
+}
+
 @Component({
   selector: 'app-cv-edit',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MenuComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, DragDropModule, MenuComponent],
   templateUrl: './cv-edit.component.html',
   styleUrl: './cv-edit.component.scss'
 })
@@ -111,15 +145,31 @@ export class CvEditComponent implements OnInit, AfterViewInit {
   bar: ItemBar | null = null;
   problems: ResumeProblem[] = [];
 
+  /**
+   * Cách xếp mục của riêng CV này. Chính hai mảng trong đây là dữ liệu của các
+   * vùng kéo thả, nên CDK sửa thẳng lên chúng — không được thay bằng mảng mới
+   * sinh ra mỗi vòng kiểm tra thay đổi, cú thả sẽ không ghi vào đâu cả.
+   */
+  plan: ArrangePlan = {zones: [], hidden: []};
+
+  /** Loại thẻ bọc của từng khối, chỉ dùng để đặt tên khối trên bảng. */
+  zoneKinds: ZoneKind[] = [];
+
+  arrangeOpen: boolean = true;
+
   private content: ResumeContent = {
     profile: blankProfile(), links: [], experiences: [], educations: [],
     skills: [], projects: [], certificates: [], languages: [], sectionItems: []
   };
+  /** HTML mẫu đúng như backend trả về, chưa xếp lại. Gốc của mọi lần xếp. */
+  private baseHtml: string = '';
+  /** HTML mẫu SAU khi áp cách xếp — đây là thứ được đổ dữ liệu và được lưu. */
   private templateHtml: string = '';
   private savedTitle: string = '';
   private shadow: ShadowRoot | null = null;
   private viewReady: boolean = false;
   private pending: boolean = false;
+  private dragging: ItemDrag | null = null;
 
   constructor(private http: HttpClient,
               private route: ActivatedRoute,
@@ -222,10 +272,17 @@ export class CvEditComponent implements OnInit, AfterViewInit {
     this.title = detail.title ?? '';
     this.savedTitle = this.title;
     this.templateRevisionId = version.templateRevisionId;
-    this.templateHtml = version.templateHtml ?? '';
+    this.baseHtml = version.templateHtml ?? '';
     this.sections = version.sectionDefinitions ?? [];
     this.content = toResumeContent(version);
     this.dirty = false;
+
+    // Cách xếp của lần trước nằm trong chuỗi html đã lưu. Mẫu có thể đã được
+    // quản trị viên sửa từ lần đó, nên phải hoà lại với mẫu hiện tại.
+    const saved = readArrange(version.html ?? '');
+    this.plan = saved ? mergePlan(this.baseHtml, saved) : planOf(this.baseHtml);
+    this.zoneKinds = zonesOf(this.baseHtml).map(zone => zone.kind);
+    this.templateHtml = applyArrange(this.baseHtml, this.plan);
 
     this.seedLists();
     this.profileExtras = this.buildProfileExtras();
@@ -244,6 +301,191 @@ export class CvEditComponent implements OnInit, AfterViewInit {
         list.push(blankFor(path));
       }
     }
+  }
+
+  /* ---------- Bảng sắp xếp mục ---------- */
+
+  /**
+   * Dựng lại tờ CV sau khi cách xếp đổi.
+   *
+   * seedLists chạy lại ở đây vì một mục vừa được hiện lại có thể đang có mảng
+   * rỗng; không mồi một phần tử thì vùng lặp bị xoá khỏi trang và không còn chỗ
+   * nào để bấm vào mà thêm.
+   */
+  private replan(): void {
+    this.templateHtml = applyArrange(this.baseHtml, this.plan);
+    this.seedLists();
+    this.profileExtras = this.buildProfileExtras();
+    this.dirty = true;
+    this.paint();
+  }
+
+  /** Thả một thẻ mục: trong cùng khối, sang khối khác, hoặc vào ô ẩn. */
+  onZoneDrop(event: CdkDragDrop<string[]>): void {
+    if (event.previousContainer === event.container) {
+      moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
+    } else {
+      transferArrayItem(event.previousContainer.data, event.container.data,
+        event.previousIndex, event.currentIndex);
+    }
+    this.replan();
+  }
+
+  /**
+   * Đổi thứ tự bằng bàn phím. CDK không kéo được bằng bàn phím, mà bố cục thì
+   * không được là vùng chỉ có chuột mới vào được.
+   */
+  onChipKey(event: KeyboardEvent, codes: string[], index: number): void {
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    const target = index + step;
+    if (!step || target < 0 || target >= codes.length) {
+      return;
+    }
+    event.preventDefault();
+    moveItemInArray(codes, index, target);
+    this.replan();
+
+    // Angular dựng lại danh sách nên thẻ cũ bị thay: trả con trỏ bàn phím về
+    // đúng tay cầm vừa bấm, nếu không nhịp sau không bấm tiếp được.
+    const key = (event.target as HTMLElement | null)?.getAttribute('data-handle');
+    if (key) {
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-handle="${key}"]`)?.focus());
+    }
+  }
+
+  hideSection(codes: string[], index: number): void {
+    transferArrayItem(codes, this.plan.hidden, index, this.plan.hidden.length);
+    this.replan();
+  }
+
+  /** Hiện lại một mục đã ẩn, trả về khối gốc của nó trong mẫu. */
+  showSection(index: number): void {
+    const code = this.plan.hidden[index];
+    const home = zonesOf(this.baseHtml).find(zone => zone.codes.includes(code));
+    const zone = this.plan.zones[home?.index ?? 0] ?? this.plan.zones[0];
+    if (!zone) {
+      return;
+    }
+    transferArrayItem(this.plan.hidden, zone, index, zone.length);
+    this.replan();
+  }
+
+  /** Tên khối. Mẫu một khối thì không cần tên riêng, chỉ nói "thứ tự mục". */
+  zoneLabel(index: number): string {
+    if (this.plan.zones.length < 2) {
+      return this.translate.instant('cvEdit.zoneAll');
+    }
+    const kind = this.zoneKinds[index] ?? 'page';
+    return this.translate.instant('cvEdit.zone.' + kind, {no: index + 1});
+  }
+
+  /**
+   * Tên mục để hiện trên bảng. Backend trả kèm tên của từng mục mà mẫu cho
+   * phép; mục nào không có trong danh sách đó thì dùng bảng dịch của app.
+   */
+  sectionName(code: string): string {
+    const found = this.sections.find(section => section.code === code);
+    if (found) {
+      const english = (this.translate.currentLang ?? '').startsWith('en');
+      const name = english ? (found.nameEn || found.name) : found.name;
+      if (name) {
+        return name;
+      }
+    }
+    return this.translate.instant('cvEdit.sec.' + code);
+  }
+
+  /* ---------- Kéo đổi thứ tự phần tử trên tờ CV ---------- */
+
+  /**
+   * Bắt đầu kéo một phần tử (một việc làm, một bằng cấp...).
+   *
+   * Trong lúc kéo CHỈ di chuyển thẻ thật trong shadow DOM, không dựng lại trang
+   * và không chạm vào dữ liệu: dựng lại giữa lúc kéo là thẻ đang nắm bị thay
+   * bằng thẻ khác và cú kéo đứt. Đến khi nhả chuột mới đọc thứ tự thẻ trên
+   * trang và ghi lại vào dữ liệu.
+   */
+  onItemDragStart(event: PointerEvent): void {
+    const bar = this.bar;
+    const node = bar
+      ? this.shadow?.querySelector<HTMLElement>(`[data-item="${bar.itemPath}"]`)
+      : null;
+    if (!bar || !node) {
+      return;
+    }
+    // Chặn hành vi mặc định: trình duyệt sẽ bôi đen chữ trong tờ CV.
+    event.preventDefault();
+
+    const grip = event.currentTarget as HTMLElement;
+    grip.setPointerCapture(event.pointerId);
+    this.dragging = {repeatPath: bar.repeatPath, node: node, grip: grip};
+    node.classList.add('sj-lift');
+  }
+
+  onItemDragMove(event: PointerEvent): void {
+    const drag = this.dragging;
+    if (!drag) {
+      return;
+    }
+    // elementFromPoint của shadow root: con trỏ đang ở trên thẻ nào trong tờ CV.
+    const under = this.shadow?.elementFromPoint(event.clientX, event.clientY) ?? null;
+    const target = under?.closest<HTMLElement>('[data-item]') ?? null;
+    if (!target || target === drag.node) {
+      return;
+    }
+    // Chỉ xếp lại trong cùng một mục: kéo một việc làm vào giữa danh sách bằng
+    // cấp thì dữ liệu không có chỗ nào nhận nó.
+    if (!(target.getAttribute('data-item') ?? '').startsWith(drag.repeatPath + '.')) {
+      return;
+    }
+    const box = target.getBoundingClientRect();
+    const after = event.clientY > box.top + box.height / 2;
+    target.parentNode?.insertBefore(drag.node, after ? target.nextSibling : target);
+  }
+
+  onItemDragEnd(event: PointerEvent): void {
+    const drag = this.dragging;
+    this.dragging = null;
+    if (!drag) {
+      return;
+    }
+    drag.node.classList.remove('sj-lift');
+    if (drag.grip.hasPointerCapture(event.pointerId)) {
+      drag.grip.releasePointerCapture(event.pointerId);
+    }
+    this.commitItemOrder(drag.repeatPath);
+  }
+
+  /** Đọc thứ tự thẻ trên trang rồi xếp lại mảng dữ liệu cho khớp. */
+  private commitItemOrder(repeatPath: string): void {
+    const list = listAt(this.content, repeatPath);
+    if (!list) {
+      return;
+    }
+    // data-item giữ nguyên số thứ tự GỐC suốt lượt kéo, nên thứ tự các số đó
+    // trên trang chính là phép đổi chỗ cần ghi vào dữ liệu.
+    const order = Array.from(this.shadow?.querySelectorAll<HTMLElement>('[data-item]') ?? [])
+      .map(node => node.getAttribute('data-item') ?? '')
+      .filter(path => path.startsWith(repeatPath + '.'))
+      .map(path => Number(path.slice(repeatPath.length + 1)));
+
+    const sane = order.length === list.length
+      && order.every(index => Number.isInteger(index) && index >= 0 && index < list.length);
+    if (!sane) {
+      // Không hiểu được thứ tự trên trang thì dựng lại từ dữ liệu, coi như
+      // lượt kéo không xảy ra — thà không đổi gì hơn là xếp sai.
+      this.paint();
+      return;
+    }
+    if (order.every((index, at) => index === at)) {
+      this.paint();
+      return;
+    }
+
+    const moved = order.map(index => list[index]);
+    list.splice(0, list.length, ...moved);
+    this.dirty = true;
+    this.paint();
   }
 
   private paint(): void {
@@ -361,6 +603,7 @@ export class CvEditComponent implements OnInit, AfterViewInit {
       left: box.right - wrap.left,
       canAdd: max === 0 || list.length < max,
       canRemove: list.length > 1,
+      canMove: list.length > 1,
       hasExtra: this.buildItemExtras(itemPath).length > 0
     };
     if (this.itemExtraPath && this.itemExtraPath !== itemPath) {
@@ -564,7 +807,9 @@ export class CvEditComponent implements OnInit, AfterViewInit {
     const data = pruneResume(this.content);
     return {
       templateRevisionId: this.templateRevisionId,
-      html: renderResume(this.templateHtml, data),
+      // Cách xếp đi kèm chuỗi html vì body của PUT không có chỗ nào khác chứa
+      // nó. Mở CV lần sau là đọc lại từ đây.
+      html: arrangeComment(this.plan) + renderResume(this.templateHtml, data),
       ...data
     };
   }
@@ -590,7 +835,9 @@ export class CvEditComponent implements OnInit, AfterViewInit {
   }
 
   hideBar(): void {
-    if (!this.itemExtraPath) {
+    // Đang kéo thì con trỏ có thể ra khỏi khung, nhưng ẩn thanh công cụ lúc này
+    // là xoá luôn cái tay cầm đang nắm và cú kéo đứt giữa đường.
+    if (!this.itemExtraPath && !this.dragging) {
       this.bar = null;
     }
   }

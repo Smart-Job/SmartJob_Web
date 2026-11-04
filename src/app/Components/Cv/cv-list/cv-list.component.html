@@ -8,9 +8,28 @@
       <p>{{ 'cvList.subtitle' | translate }}</p>
     </div>
 
-    <button type="button" class="btn btn--primary" (click)="goTemplates()">
-      {{ 'cvList.create' | translate }}
-    </button>
+    <div class="cl-acts">
+      <div class="cl-acts-row">
+        <!-- Ô chọn tệp nằm ẩn, nút thật là <button>: input[type=file] không
+             tạo kiểu nổi cho tử tế, và mỗi trình duyệt vẽ nó một kiểu. -->
+        <input class="cl-file" type="file" #picker [attr.accept]="accept"
+               (change)="onPicked($event)" tabindex="-1" aria-hidden="true"/>
+
+        <button type="button" class="btn btn--ghost" [disabled]="importing" (click)="onImport()">
+          {{ (importing ? 'cvList.importing' : 'cvList.import') | translate }}
+        </button>
+
+        <button type="button" class="btn btn--primary" [disabled]="importing" (click)="goTemplates()">
+          {{ 'cvList.create' | translate }}
+        </button>
+      </div>
+
+      <!-- Lượt này mất lâu hơn mọi lệnh khác vì backend còn gọi mô hình đọc
+           tệp, nên phải nói rõ là đang chờ chứ không để nút im lặng xám đi. -->
+      <p class="cl-note" *ngIf="importing" aria-live="polite">
+        {{ 'cvList.importWait' | translate }}
+      </p>
+    </div>
   </header>
 
   <!-- Mở một CV là rời khỏi danh sách, nên phải có đường về. backQuery giữ
@@ -36,9 +55,21 @@
 
     <div class="cl-empty" *ngIf="!loading && !failed && !items.length">
       <p>{{ (searched ? 'cvList.noMatch' : 'cvList.empty') | translate }}</p>
-      <button type="button" class="btn btn--primary" *ngIf="!searched" (click)="goTemplates()">
-        {{ 'cvList.createFirst' | translate }}
-      </button>
+
+      <!-- Người chưa có CV nào chính là người cần import nhất: họ thường đã có
+           một tệp CV sẵn trong máy. Nên ở đây hai nút ngang hàng nhau. -->
+      <div class="cl-empty-acts" *ngIf="!searched">
+        <button type="button" class="btn btn--primary" [disabled]="importing" (click)="goTemplates()">
+          {{ 'cvList.createFirst' | translate }}
+        </button>
+        <button type="button" class="btn btn--ghost" [disabled]="importing" (click)="onImport()">
+          {{ (importing ? 'cvList.importing' : 'cvList.import') | translate }}
+        </button>
+      </div>
+
+      <p class="cl-note" *ngIf="importing" aria-live="polite">
+        {{ 'cvList.importWait' | translate }}
+      </p>
     </div>
 
     <div class="cl-body" *ngIf="!loading && !failed && items.length">

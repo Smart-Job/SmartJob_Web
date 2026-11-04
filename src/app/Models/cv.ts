@@ -69,6 +69,77 @@ export const CV_TEMPLATES: CvTemplateInfo[] = [
 
 export const CV_ACCENT_COLORS = ['#4D7C0F', '#0F766E', '#1D4ED8', '#B45309', '#9333EA', '#BE123C'];
 
+/* ---------- Cách xếp mục ---------- */
+
+/**
+ * Các mục xếp lại được trên tờ CV.
+ *
+ * 'basics' KHÔNG có trong đây: họ tên và liên hệ là đầu trang của mẫu, không
+ * phải một mục để đổi chỗ.
+ */
+export type CvSectionKey = 'summary' | 'experience' | 'education' | 'skills' | 'projects';
+
+/** Khoá dịch tên mục, dùng cho bảng sắp xếp. */
+export const CV_SECTION_LABEL: {[key in CvSectionKey]: string} = {
+  summary: 'cv.sectionSummary',
+  experience: 'cv.sectionExperience',
+  education: 'cv.sectionEducation',
+  skills: 'cv.sectionSkills',
+  projects: 'cv.sectionProjects'
+};
+
+export interface CvZone {
+  labelKey: string;
+  keys: CvSectionKey[];
+}
+
+export interface CvArrange {
+  /** Thứ tự mục của từng khối, theo chỉ số khối của mẫu. */
+  zones: CvSectionKey[][];
+  /** Mục người dùng đã ẩn. */
+  hidden: CvSectionKey[];
+}
+
+/**
+ * Khối của từng mẫu.
+ *
+ * Mỗi mẫu có hình dáng riêng và mục được VẼ KHÁC NHAU theo khối: mục kỹ năng
+ * trong dải màu của mẫu "Chuyên nghiệp" là chữ trắng, còn ở cột chính là chữ
+ * đen. Nên mục chỉ xếp lại được TRONG khối của nó, không kéo sang khối khác —
+ * kéo sang là mang theo cách vẽ của chỗ cũ và tờ CV ra chữ trắng trên nền
+ * trắng. Trong một khối thì đổi chỗ thoải mái, và mục nào cũng ẩn được.
+ */
+export const CV_LAYOUTS: {[code in CvTemplateCode]: CvZone[]} = {
+  MINIMAL: [
+    {labelKey: 'cv.zoneAll', keys: ['summary', 'experience', 'education', 'skills', 'projects']}
+  ],
+  PROFESSIONAL: [
+    {labelKey: 'cv.zoneSide', keys: ['skills', 'education']},
+    {labelKey: 'cv.zoneMain', keys: ['summary', 'experience', 'projects']}
+  ],
+  CREATIVE: [
+    {labelKey: 'cv.zoneTop', keys: ['summary']},
+    {labelKey: 'cv.zoneMain', keys: ['experience', 'projects']},
+    {labelKey: 'cv.zoneSide', keys: ['skills', 'education']}
+  ]
+};
+
+/** Cách xếp mặc định của một mẫu: đúng thứ tự mẫu vẽ ra, không ẩn gì. */
+export function createArrange(code: CvTemplateCode): CvArrange {
+  return {zones: CV_LAYOUTS[code].map(zone => [...zone.keys]), hidden: []};
+}
+
+/** Khối gốc của một mục trong một mẫu, dùng khi hiện lại mục đã ẩn. */
+export function homeZoneOf(code: CvTemplateCode, key: CvSectionKey): number {
+  const index = CV_LAYOUTS[code].findIndex(zone => zone.keys.includes(key));
+  return index < 0 ? 0 : index;
+}
+
+/** Thứ tự các mục của một khối khi mẫu vẽ ra lần đầu, dùng làm giá trị mặc định. */
+export function zonesOfTemplate(code: CvTemplateCode): CvSectionKey[][] {
+  return CV_LAYOUTS[code].map(zone => [...zone.keys]);
+}
+
 export function createEmptyExperience(): CvExperience {
   return {company: '', position: '', startDate: '', endDate: '', isCurrent: false, description: ''};
 }

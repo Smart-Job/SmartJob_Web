@@ -154,7 +154,11 @@
 
         <article class="job" *ngFor="let row of jobs">
           <div class="job-top">
-            <span class="job-logo" aria-hidden="true">{{ text.initials(row.job) }}</span>
+            <span class="job-logo" aria-hidden="true">
+              <img *ngIf="text.logoUrl(row.job)" [src]="text.logoUrl(row.job)" alt=""
+                   (error)="text.logoFailed(row.job.company?.logoUrl)"/>
+              <ng-container *ngIf="!text.logoUrl(row.job)">{{ text.initials(row.job) }}</ng-container>
+            </span>
 
             <span class="job-score" *ngIf="row.matchScore !== null">
               {{ 'home.match' | translate: {score: row.matchScore} }}
@@ -188,8 +192,10 @@
     </div>
   </section>
 
-  <!-- ---------- Dải kêu gọi ---------- -->
-  <section class="cta">
+  <!-- ---------- Dải kêu gọi ----------
+       Chỉ mời khách tạo tài khoản. Người đang đăng nhập thì lời mời này vô
+       nghĩa, mà còn làm họ tưởng phiên đã rơi. -->
+  <section class="cta" *ngIf="!loggedIn">
     <div class="cta-inner">
       <img src="assets/mascot/robot-hello.svg" alt="" width="150" height="132" aria-hidden="true"/>
       <div class="cta-text">
@@ -201,5 +207,7 @@
   </section>
 
 </main>
-<!--
-<app-end-page></app-end-page> -->
+
+<!-- Chân trang dùng chung. Nền tối giống hero nên trang được đóng khung ở hai
+     đầu thay vì nhạt dần ra mép dưới. -->
+<app-end-page></app-end-page>

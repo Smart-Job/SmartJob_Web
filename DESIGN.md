@@ -144,10 +144,13 @@ components:
   list-row:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
+    borderColor: "{colors.rule}"
+    rounded: "{rounded.lg}"
     padding: "15px 12px"
+    gap: "{spacing.sm}"
   list-row-hover:
     backgroundColor: "{colors.tint}"
+    borderColor: "{colors.line-hover}"
   cv-sheet:
     backgroundColor: "#FFFFFF"
     rounded: "{rounded.sheet}"
@@ -330,22 +333,33 @@ nó không được đổ bóng. Phân tách dùng đường kẻ hoặc sắc �
 Hình khối **ít bo tròn và hiếm khi đóng khung**. Thứ gì không cần ranh giới thì
 không có ranh giới.
 
-- **0px** — danh sách, hàng, khung chi tiết, mục trong trang. Chúng không phải
-  hộp; chúng là nội dung trên giấy.
+- **0px** — khung chi tiết và mục trong trang. Chúng không phải hộp; chúng là
+  nội dung trên giấy.
 - **4px** — tờ CV. Đúng độ bo của một tờ giấy chụp lại, không hơn.
 - **7px** — nút lùi/tới của dải số trang.
 - **8px** — nút và ô nhập. Đây là độ bo chuẩn của mọi thứ bấm và gõ được.
-- **10px** — khung hỏi lại chen vào giữa dòng đọc. Nó là biểu mẫu, cần ranh
+- **10px** — hàng danh sách, và khung hỏi lại chen vào giữa dòng đọc. Hàng là thứ
+  duy nhất trong danh sách có ranh giới riêng, vì nó là thứ duy nhất bấm được.
+  Khung hỏi lại là biểu mẫu, cần ranh
   giới, nhưng nền nhạt là đủ — không viền kẻ quanh.
 - **999px** — chấm trạng thái, viên nhãn, bộ lọc.
 
-Viền 1px chỉ còn ở hai chỗ: ô nhập (`#E2E8DA`) và mép tờ CV.
+Viền 1px còn ở ba chỗ: ô nhập (`#E2E8DA`), mép tờ CV, và hàng danh sách
+(`#D8E0CB` — cùng màu với đường kẻ, vì nó chính là đường kẻ đã khép lại).
 
 ### Named Rules
 
-**Luật Không Hộp.** Danh sách, mục và khung chi tiết không có nền trắng, không
-viền, không bo góc. Thêm một cái hộp là phải trả lời được nó ngăn cái gì khỏi
-cái gì.
+**Luật Không Hộp.** Khung danh sách, khung chi tiết và mục trong trang không có
+nền trắng, không viền, không bo góc. Thêm một cái hộp là phải trả lời được nó
+ngăn cái gì khỏi cái gì.
+
+**Hàng danh sách là ngoại lệ đã trả lời được câu đó** (chốt 01/11/2026, do người
+dùng yêu cầu: hàng cũ dính sát nhau, đọc không ra ranh giới). Nó ngăn *một tin
+tuyển dụng này* khỏi *tin kế tiếp* — ranh giới có thật, và nó là đích bấm, nên
+nó cần hình dáng. Nhưng ngoại lệ dừng lại ở đúng mức đó: **viền 1px cùng màu
+đường kẻ, bo 10px, không nền, không bóng.** Hàng vẫn là một DẢI tràn hết bề
+ngang cột, không phải một THẺ trong lưới. Nền trắng, viền `#E2E8DA` và bóng đổ
+vẫn bị cấm — đó mới là diện mạo mà hệ thống này thay thế.
 
 ## Components
 
@@ -387,12 +401,19 @@ vừa gửi → hổ phách `#B45309` khi có người đọc → xanh dương `
 
 ### List rows
 
-- Không nền, không viền; chỉ `border-bottom: 1px solid #D8E0CB`.
-- Đệm `15px 12px`, lề âm `-12px` để kẻ ngang tràn rộng hơn chữ.
-- Rê chuột: nền `#F1F5E9`, tên đổi sang `#3F6212`, mũi nhọn cuối hàng đổi màu và
+- Mỗi hàng là một **dải bo góc rời**: viền `1px solid #D8E0CB`, bo 10px, không nền,
+  không bóng. Các dải cách nhau 10px; không có vạch kẻ nào giữa chúng, vì mỗi
+  dải đã tự khép kín đường kẻ của mình.
+- Đệm `15px 12px`, lề âm `-12px` để dải tràn rộng hơn chữ một nhịp, còn chữ
+  vẫn thẳng mép với màn chi tiết.
+- Rê chuột: nền `#F1F5E9`, viền đậm lên `#C9D4BB`, tên đổi sang `#3F6212`, mũi nhọn cuối hàng đổi màu và
   nhích sang phải 2px.
 - Cả hàng là **một thẻ liên kết phủ kín** (`position: absolute; inset: 0`), vì
   hàng dẫn sang một trang khác — mở tab mới và sao chép địa chỉ phải dùng được.
+  Thẻ đó mang `border-radius: inherit`, không phải một con số riêng: thiếu nó
+  thì vòng focus vẽ ra một góc vuông chạy ra ngoài góc đã bo của hàng.
+
+- Trong app ứng viên mọi danh sách đều là `<li>`, nên dải là chính thẻ `<li>`.
 
 ### Inputs
 

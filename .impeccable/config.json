@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Job/job-search/job-search.component.html"
+        ],
+        "createdAt": "2026-11-01T09:12:05.389Z",
+        "reason": "Duong tinh gia: the <img> logo cong ty dung property binding [src] cua Angular va nam sau *ngIf chan nguon rong (logoUrl(...) tra chuoi rong khi khong co logo hoac khi anh da tai hong). Trinh quet HTML tinh doc [src] thanh 'khong co src'."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Home/home/home.component.html"
+        ],
+        "createdAt": "2026-11-01T09:12:05.639Z",
+        "reason": "Duong tinh gia: the <img> logo cong ty dung property binding [src] cua Angular va nam sau *ngIf chan nguon rong (logoUrl(...) tra chuoi rong khi khong co logo hoac khi anh da tai hong). Trinh quet HTML tinh doc [src] thanh 'khong co src'."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Application/application-list/application-list.component.html"
+        ],
+        "createdAt": "2026-11-01T09:12:05.910Z",
+        "reason": "Duong tinh gia: the <img> logo cong ty dung property binding [src] cua Angular va nam sau *ngIf chan nguon rong (logoUrl(...) tra chuoi rong khi khong co logo hoac khi anh da tai hong). Trinh quet HTML tinh doc [src] thanh 'khong co src'."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Interview/interview-list/interview-list.component.html"
+        ],
+        "createdAt": "2026-11-01T09:12:06.221Z",
+        "reason": "Duong tinh gia: the <img> logo cong ty dung property binding [src] cua Angular va nam sau *ngIf chan nguon rong (logoUrl(...) tra chuoi rong khi khong co logo hoac khi anh da tai hong). Trinh quet HTML tinh doc [src] thanh 'khong co src'."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Assistant/assistant/assistant.component.html"
+        ],
+        "createdAt": "2026-11-01T09:12:22.088Z",
+        "reason": "Duong tinh gia: the <img> logo cong ty tren the viec lam dung property binding [src] va nam sau *ngIf=\"text.logoUrl(row.job)\". Mat Jobi ngay ben canh thi dung src that nen khong lien quan."
+      }
+    ]
+  }
+}

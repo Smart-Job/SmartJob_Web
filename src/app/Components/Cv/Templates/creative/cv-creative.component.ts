@@ -3,7 +3,7 @@
 import {CommonModule} from '@angular/common';
 import {Component, Input} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
-import {CvData, formatMonth} from '../../../../Models/cv';
+import {CvData, CvSectionKey, formatMonth, zonesOfTemplate} from '../../../../Models/cv';
 
 @Component({
   selector: 'app-cv-creative',
@@ -14,6 +14,14 @@ import {CvData, formatMonth} from '../../../../Models/cv';
 })
 export class CvCreativeComponent {
   @Input({required: true}) cv!: CvData;
+
+  /**
+   * Thứ tự mục của từng khối, do màn tạo CV truyền vào.
+   *
+   * Mặc định là đúng thứ tự mẫu vẽ ra, nên mẫu vẫn dựng được khi không ai
+   * truyền gì — ví dụ lúc dùng lại mẫu này ở một màn khác.
+   */
+  @Input() zones: CvSectionKey[][] = zonesOfTemplate('CREATIVE');
 
   readonly month = formatMonth;
 }

@@ -1,11 +1,186 @@
-.footer {
-  margin-top: 32px;
-  padding: 24px 16px;
-  background-color: #f5f5f5;
-  border-top: 1px solid #e0e0e0;
+// Style chân trang dùng chung.
+
+@use '../../../../styles/tokens' as *;
+
+// Hai đầu của dải tối, giữ khớp với hero của trang chủ.
+$panel-top: #101A07;
+$panel-bottom: #31500C;
+
+// Chữ trên nền tối: trắng ngả xanh lá cho cùng họ với nền.
+$on-dark: #E7EFDC;
+
+.foot {
+  position: relative;
+  overflow: hidden;
+  font-family: $sans;
+  color: $on-dark;
+  background: linear-gradient(158deg, $panel-top 0%, $panel-bottom 100%);
 }
 
-.footer-content {
-  max-width: 1200px;
+// Hoa văn chìm cùng thủ pháp với hero, lật sang mép trái để hai đầu trang
+// không soi gương nhau.
+.foot::before {
+  content: '';
+  position: absolute;
+  bottom: -190px;
+  left: -110px;
+  width: 420px;
+  height: 420px;
+  opacity: .05;
+  background: url('/assets/logo/smartjob-mark.svg') no-repeat center / contain;
+  transform: rotate(14deg);
+  pointer-events: none;
+}
+
+// Cùng khổ giấy với thân trang chủ.
+.foot-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
   margin: 0 auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.foot-top {
+  display: grid;
+  // Khối thương hiệu rộng gấp đôi một cột chữ: nó chở cả logo và một câu.
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 40px;
+  padding-top: 52px;
+  padding-bottom: 44px;
+}
+
+.foot-brand {
+  max-width: 420px;
+
+  img {
+    display: block;
+    width: auto;
+    height: 38px;
+  }
+
+  p {
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: rgba(231, 239, 220, .72);
+  }
+}
+
+.foot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+
+  h2 {
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: $brand-light;
+  }
+
+  a {
+    font-size: 14.5px;
+    color: rgba(231, 239, 220, .82);
+    text-decoration: none;
+
+    &:hover {
+      color: #fff;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      border-radius: 4px;
+      outline: 2px solid $brand-light;
+      outline-offset: 3px;
+    }
+  }
+}
+
+.foot-social {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+// Thẻ chưa có địa chỉ thì không có href, nên nó không nhấc lên khi trỏ vào và
+// con trỏ vẫn là mũi tên: không hứa một cú bấm mà trang chưa trả được.
+.chip {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  transition: transform .15s, box-shadow .15s;
+
+  svg {
+    width: 21px;
+    height: 21px;
+    color: #fff;
+  }
+
+  // Chữ "Zalo" thu vào ô 40px: hãm khoảng chữ lại cho khỏi chạm viền.
+  b {
+    font-size: 12.5px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    color: #fff;
+  }
+
+  &[href]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
+  }
+
+  &[href]:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+}
+
+.chip--fb {
+  background-color: #1877F2;
+}
+
+.chip--zalo {
+  background-color: #0068FF;
+}
+
+.foot-soon {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(231, 239, 220, .55);
+}
+
+// Dòng bản quyền: tách bằng một vạch mảnh chứ không bằng một mảng màu khác,
+// chân trang đã là một khối tối liền.
+.foot-end {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid rgba(231, 239, 220, .14);
+
+  .foot-inner {
+    padding-top: 16px;
+    padding-bottom: 20px;
+  }
+
+  small {
+    font-size: 12.5px;
+    color: rgba(231, 239, 220, .55);
+  }
+}
+
+@media (max-width: 900px) {
+  .foot-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 40px;
+    padding-bottom: 32px;
+  }
 }

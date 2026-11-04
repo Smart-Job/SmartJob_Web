@@ -101,6 +101,94 @@
         </div>
       </div>
 
+      <!-- Sắp xếp mục: mẫu chốt hình dáng, nhưng thứ tự mục là việc riêng của
+           từng người — sinh viên cần học vấn lên trước, người đi làm 8 năm thì
+           ngược lại. Mục chỉ đi lại trong khối của nó, xem CV_LAYOUTS. -->
+      <div class="panel">
+        <button type="button" class="panel-head" (click)="arrangeOpen = !arrangeOpen"
+                [attr.aria-expanded]="arrangeOpen">
+          <span class="panel-name">{{ 'cv.arrangeTitle' | translate }}</span>
+          <svg class="caret" [class.open]="arrangeOpen" viewBox="0 0 16 16"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+          </svg>
+        </button>
+
+        <div class="panel-body" *ngIf="arrangeOpen" cdkDropListGroup>
+          <p class="arrange-note">{{ 'cv.arrangeNote' | translate }}</p>
+
+          <div class="zone" *ngFor="let keys of arrange.zones; let zi = index">
+            <p class="zone-name" *ngIf="arrange.zones.length > 1">{{ zoneLabel(zi) }}</p>
+
+            <div class="zone-list" cdkDropList [cdkDropListData]="keys"
+                 [cdkDropListEnterPredicate]="zoneAccepts[zi]"
+                 (cdkDropListDropped)="onZoneDrop($event)">
+
+              <div class="chip" *ngFor="let key of keys; let i = index"
+                   cdkDrag [cdkDragData]="key">
+                <span class="chip-grip" cdkDragHandle tabindex="0" role="button"
+                      [attr.data-handle]="'z-' + key"
+                      [title]="'cv.gripHint' | translate"
+                      [attr.aria-label]="('cv.gripHint' | translate) + ' — ' + sectionLabel(key)"
+                      (keydown)="onChipKey($event, keys, i)">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                    <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                    <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                  </svg>
+                </span>
+
+                <b>{{ sectionLabel(key) }}</b>
+
+                <button type="button" class="chip-x" (click)="hideSection(keys, i)"
+                        [title]="'cv.hideSection' | translate"
+                        [attr.aria-label]="('cv.hideSection' | translate) + ' — ' + sectionLabel(key)">
+                  &#10005;
+                </button>
+              </div>
+
+              <p class="zone-empty" *ngIf="!keys.length">{{ 'cv.zoneEmpty' | translate }}</p>
+            </div>
+          </div>
+
+          <div class="zone">
+            <p class="zone-name">{{ 'cv.hiddenZone' | translate }}</p>
+
+            <div class="zone-list" cdkDropList
+                 [cdkDropListData]="arrange.hidden" (cdkDropListDropped)="onZoneDrop($event)">
+
+              <div class="chip chip--off" *ngFor="let key of arrange.hidden; let i = index"
+                   cdkDrag [cdkDragData]="key">
+                <span class="chip-grip" cdkDragHandle tabindex="0" role="button"
+                      [attr.data-handle]="'z-' + key"
+                      [title]="'cv.gripHint' | translate"
+                      [attr.aria-label]="('cv.gripHint' | translate) + ' — ' + sectionLabel(key)"
+                      (keydown)="onChipKey($event, arrange.hidden, i)">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                    <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                    <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                  </svg>
+                </span>
+
+                <b>{{ sectionLabel(key) }}</b>
+
+                <button type="button" class="chip-add" (click)="showSection(i)"
+                        [title]="'cv.showSection' | translate"
+                        [attr.aria-label]="('cv.showSection' | translate) + ' — ' + sectionLabel(key)">
+                  +
+                </button>
+              </div>
+
+              <p class="zone-empty" *ngIf="!arrange.hidden.length">
+                {{ 'cv.hiddenEmpty' | translate }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="panel">
         <button type="button" class="panel-head" (click)="toggleSection('basics')">
           <span class="panel-name">{{ 'cv.sectionBasics' | translate }}</span>
@@ -225,8 +313,18 @@
         </button>
 
         <div class="panel-body" *ngIf="openSections['experience']">
-          <div class="entry" *ngFor="let item of cv.experience; let i = index">
+          <div class="entry-list" cdkDropList [cdkDropListData]="cv.experience"
+               (cdkDropListDropped)="onEntryDrop($event)">
+          <div class="entry" *ngFor="let item of cv.experience; let i = index" cdkDrag>
             <div class="entry-bar">
+              <button type="button" class="entry-grip" cdkDragHandle
+                      [title]="'cv.dragEntry' | translate">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                  <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                  <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                </svg>
+              </button>
               <span>{{ 'cv.entry' | translate }} {{ i + 1 }}</span>
               <button type="button" class="link-remove" (click)="removeExperience(i)">
                 {{ 'cv.remove' | translate }}
@@ -263,6 +361,8 @@
             </label>
           </div>
 
+          </div>
+
           <button type="button" class="btn-add" (click)="addExperience()">
             + {{ 'cv.addExperience' | translate }}
           </button>
@@ -281,8 +381,18 @@
         </button>
 
         <div class="panel-body" *ngIf="openSections['education']">
-          <div class="entry" *ngFor="let item of cv.education; let i = index">
+          <div class="entry-list" cdkDropList [cdkDropListData]="cv.education"
+               (cdkDropListDropped)="onEntryDrop($event)">
+          <div class="entry" *ngFor="let item of cv.education; let i = index" cdkDrag>
             <div class="entry-bar">
+              <button type="button" class="entry-grip" cdkDragHandle
+                      [title]="'cv.dragEntry' | translate">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                  <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                  <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                </svg>
+              </button>
               <span>{{ 'cv.entry' | translate }} {{ i + 1 }}</span>
               <button type="button" class="link-remove" (click)="removeEducation(i)">
                 {{ 'cv.remove' | translate }}
@@ -317,6 +427,8 @@
             </div>
           </div>
 
+          </div>
+
           <button type="button" class="btn-add" (click)="addEducation()">
             + {{ 'cv.addEducation' | translate }}
           </button>
@@ -335,7 +447,18 @@
         </button>
 
         <div class="panel-body" *ngIf="openSections['skills']">
-          <div class="skill-row" *ngFor="let skill of cv.skills; let i = index">
+          <div class="entry-list" cdkDropList [cdkDropListData]="cv.skills"
+               (cdkDropListDropped)="onEntryDrop($event)">
+          <div class="skill-row" *ngFor="let skill of cv.skills; let i = index" cdkDrag>
+            <button type="button" class="entry-grip" cdkDragHandle
+                    [title]="'cv.dragEntry' | translate">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+              </svg>
+            </button>
+
             <input type="text" class="skill-name" [(ngModel)]="skill.name"
                    [placeholder]="'cv.skillName' | translate"/>
 
@@ -350,6 +473,8 @@
             <button type="button" class="link-remove" (click)="removeSkill(i)">
               {{ 'cv.remove' | translate }}
             </button>
+          </div>
+
           </div>
 
           <button type="button" class="btn-add" (click)="addSkill()">
@@ -370,8 +495,18 @@
         </button>
 
         <div class="panel-body" *ngIf="openSections['projects']">
-          <div class="entry" *ngFor="let item of cv.projects; let i = index">
+          <div class="entry-list" cdkDropList [cdkDropListData]="cv.projects"
+               (cdkDropListDropped)="onEntryDrop($event)">
+          <div class="entry" *ngFor="let item of cv.projects; let i = index" cdkDrag>
             <div class="entry-bar">
+              <button type="button" class="entry-grip" cdkDragHandle
+                      [title]="'cv.dragEntry' | translate">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                  <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                  <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                </svg>
+              </button>
               <span>{{ 'cv.entry' | translate }} {{ i + 1 }}</span>
               <button type="button" class="link-remove" (click)="removeProject(i)">
                 {{ 'cv.remove' | translate }}
@@ -400,6 +535,8 @@
             </label>
           </div>
 
+          </div>
+
           <button type="button" class="btn-add" (click)="addProject()">
             + {{ 'cv.addProject' | translate }}
           </button>
@@ -416,9 +553,12 @@
         </p>
 
         <div class="cv-preview-page" [ngSwitch]="selectedTemplate">
-          <app-cv-minimal *ngSwitchCase="'MINIMAL'" [cv]="cv"></app-cv-minimal>
-          <app-cv-professional *ngSwitchCase="'PROFESSIONAL'" [cv]="cv"></app-cv-professional>
-          <app-cv-creative *ngSwitchCase="'CREATIVE'" [cv]="cv"></app-cv-creative>
+          <app-cv-minimal *ngSwitchCase="'MINIMAL'" [cv]="cv"
+                          [zones]="arrange.zones"></app-cv-minimal>
+          <app-cv-professional *ngSwitchCase="'PROFESSIONAL'" [cv]="cv"
+                               [zones]="arrange.zones"></app-cv-professional>
+          <app-cv-creative *ngSwitchCase="'CREATIVE'" [cv]="cv"
+                           [zones]="arrange.zones"></app-cv-creative>
         </div>
       </div>
     </aside>

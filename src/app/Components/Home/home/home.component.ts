@@ -10,6 +10,9 @@
 // CV nào. Đã đăng nhập thì hỏi CV chính trước rồi mới gọi; chưa đăng nhập hoặc
 // chưa có CV thì gọi không kèm, backend trả danh sách chung với personalized =
 // false và lúc đó trang không được nói đây là việc hợp hồ sơ của ai cả.
+//
+// Dải kêu gọi "Đăng ký miễn phí" chỉ dành cho khách: người đã đăng nhập mà vẫn
+// bị mời tạo tài khoản thì trang đang không biết mình đang nói với ai.
 
 import {CommonModule} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
@@ -93,6 +96,16 @@ export class HomeComponent implements OnInit {
   addressService: AddressService = new AddressService(this.http);
   resumeService: ResumeService = new ResumeService(this.http);
   tokenService: TokenService = new TokenService();
+
+  /**
+   * Đã đăng nhập hay chưa, đọc một lần khi dựng màn.
+   *
+   * Không gọi thẳng tokenService trong template: template chạy lại mỗi vòng
+   * kiểm tra thay đổi, mà mỗi lần gọi là một lần đọc và phân tích localStorage.
+   * Trạng thái này cũng không đổi giữa đời một lần mở trang — thoát ra là nạp
+   * lại cả trang.
+   */
+  readonly loggedIn: boolean = this.tokenService.isLoggedIn();
   /** Đổi tin tuyển dụng thành chữ, dùng chung với màn tìm việc. */
   text: JobText = new JobText(this.translate);
 

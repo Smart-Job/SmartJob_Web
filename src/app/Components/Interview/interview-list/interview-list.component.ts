@@ -813,6 +813,40 @@ export class InterviewListComponent implements OnInit, OnDestroy {
 
   // ---------- Đổi dữ liệu thành chữ đọc được ----------
 
+  /** URL logo đã tải hỏng. Chỉ sống trong một màn, đúng tầm nó cần. */
+  private brokenLogos: Set<string> = new Set<string>();
+
+  /**
+   * Địa chỉ logo công ty, hoặc rỗng nếu không có gì để hiện.
+   *
+   * Backend trả địa chỉ tuyệt đối trỏ vào /files/{id}/download, và lệnh đó
+   * CÔNG KHAI — không cần token, nên thẻ <img> dùng thẳng được. Nhưng có mã
+   * tệp đã chết (/files/9/download trả 404), nên URL nào tải hỏng thì nhớ lại
+   * và thôi trả về: ô ảnh vỡ của trình duyệt trông như lỗi ứng dụng.
+   */
+  logoUrl(row: Interview): string {
+    const url = row.company?.logoUrl ?? '';
+    return url && !this.brokenLogos.has(url) ? url : '';
+  }
+
+  /** Gọi từ (error) của thẻ <img>. Nhớ một lần, không thử lại. */
+  logoFailed(url: string | null | undefined): void {
+    if (url) {
+      this.brokenLogos.add(url);
+    }
+  }
+
+  /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */
+  initials(row: Interview): string {
+    const parts = this.companyName(row).trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) {
+      return '?';
+    }
+    const first = parts[0].charAt(0);
+    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+    return (first + last).toUpperCase();
+  }
+
   companyName(row: Interview): string {
     return row.company?.tradeName || row.company?.name || '';
   }

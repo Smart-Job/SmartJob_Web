@@ -267,6 +267,15 @@ export interface ResumeVersion extends ResumeContent {
   sectionDefinitions: ResumeSectionDefinition[];
 }
 
+/** Tệp gốc của một CV được dựng bằng lệnh import; null với CV tạo từ mẫu. */
+export interface ResumeSourceFile {
+  id: number;
+  filePath: string;
+  type: string;
+  fileName: string;
+  key: string;
+}
+
 export interface ResumeDetail {
   id: number;
   title: string;
@@ -274,6 +283,7 @@ export interface ResumeDetail {
   createdAt: string;
   lastSavedAt: string;
   version: ResumeVersion;
+  sourceFile: ResumeSourceFile | null;
 }
 
 export function blankProfile(): ResumeProfile {

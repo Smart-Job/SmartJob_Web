@@ -1,5 +1,22 @@
-// Màn tạo CV: chọn mẫu, nhập nội dung, xem trước trực tiếp và xuất PDF.
+// Màn tạo CV: chọn mẫu, nhập nội dung, xếp lại bố cục, xem trước trực tiếp và
+// xuất PDF.
+//
+// Bố cục xếp được ở hai mức, cả hai bằng cách kéo thả:
+//   - Bảng "Sắp xếp mục": đổi thứ tự mục trong khối của nó, hoặc kéo xuống ô
+//     ẩn. Mục chỉ đi lại trong khối của mình — xem CV_LAYOUTS trong Models/cv.ts
+//     để biết vì sao.
+//   - Trong từng mục: kéo tay cầm của một phần tử (một việc làm, một bằng cấp)
+//     để đổi thứ tự phần tử đó.
+// Cách xếp giữ RIÊNG cho từng mẫu, nên đổi mẫu rồi quay lại là thứ tự cũ còn đó.
 
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDropList,
+  DragDropModule,
+  moveItemInArray,
+  transferArrayItem
+} from '@angular/cdk/drag-drop';
 import {CommonModule} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Component, HostListener, NgZone, OnInit} from '@angular/core';
@@ -7,16 +24,22 @@ import {FormsModule} from '@angular/forms';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {
   CV_ACCENT_COLORS,
+  CV_LAYOUTS,
+  CV_SECTION_LABEL,
   CV_TEMPLATES,
+  CvArrange,
   CvData,
+  CvSectionKey,
   CvTemplateCode,
   CvTemplateInfo,
+  createArrange,
   createEmptyCv,
   createEmptyEducation,
   createEmptyExperience,
   createEmptyProject,
   createEmptySkill,
-  createSampleCv
+  createSampleCv,
+  homeZoneOf
 } from '../../../Models/cv';
 import {FILE_TYPE_AVATAR, FileUpload} from '../../../Models/file';
 import {Lookup, LookupType} from '../../../Models/lookup';
@@ -39,7 +62,7 @@ const AVATAR_MAX_PX = 400;
   selector: 'app-create-cv',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, TranslateModule, MenuComponent,
+    CommonModule, FormsModule, TranslateModule, DragDropModule, MenuComponent,
     CvMinimalComponent, CvProfessionalComponent, CvCreativeComponent
   ],
   templateUrl: './create-cv.component.html',
@@ -53,6 +76,19 @@ export class CreateCvComponent implements OnInit {
   cvTitle: string = 'CV Frontend 2026';
   selectedTemplate: CvTemplateCode = 'MINIMAL';
   cv: CvData = createSampleCv();
+
+  /**
+   * Cách xếp mục, giữ RIÊNG cho từng mẫu: mỗi mẫu có khối khác nhau nên một
+   * cách xếp dùng chung sẽ vô nghĩa, và đổi mẫu rồi quay lại thì thứ tự cũ vẫn
+   * còn. Chính các mảng bên trong là dữ liệu của vùng kéo thả, nên CDK sửa
+   * thẳng lên chúng.
+   */
+  private readonly arranges: {[code: string]: CvArrange} = {};
+
+  /** Mục nào được thả vào khối nào. Dựng lại mỗi lần đổi mẫu. */
+  zoneAccepts: ((drag: CdkDrag, drop: CdkDropList) => boolean)[] = [];
+
+  arrangeOpen: boolean = true;
 
   experienceLevels: Lookup[] = [];
   levelOpen: boolean = false;
@@ -77,7 +113,88 @@ export class CreateCvComponent implements OnInit {
   fileService: FileService = new FileService(this.http);
 
   ngOnInit() {
+    this.buildAccepts();
     this.loadLookup('POST_EXPERIENCE_LEVEL', list => this.experienceLevels = list);
+  }
+
+  /* ---------- Sắp xếp mục ---------- */
+
+  /** Cách xếp của mẫu đang chọn, dựng lần đầu khi mẫu đó được mở tới. */
+  get arrange(): CvArrange {
+    const code = this.selectedTemplate;
+    if (!this.arranges[code]) {
+      this.arranges[code] = createArrange(code);
+    }
+    return this.arranges[code];
+  }
+
+  /**
+   * Mỗi khối chỉ nhận những mục mà mẫu vẽ cho chính khối ấy.
+   *
+   * Không có luật này thì kéo mục kỹ năng từ dải màu sang cột chính là mang
+   * theo cách vẽ của dải màu: chữ trắng trên nền trắng. Luật nằm ở khối nhận
+   * nên kéo vào là bị chặn ngay, không phải kéo xong mới báo.
+   */
+  private buildAccepts(): void {
+    const code = this.selectedTemplate;
+    this.zoneAccepts = CV_LAYOUTS[code].map((_, index) =>
+      (drag: CdkDrag) => homeZoneOf(code, drag.data as CvSectionKey) === index);
+  }
+
+  zoneLabel(index: number): string {
+    const zone = CV_LAYOUTS[this.selectedTemplate][index];
+    return this.translate.instant(zone ? zone.labelKey : 'cv.zoneAll');
+  }
+
+  sectionLabel(key: CvSectionKey): string {
+    return this.translate.instant(CV_SECTION_LABEL[key]);
+  }
+
+  onZoneDrop(event: CdkDragDrop<CvSectionKey[]>): void {
+    if (event.previousContainer === event.container) {
+      moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
+    } else {
+      transferArrayItem(event.previousContainer.data, event.container.data,
+        event.previousIndex, event.currentIndex);
+    }
+  }
+
+  /** Đổi thứ tự bằng bàn phím: CDK không kéo được bằng bàn phím. */
+  onChipKey(event: KeyboardEvent, keys: CvSectionKey[], index: number): void {
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    const target = index + step;
+    if (!step || target < 0 || target >= keys.length) {
+      return;
+    }
+    event.preventDefault();
+    moveItemInArray(keys, index, target);
+
+    // Angular dựng lại danh sách nên thẻ cũ bị thay: trả con trỏ bàn phím về
+    // đúng tay cầm vừa bấm, nếu không nhịp sau không bấm tiếp được.
+    const handle = (event.target as HTMLElement | null)?.getAttribute('data-handle');
+    if (handle) {
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-handle="${handle}"]`)?.focus());
+    }
+  }
+
+  hideSection(keys: CvSectionKey[], index: number): void {
+    transferArrayItem(keys, this.arrange.hidden, index, this.arrange.hidden.length);
+  }
+
+  /** Hiện lại một mục đã ẩn, trả về đúng khối mà mẫu vẽ nó. */
+  showSection(index: number): void {
+    const arrange = this.arrange;
+    const home = homeZoneOf(this.selectedTemplate, arrange.hidden[index]);
+    const zone = arrange.zones[home];
+    if (!zone) {
+      return;
+    }
+    transferArrayItem(arrange.hidden, zone, index, zone.length);
+  }
+
+  /** Thả một phần tử trong một mục: đổi thứ tự ngay trên dữ liệu. */
+  onEntryDrop<T>(event: CdkDragDrop<T[]>): void {
+    moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
   }
 
   private loadLookup(lookupType: LookupType, assign: (list: Lookup[]) => void): void {
@@ -214,6 +331,7 @@ export class CreateCvComponent implements OnInit {
 
   selectTemplate(code: CvTemplateCode): void {
     this.selectedTemplate = code;
+    this.buildAccepts();
   }
 
   selectAccent(color: string): void {

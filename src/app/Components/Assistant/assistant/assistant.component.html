@@ -131,7 +131,10 @@
 
               <b class="ag-card-title" [attr.id]="'ag-job-' + ti + '-' + row.job.id">{{ row.job.title }}</b>
 
-              <span class="ag-card-co" *ngIf="text.companyName(row.job)">{{ text.companyName(row.job) }}</span>
+              <span class="ag-card-co" *ngIf="text.companyName(row.job)">
+                <img class="ag-card-logo" *ngIf="text.logoUrl(row.job)"
+                     [src]="text.logoUrl(row.job)" alt=""
+                     (error)="text.logoFailed(row.job.company?.logoUrl)"/>{{ text.companyName(row.job) }}</span>
 
               <span class="ag-card-meta">
                 {{ text.placeText(row.job) }}

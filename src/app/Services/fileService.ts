@@ -7,6 +7,20 @@ import {ResponseBackend} from '../Models/response';
 import {buildHeaders} from './apiHeader';
 import {TokenService} from './tokenService';
 
+/**
+ * Hạn mức tải tệp, do backend khai. Lấy từ đây chứ không đặt cứng ở FE: đổi
+ * cấu hình phía server mà FE vẫn chặn theo con số cũ là chặn oan.
+ */
+export interface FileLimits {
+  maxFileSize: number;
+  maxVideoFileSize: number;
+  maxTotalFileSize: number;
+  allowedDocumentExtensions: string[];
+  allowedImageExtensions: string[];
+  allowedBusinessRegistrationExtensions: string[];
+  allowedVideoExtensions: string[];
+}
+
 export class FileService {
   constructor(private http: HttpClient) {
   }
@@ -14,6 +28,13 @@ export class FileService {
   apiUrl: string | undefined;
   idToken: string | undefined;
   tokenService: TokenService = new TokenService();
+
+  /** Cỡ tệp tối đa và danh sách đuôi tệp được nhận, theo từng loại. */
+  getLimits(): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'files/limits';
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
 
   upload(file: File, type: string): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'files/upload';

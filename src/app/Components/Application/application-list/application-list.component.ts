@@ -12,7 +12,7 @@
 
 import {CommonModule} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {Component, effect, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
@@ -21,6 +21,7 @@ import {
   Application,
   ApplicationFilter,
   ApplicationHistory,
+  ApplicationOffer,
   ApplicationStatus,
   STATUS_TRACK
 } from '../../../Models/application';
@@ -29,11 +30,13 @@ import {ResponseBackend} from '../../../Models/response';
 import {ResumeSummary, ResumeVersion, toResumeContent} from '../../../Models/resume';
 import {ApplicationService} from '../../../Services/applicationService';
 import {LookupService} from '../../../Services/lookupService';
+import {NotificationHub} from '../../../Services/notificationHub';
 import {renderResume} from '../../../Services/resumeRenderer';
 import {ResumeService} from '../../../Services/resumeService';
 import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {OfferCardComponent} from '../offer-card/offer-card.component';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -70,7 +73,7 @@ function wrapSheet(fragment: string): string {
 @Component({
   selector: 'app-application-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, OfferCardComponent],
   templateUrl: './application-list.component.html',
   styleUrl: './application-list.component.scss'
 })
@@ -149,7 +152,25 @@ export class ApplicationListComponent implements OnInit {
               private router: Router,
               private sanitizer: DomSanitizer,
               private toast: ToastService,
-              private translate: TranslateService) {
+              private translate: TranslateService,
+              private hub: NotificationHub) {
+    // Nhà tuyển dụng gửi hoặc sửa đề nghị ở phía họ. Không nghe dòng realtime
+    // thì người dùng ngồi trước một trang nói "đang chuẩn bị đề nghị" trong
+    // lúc lời đề nghị đã nằm sẵn ở backend. Thông báo nào trỏ đúng đơn đang mở
+    // thì đọc lại đơn — không đọc lại tờ CV, nó không đổi theo việc này.
+    effect(() => {
+      const fresh = this.hub.incoming();
+      if (!fresh || !this.isDetail || !this.selectedId) {
+        return;
+      }
+      if (fresh.targetType !== 'APPLICATION' || fresh.targetId !== this.selectedId) {
+        return;
+      }
+      if (!fresh.type.startsWith('OFFER_') && !fresh.type.startsWith('APPLICATION_')) {
+        return;
+      }
+      this.refresh(this.selectedId);
+    });
   }
 
   applicationService: ApplicationService = new ApplicationService(this.http);
@@ -625,7 +646,95 @@ export class ApplicationListComponent implements OnInit {
     });
   }
 
+  // ---------- Lời đề nghị làm việc ----------
+  //
+  // Thẻ đề nghị là một thành phần riêng (app-offer-card): nó mang theo đồng hồ
+  // đếm ngược, hai khung hỏi lại và một bộ màu trạng thái riêng, nhồi hết vào
+  // màn này thì bảng kiểu của màn vượt ngưỡng 10 kB mà Angular đặt cho một
+  // thành phần. Ở đây chỉ còn hai lệnh gọi API.
+
+  /** Nội dung đề nghị, hoặc null khi nhà tuyển dụng chưa gửi. */
+  get offer(): ApplicationOffer | null {
+    return this.detail?.offer ?? null;
+  }
+
+  /**
+   * Đơn đã sang bước đề nghị nhưng tờ nội dung chưa tới.
+   *
+   * Xảy ra khi nhà tuyển dụng đánh giá buổi phỏng vấn là Đạt với bước sau là
+   * đề nghị: trạng thái đơn đi trước, nội dung tới sau. Không nói gì thì trang
+   * này chỉ có một cái tên trạng thái và không ai hiểu phải làm gì.
+   */
+  get offerComing(): boolean {
+    return this.detail?.status === 'OFFER' && !this.offer;
+  }
+
+  /**
+   * Nhận việc. Đơn sang đã tuyển, lời đề nghị sang đã chấp nhận.
+   *
+   * Gửi kèm offerVersion là số bản của ĐỀ NGHỊ (không phải của đơn): nhà tuyển
+   * dụng vừa sửa lương hay đổi ngày thì backend trả 409 thay vì cho nhận một
+   * tờ nội dung đã lỗi thời. onWriteError đọc lại đơn ngay, nên lần bấm sau là
+   * bấm vào nội dung mới.
+   */
+  submitAccept(): void {
+    const row = this.detail;
+    const offer = this.offer;
+    if (!row || !offer || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.applicationService.acceptOffer(row.id, offer.version).subscribe({
+      next: (response: ResponseBackend) => {
+        this.busy = false;
+        if (!response.success) {
+          this.toast.error(response.message);
+          return;
+        }
+        this.toast.success(response.message);
+        this.refresh(row.id);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy = false;
+        this.onWriteError(error, row.id);
+      }
+    });
+  }
+
+  /**
+   * Từ chối đề nghị. Đơn sang bị từ chối với lý do "ứng viên từ chối đề nghị",
+   * và như mọi đơn đã khép lại, phải chờ mười bốn ngày mới nộp lại tin này được.
+   *
+   * Lý do không bắt buộc; không nhập gì thì không gửi trường đó đi.
+   */
+  submitDecline(reason: string): void {
+    const row = this.detail;
+    const offer = this.offer;
+    if (!row || !offer || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.applicationService.declineOffer(row.id, offer.version, reason.trim()).subscribe({
+      next: (response: ResponseBackend) => {
+        this.busy = false;
+        if (!response.success) {
+          this.toast.error(response.message);
+          return;
+        }
+        this.toast.success(response.message);
+        this.refresh(row.id);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy = false;
+        this.onWriteError(error, row.id);
+      }
+    });
+  }
+
   // ---------- Đổi dữ liệu thành chữ đọc được ----------
+
+  /** URL logo đã tải hỏng. Chỉ sống trong một màn, đúng tầm nó cần. */
+  private brokenLogos: Set<string> = new Set<string>();
 
   companyName(row: Application): string {
     return row.company?.tradeName || row.company?.name || '';
@@ -633,6 +742,27 @@ export class ApplicationListComponent implements OnInit {
 
   isVerified(row: Application): boolean {
     return row.company?.verificationStatus === 'VERIFIED';
+  }
+
+  /**
+   * Địa chỉ logo công ty, hoặc rỗng nếu không có gì để hiện.
+   *
+   * Backend trả địa chỉ tuyệt đối trỏ vào /files/{id}/download, và lệnh đó
+   * CÔNG KHAI — không cần token, nên thẻ <img> dùng thẳng được. Nhưng có mã
+   * tệp đã chết (/files/9/download trả 404), nên URL nào tải hỏng thì nhớ lại
+   * và thôi trả về: ô ảnh vỡ của trình duyệt trông như lỗi ứng dụng, còn hai
+   * chữ cái thì trông như một quyết định.
+   */
+  logoUrl(row: Application): string {
+    const url = row.company?.logoUrl ?? '';
+    return url && !this.brokenLogos.has(url) ? url : '';
+  }
+
+  /** Gọi từ (error) của thẻ <img>. Nhớ một lần, không thử lại. */
+  logoFailed(url: string | null | undefined): void {
+    if (url) {
+      this.brokenLogos.add(url);
+    }
   }
 
   /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */

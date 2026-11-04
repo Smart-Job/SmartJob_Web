@@ -1,0 +1,273 @@
+// Style thẻ "Đề nghị làm việc".
+//
+// Bộ nút và bộ chữ phụ lặp lại từ application-list chứ không mượn: style của
+// Angular bị bọc theo từng thành phần, nên .btn khai ở màn kia KHÔNG với tới
+// được các nút trong đây. Lặp lại trong một tệp nhỏ vẫn nhẹ hơn là kéo cả bộ
+// nút ra bảng kiểu toàn cục, nơi mọi trang phải tải nó dù không dùng.
+
+@use '../../../../styles/tokens' as *;
+
+// Chữ phụ của nhóm màn hồ sơ. $muted dùng chung chỉ đạt 4.32:1 trên nền
+// $ground — dưới ngưỡng 4.5:1 cho chữ thường — nên ở đây dùng màu đậm hơn.
+$label: #4A5A3C;
+
+// Khối duy nhất của màn chi tiết có nền nhấn và viền màu thương hiệu. Cố ý:
+// khi có một đề nghị đang chờ, nó là thứ duy nhất trên trang cần người ta làm
+// gì đó, phần còn lại chỉ là thông tin để đối chiếu.
+//
+// Vẫn là một khối bo góc đặt thẳng lên nền trang, không phải hộp trong hộp:
+// màn chi tiết không bọc nội dung trong thẻ trắng nào, nên nó không chồng lớp.
+.of {
+  display: block;
+  margin-top: 22px;
+  padding: 18px 20px 20px;
+  background-color: $tint;
+  border: 1px solid $brand-light;
+  border-radius: 14px;
+}
+
+.of-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+
+  h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: $brand-deep;
+  }
+}
+
+// Trạng thái của chính lời đề nghị, KHÁC viên trạng thái của đơn ở đầu trang:
+// đơn còn ở bước đề nghị trong lúc lời đề nghị đã hết hạn chờ. Dùng viên riêng
+// để hai thứ không đọc lẫn vào nhau.
+.of-state {
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: #1E3A8A;
+  background-color: #DBEAFE;
+
+  &[data-s='EXPIRED'] {
+    color: #9A3412;
+    background-color: #FFEDD5;
+  }
+
+  &[data-s='ACCEPTED'] {
+    color: #166534;
+    background-color: #DCFCE7;
+  }
+
+  &[data-s='DECLINED'] {
+    color: #991B1B;
+    background-color: #FEE2E2;
+  }
+
+  &[data-s='CANCELLED'] {
+    color: #64748B;
+    background-color: #F1F5F9;
+  }
+}
+
+.of-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 24px;
+  margin-top: 16px;
+
+  dt {
+    font-size: 12px;
+    color: $label;
+  }
+
+  dd {
+    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Con số người ta tìm trước nhất trong cả thẻ.
+.of-money {
+  font-size: 16px;
+  color: $brand-deep;
+}
+
+// Đếm ngược khi còn dưới một ngày: dòng riêng, đứng trên mốc giờ đầy đủ.
+.of-soon {
+  display: block;
+  color: #9A3412;
+}
+
+.of-note {
+  margin-top: 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.of-say {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: $label;
+  overflow-wrap: break-word;
+}
+
+.of-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.of-panel {
+  display: block;
+  margin-top: 16px;
+  padding: 15px 16px 16px;
+  background-color: $paper;
+  border: 1px solid $line;
+  border-radius: 12px;
+}
+
+.of-warn {
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #92400E;
+}
+
+.of-f {
+  display: block;
+
+  > span {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $label;
+
+    em {
+      font-size: 11.5px;
+      font-style: normal;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  textarea {
+    width: 100%;
+    margin-top: 5px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $line;
+    border-radius: 9px;
+    resize: vertical;
+
+    &::placeholder {
+      color: $muted;
+    }
+
+    &:focus {
+      border-color: $brand-mid;
+      outline: 0;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: .6;
+    }
+  }
+}
+
+.of-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+/* ---------- Nút ---------- */
+
+.btn {
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: background-color .16s, border-color .16s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+.btn--primary {
+  color: #fff;
+  background-color: $brand-dark;
+  border: 1px solid $brand-dark;
+
+  &:hover:not(:disabled) {
+    background-color: $brand-deep;
+  }
+}
+
+// Từ chối là việc không lấy lại được, nên nút của nó không mang màu thương hiệu.
+.btn--stop {
+  color: #991B1B;
+  background-color: #fff;
+  border: 1px solid #FCA5A5;
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background-color: #B91C1C;
+    border-color: #B91C1C;
+  }
+}
+
+.of-link {
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover:not(:disabled) {
+    color: $ink;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+@media (max-width: 620px) {
+  .of {
+    padding: 15px 16px 17px;
+  }
+}

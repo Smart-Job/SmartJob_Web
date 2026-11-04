@@ -116,7 +116,11 @@
       <nav class="jb-list" [attr.aria-label]="'jobs.listLabel' | translate">
         <ul>
           <li class="jb-row" *ngFor="let job of jobs">
-            <span class="jb-logo" aria-hidden="true">{{ text.initials(job) }}</span>
+            <span class="jb-logo" aria-hidden="true">
+              <img *ngIf="text.logoUrl(job)" [src]="text.logoUrl(job)" alt=""
+                   (error)="text.logoFailed(job.company?.logoUrl)"/>
+              <ng-container *ngIf="!text.logoUrl(job)">{{ text.initials(job) }}</ng-container>
+            </span>
 
             <span class="jb-row-text">
               <b class="jb-row-title" [attr.id]="'job-title-' + job.id">{{ job.title }}</b>
@@ -187,7 +191,11 @@
       <article class="jb-detail">
 
         <header class="jb-head">
-          <span class="jb-logo jb-logo--big" aria-hidden="true">{{ text.initials(job) }}</span>
+          <span class="jb-logo jb-logo--big" aria-hidden="true">
+            <img *ngIf="text.logoUrl(job)" [src]="text.logoUrl(job)" alt=""
+                 (error)="text.logoFailed(job.company?.logoUrl)"/>
+            <ng-container *ngIf="!text.logoUrl(job)">{{ text.initials(job) }}</ng-container>
+          </span>
 
           <div class="jb-head-text">
             <h1>{{ job.title }}</h1>

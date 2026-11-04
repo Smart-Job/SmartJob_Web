@@ -36,6 +36,27 @@ export class ResumeService {
     return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
   }
 
+  /**
+   * Dựng một CV mới từ tệp người dùng tải lên: backend đọc tệp rồi dùng mô
+   * hình ngôn ngữ điền vào các mục. Trả về bản CV đã tạo, cùng dạng với
+   * getResume().
+   *
+   * KHÔNG tự đặt Content-Type. Trình duyệt phải tự ghi, vì nó còn phải kèm
+   * chuỗi ngăn (boundary) của multipart — đặt tay là mất chuỗi đó và backend
+   * không tách nổi tệp ra khỏi thân yêu cầu.
+   *
+   * Một lượt mất lâu hơn mọi lệnh khác trong ứng dụng vì có một lượt gọi mô
+   * hình ở giữa; nơi gọi phải khoá nút và nói rõ là đang chờ.
+   */
+  importResume(file: File): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'resumes/import';
+    this.idToken = this.tokenService.getToken();
+
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<ResponseBackend>(this.apiUrl, form, {headers: buildHeaders(this.idToken)});
+  }
+
   // templateRevisionId chứ không phải id của mẫu: CV gắn vào đúng một BẢN của
   // mẫu, nên quản trị viên sửa mẫu về sau cũng không làm xô lệch CV đã tạo.
   createResume(title: string, templateRevisionId: number): Observable<ResponseBackend> {

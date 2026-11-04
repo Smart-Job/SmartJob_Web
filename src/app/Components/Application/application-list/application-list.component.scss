@@ -239,13 +239,16 @@ $states: (
 // Không khung. Hàng nằm thẳng trên nền giấy, ngăn nhau bằng một đường kẻ —
 // cái hộp trắng bo góc viền xám là thứ làm mọi danh sách trên đời giống nhau.
 .ap-list {
-  border-top: 1px solid $rule;
-  // Kẻ ngang và vệt rê chuột tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào
-  // đúng mép trái của khung chi tiết — qua lại giữa hai màn, dòng chữ không
-  // nhảy ngang.
+  // Dải hàng tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào đúng mép trái của
+  // khung chi tiết — qua lại giữa hai màn, dòng chữ không nhảy ngang.
   margin: 0 -12px;
 
+  // Dải nào cũng tự có viền khép kín nên không cần một vạch kẻ nào giữa chúng;
+  // thứ ngăn chúng ra là khoảng trống.
   ul {
+    display: flex;
+    gap: 10px;
+    flex-direction: column;
     list-style: none;
   }
 }
@@ -258,12 +261,22 @@ $states: (
   flex-wrap: wrap;
   gap: 6px 12px;
   align-items: center;
+  // Mỗi hàng là một DẢI BO GÓC rời, không phải một vạch kẻ trong một khối liền.
+  // Vẫn là dạng hàng — tràn hết bề ngang cột, mật độ không đổi — nhưng đường kẻ
+  // $rule giờ khép lại quanh hàng thay vì chỉ nằm dưới nó, và 10px khoảng trống
+  // giữa các dải làm việc tách bạch mà một vạch 1px không làm nổi.
+  //
+  // KHÔNG tô nền lúc nằm yên: nền màu vẫn là đặc quyền của việc đang chờ người
+  // dùng làm (Luật Nhuộm Nền), và để trống chỗ đó thì vệt rê chuột mới còn nói
+  // được điều gì. Không đổ bóng: hàng không phải tờ CV A4.
   padding: 15px 12px;
-  border-bottom: 1px solid $rule;
-  transition: background-color .14s;
+  border: 1px solid $rule;
+  border-radius: 10px;
+  transition: background-color .14s, border-color .14s;
 
   &:hover {
     background-color: $tint;
+    border-color: $line-hover;
 
     .ap-row-title {
       color: $brand-deep;
@@ -290,7 +303,9 @@ $states: (
   cursor: pointer;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  // inherit chứ không phải 4px: thẻ phủ kín phải bo đúng bằng dải hàng, nếu
+  // không vòng focus vẽ ra một góc vuông chạy ra ngoài góc đã bo của hàng.
+  border-radius: inherit;
 }
 
 .ap-row-text {
@@ -332,6 +347,17 @@ $states: (
   background-color: $tint;
   border: 1px solid $line;
   border-radius: 9px;
+
+  // Logo thật phủ kín ô. Không có logo, hoặc tải hỏng, thì ô này còn lại đúng
+  // hai chữ cái như trước. border-radius: inherit để ảnh theo độ bo của chính
+  // ô đang chứa nó, kể cả bản to.
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
 }
 
 .ap-logo--big {

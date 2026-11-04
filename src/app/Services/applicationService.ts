@@ -1,7 +1,7 @@
 // Gọi API applications: danh sách đơn đã nộp, chi tiết một đơn, CV đã nộp,
-// đổi CV và rút đơn.
+// đổi CV, rút đơn và trả lời lời đề nghị làm việc.
 //
-// Cả năm lệnh đều bắt buộc đăng nhập; gọi khi chưa có token thì backend trả 401.
+// Cả bảy lệnh đều bắt buộc đăng nhập; gọi khi chưa có token thì backend trả 401.
 
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
@@ -64,6 +64,39 @@ export class ApplicationService {
     const body: {version: number; withdrawReason?: string} = {version: version};
     if (reason) {
       body.withdrawReason = reason;
+    }
+    return this.http.post<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
+  }
+
+  /**
+   * Chấp nhận lời đề nghị làm việc. Đơn sang HIRED, offer sang ACCEPTED.
+   *
+   * offerVersion là số bản của OFFER (không phải của đơn), lấy từ lần đọc chi
+   * tiết gần nhất. Nhà tuyển dụng vừa sửa đề nghị thì backend trả 409 — tải lại
+   * đơn và cho người dùng đọc nội dung mới trước khi bấm lần nữa.
+   *
+   * Hết hạn (offer.expired) thì lệnh này trả 400; chỉ còn từ chối được.
+   */
+  acceptOffer(id: number, offerVersion: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'applications/' + id + '/offer/accept';
+    this.idToken = this.tokenService.getToken();
+    return this.http.post<ResponseBackend>(this.apiUrl, {offerVersion: offerVersion},
+      {headers: buildHeaders(this.idToken)});
+  }
+
+  /**
+   * Từ chối lời đề nghị làm việc. Đơn sang REJECTED với lý do
+   * CANDIDATE_DECLINED_OFFER, offer sang DECLINED. Từ chối được cả khi đã hết hạn.
+   *
+   * Như mọi đơn bị từ chối, sau đó phải chờ 14 ngày mới nộp lại tin này được.
+   * Lý do không bắt buộc; không nhập gì thì không gửi trường đó đi.
+   */
+  declineOffer(id: number, offerVersion: number, reason: string): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'applications/' + id + '/offer/decline';
+    this.idToken = this.tokenService.getToken();
+    const body: {offerVersion: number; reason?: string} = {offerVersion: offerVersion};
+    if (reason) {
+      body.reason = reason;
     }
     return this.http.post<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
   }

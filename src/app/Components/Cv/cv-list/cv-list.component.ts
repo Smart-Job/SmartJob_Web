@@ -16,8 +16,10 @@ import {
   ResumeDetail,
   ResumeSummary,
   ResumeTemplate,
+  ResumeVersion,
   toResumeContent
 } from '../../../Models/resume';
+import {FileLimits, FileService} from '../../../Services/fileService';
 import {renderResume} from '../../../Services/resumeRenderer';
 import {ResumeService} from '../../../Services/resumeService';
 import {isFilled} from '../../../Services/resumeValidator';
@@ -35,6 +37,15 @@ const PAGE_H = 1123;
 const BOTTOM_GAP = 24;
 /** Dưới ngưỡng này thì tờ CV bé quá, thà cho cuộn. */
 const MIN_SCALE = .26;
+
+/**
+ * Dự phòng cho lúc chưa lấy được hạn mức thật từ backend. Chỉ dùng để gợi ý
+ * cho hộp chọn tệp và để chặn những tệp quá to một cách vô lý; còn danh sách
+ * đuôi tệp thì KHÔNG đem ra chặn, vì chặn theo con số đoán là chặn oan những
+ * định dạng backend vốn nhận.
+ */
+const FALLBACK_EXT = ['pdf', 'doc', 'docx'];
+const FALLBACK_MAX = 10 * 1024 * 1024;
 
 type ShotState = 'loading' | 'ready' | 'none';
 
@@ -74,7 +85,20 @@ export class CvListComponent implements OnInit {
   confirmId: number = 0;
   busyId: number = 0;
 
+  /** Đang đọc tệp vừa chọn. Khoá cả hai nút ở thanh đầu trong lúc chờ. */
+  importing: boolean = false;
+  /** Hạn mức tải tệp của backend; null là chưa lấy được, lúc đó dùng dự phòng. */
+  limits: FileLimits | null = null;
+
   private templates: {[code: string]: ResumeTemplate} = {};
+  /** Cùng danh mục đó nhưng tra theo revisionId: màn chi tiết chỉ có số này. */
+  private byRevision: {[revisionId: number]: ResumeTemplate} = {};
+  /** Danh mục mẫu đã về chưa — hỏng cũng tính là về, để thôi chờ. */
+  private templatesDone: boolean = false;
+  /** HTML mẫu đã lấy, dùng chung cho nhiều CV đi cùng một mẫu. */
+  private htmlByTemplate: {[templateId: number]: string} = {};
+  /** CV đang chờ danh mục mẫu về để dựng lại hình. */
+  private waiting: {id: number; version: ResumeVersion; code: string; token: number}[] = [];
 
   /**
    * Đánh số lần tải. Bấm trang hoặc tìm kiếm liên tục thì các lệnh lấy chi tiết
@@ -91,6 +115,9 @@ export class CvListComponent implements OnInit {
   }
 
   resumeService: ResumeService = new ResumeService(this.http);
+  fileService: FileService = new FileService(this.http);
+
+  @ViewChild('picker') picker?: ElementRef<HTMLInputElement>;
 
   /** Tỉ lệ tờ CV, đo ra chứ không đặt cứng. 0 nghĩa là chưa đo xong. */
   sheetScale: number = 0;
@@ -168,13 +195,142 @@ export class CvListComponent implements OnInit {
     if (id) {
       this.isDetail = true;
       this.backQuery = this.recallFilters();
+      // Màn chi tiết cũng cần danh mục mẫu: CV không mang HTML thì phải tra
+      // mẫu theo revisionId mới dựng lại được bản xem trước. Thiếu lệnh này là
+      // hàng chờ không bao giờ được xử và tờ giấy đứng im ở "đang tải".
+      this.loadTemplates();
       this.pickOne(id);
       return;
     }
 
     this.loadTemplates();
+    this.loadLimits();
     this.readFilters();
     this.load();
+  }
+
+  // ---------- Dựng CV từ tệp ----------
+
+  /**
+   * Hỏi hạn mức ngay khi vào màn, không đợi tới lúc bấm. Hỏi lúc bấm thì phải
+   * chờ một vòng mạng rồi mới mở được hộp chọn tệp, mà gọi input.click() sau
+   * một lượt chờ như thế là trình duyệt coi như không còn cử chỉ người dùng và
+   * chặn luôn hộp chọn.
+   *
+   * Hỏng thì im lặng: đã có giá trị dự phòng, và backend vẫn là nơi quyết định.
+   */
+  private loadLimits(): void {
+    this.fileService.getLimits().subscribe({
+      next: (response: ResponseBackend) => {
+        const data = response.data as FileLimits | null;
+        if (response.success && data) {
+          this.limits = data;
+        }
+      },
+      error: () => {
+      }
+    });
+  }
+
+  /** Danh sách đuôi tệp cho hộp chọn, dạng ".pdf,.docx". */
+  get accept(): string {
+    const list = this.limits?.allowedDocumentExtensions?.length
+      ? this.limits.allowedDocumentExtensions
+      : FALLBACK_EXT;
+    return list.map(ext => '.' + ext.replace(/^\./, '').toLowerCase()).join(',');
+  }
+
+  onImport(): void {
+    if (this.importing) {
+      return;
+    }
+    this.picker?.nativeElement.click();
+  }
+
+  onPicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    // Xoá giá trị ngay: chọn LẠI đúng tệp vừa chọn thì input không phát change
+    // nữa, và người dùng tưởng nút hỏng. Xoá cả khi lát nữa gửi đi — tệp đã
+    // nằm trong biến file rồi.
+    input.value = '';
+    if (!file || !this.checkFile(file)) {
+      return;
+    }
+    this.importFile(file);
+  }
+
+  /**
+   * Chặn tại chỗ những gì chắc chắn hỏng, để không tốn một lượt chờ dài vô
+   * ích. Nhưng chỉ chặn theo đuôi tệp khi đã BIẾT danh sách thật của backend:
+   * chặn theo danh sách dự phòng là tự khoá mất những định dạng mà backend
+   * nhận nhưng FE chưa kịp biết.
+   */
+  private checkFile(file: File): boolean {
+    const max = this.limits?.maxFileSize ?? FALLBACK_MAX;
+    if (file.size > max) {
+      this.toast.error(this.translate.instant('cvList.importTooBig', {size: this.sizeText(max)}));
+      return false;
+    }
+
+    const allowed = this.limits?.allowedDocumentExtensions ?? [];
+    if (!allowed.length) {
+      return true;
+    }
+    const ext = (file.name.split('.').pop() ?? '').toLowerCase();
+    const list = allowed.map(value => value.replace(/^\./, '').toLowerCase());
+    if (!list.includes(ext)) {
+      this.toast.error(this.translate.instant('cvList.importWrongType', {types: list.join(', ')}));
+      return false;
+    }
+    return true;
+  }
+
+  private importFile(file: File): void {
+    this.importing = true;
+    this.resumeService.importResume(file).subscribe({
+      next: (response: ResponseBackend) => {
+        this.importing = false;
+        const detail = response.data as ResumeDetail | null;
+        if (!response.success || !detail?.id) {
+          this.toast.error(response.message || this.translate.instant('cvList.importFailed'));
+          return;
+        }
+        this.toast.success(this.translate.instant('cvList.imported'));
+        // Sang thẳng màn sửa, không về danh sách: máy đọc được tới đâu thì
+        // người ta phải xem lại tới đó. Không ai nên để một bản CV máy tự điền
+        // đi ứng tuyển mà chưa đọc lại lần nào.
+        //
+        // Nhưng màn sửa dựng trang từ detail.version, nên thiếu bản nội dung
+        // là nó gãy ngay chỗ đọc version.templateHtml. Nhánh đó chưa thử được
+        // trên dữ liệu thật, nên nếu thiếu thì đưa về màn xem — màn đó đã tự
+        // xử lý được chỗ thiếu bằng ô "chưa có nội dung để xem trước".
+        this.router.navigate(detail.version ? ['/cv/edit', detail.id] : ['/cv/mine', detail.id]);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.importing = false;
+        this.toast.error(this.importError(error));
+      }
+    });
+  }
+
+  /**
+   * Thông điệp của backend đã bằng tiếng Việt và chỉ đúng chỗ sai, nên ưu tiên
+   * dùng nguyên văn; chỉ viết lại những mã mà người dùng tự xử lý được.
+   */
+  private importError(error: HttpErrorResponse): string {
+    const sent = error.error?.message ?? '';
+    if (error.status === 0) {
+      return this.translate.instant('common.networkError');
+    }
+    if (error.status === 503) {
+      return this.translate.instant('cvList.importBusy');
+    }
+    return sent || this.translate.instant('cvList.importFailed');
+  }
+
+  private sizeText(bytes: number): string {
+    return Math.round(bytes / (1024 * 1024)) + ' MB';
   }
 
   /**
@@ -213,7 +369,10 @@ export class CvListComponent implements OnInit {
           this.shots[id] = this.sanitizer.bypassSecurityTrustHtml(html);
           this.shotState[id] = 'ready';
         } else {
-          this.shotState[id] = 'none';
+          // Màn chi tiết không có mã mẫu (bản đầy đủ không mang trường đó), nên
+          // chỉ tra được theo revisionId.
+          this.shotState[id] = 'loading';
+          this.recoverShot(id, detail.version, '', token);
         }
         this.scheduleFit();
       },
@@ -325,9 +484,16 @@ export class CvListComponent implements OnInit {
       next: (response: ResponseBackend) => {
         for (const template of (response.data?.items ?? []) as ResumeTemplate[]) {
           this.templates[template.code] = template;
+          this.byRevision[template.revisionId] = template;
         }
+        this.templatesDone = true;
+        this.flushWaiting();
       },
       error: () => {
+        // Hỏng cũng phải báo xong, không thì những CV đang chờ đứng im mãi ở
+        // trạng thái "đang tải".
+        this.templatesDone = true;
+        this.flushWaiting();
       }
     });
   }
@@ -376,9 +542,12 @@ export class CvListComponent implements OnInit {
           if (html) {
             this.shots[item.id] = this.sanitizer.bypassSecurityTrustHtml(html);
             this.shotState[item.id] = 'ready';
-          } else {
-            this.shotState[item.id] = 'none';
+            return;
           }
+          // Hết cả hai nguồn thì đi lấy lại HTML mẫu, đừng bỏ cuộc: màn sửa CV
+          // vẫn dựng được đúng bản này, nên danh sách bỏ trống là nó tự nói
+          // sai về chính dữ liệu đang có.
+          this.recoverShot(item.id, detail.version, item.templateCode, token);
         },
         error: () => {
           if (token === this.loadToken) {
@@ -386,6 +555,85 @@ export class CvListComponent implements OnInit {
           }
         }
       });
+    }
+  }
+
+  /**
+   * Dựng lại bản xem trước cho một CV không mang theo HTML nào.
+   *
+   * Vì sao có chuyện đó: backend chỉ trả templateHtml ở BẢN ĐẦU TIÊN của một
+   * CV, còn bản do mỗi lần lưu sinh ra thì trường ấy rỗng; mà version.html chỉ
+   * có nếu lần lưu đó thực sự ghi HTML. Hết hai nguồn là danh sách trắng trơn
+   * trong khi màn sửa vẫn mở ra bình thường, vì màn sửa có đúng chuỗi gỡ này.
+   *
+   * Tra mẫu theo MÃ trước, theo revisionId sau. Mã lấy từ dòng danh sách nên
+   * luôn trỏ tới mẫu hiện hành; còn revisionId thì có thể trỏ vào một bản đã
+   * bị thay, và danh mục chỉ giữ bản mới nhất của mỗi mẫu. Bản xem trước lấy
+   * theo bản mới cũng hơn hẳn một ô trống — các dấu data-field vẫn như cũ.
+   */
+  private recoverShot(id: number, version: ResumeVersion | undefined,
+                      code: string, token: number): void {
+    if (!version) {
+      this.shotState[id] = 'none';
+      return;
+    }
+    if (!this.templatesDone) {
+      this.waiting.push({id: id, version: version, code: code, token: token});
+      return;
+    }
+
+    const template = (code ? this.templates[code] : undefined)
+      ?? this.byRevision[version.templateRevisionId];
+    if (!template) {
+      this.shotState[id] = 'none';
+      return;
+    }
+
+    const cached = this.htmlByTemplate[template.id];
+    if (cached) {
+      this.paintShot(id, version, cached, token);
+      return;
+    }
+
+    this.resumeService.getTemplate(template.id).subscribe({
+      next: (response: ResponseBackend) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        const html = (response.data as ResumeTemplate | undefined)?.templateHtml ?? '';
+        if (!html) {
+          this.shotState[id] = 'none';
+          return;
+        }
+        this.htmlByTemplate[template.id] = html;
+        this.paintShot(id, version, html, token);
+      },
+      error: () => {
+        if (token === this.loadToken) {
+          this.shotState[id] = 'none';
+        }
+      }
+    });
+  }
+
+  private paintShot(id: number, version: ResumeVersion, templateHtml: string, token: number): void {
+    if (token !== this.loadToken) {
+      return;
+    }
+    const html = renderResume(templateHtml, toResumeContent(version));
+    this.shots[id] = this.sanitizer.bypassSecurityTrustHtml(html);
+    this.shotState[id] = 'ready';
+    this.scheduleFit();
+  }
+
+  /** Danh mục mẫu vừa về: xử nốt những CV đã xếp hàng chờ nó. */
+  private flushWaiting(): void {
+    const queue = this.waiting;
+    this.waiting = [];
+    for (const row of queue) {
+      if (row.token === this.loadToken) {
+        this.recoverShot(row.id, row.version, row.code, row.token);
+      }
     }
   }
 

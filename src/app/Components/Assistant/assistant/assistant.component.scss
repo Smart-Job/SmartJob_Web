@@ -518,6 +518,19 @@ $layer: 950;
   font-size: 12.5px;
 }
 
+// Logo bé đi liền trước tên công ty. Thẻ hẹp 224px nên không có chỗ cho một ô
+// logo riêng; 14px nằm trong dòng chữ là vừa đủ để nhận ra thương hiệu. Không
+// có logo thì dòng này y như trước, không chừa một khoảng trống nào.
+.ag-card-logo {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  object-fit: cover;
+  vertical-align: -3px;
+  border-radius: 3px;
+}
+
 .ag-card-foot {
   display: flex;
   gap: 8px;

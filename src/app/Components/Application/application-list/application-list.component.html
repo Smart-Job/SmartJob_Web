@@ -76,7 +76,11 @@
       <nav class="ap-list" [attr.aria-label]="'apps.listLabel' | translate">
         <ul>
           <li class="ap-row" *ngFor="let row of items">
-            <span class="ap-logo" aria-hidden="true">{{ initials(row) }}</span>
+            <span class="ap-logo" aria-hidden="true">
+              <img *ngIf="logoUrl(row)" [src]="logoUrl(row)" alt=""
+                   (error)="logoFailed(row.company?.logoUrl)"/>
+              <ng-container *ngIf="!logoUrl(row)">{{ initials(row) }}</ng-container>
+            </span>
 
             <span class="ap-row-text">
               <b class="ap-row-title" [attr.id]="'app-title-' + row.id">{{ row.postTitle }}</b>
@@ -129,7 +133,11 @@
       <article class="ap-detail">
 
         <header class="ap-head">
-          <span class="ap-logo ap-logo--big" aria-hidden="true">{{ initials(row) }}</span>
+          <span class="ap-logo ap-logo--big" aria-hidden="true">
+            <img *ngIf="logoUrl(row)" [src]="logoUrl(row)" alt=""
+                 (error)="logoFailed(row.company?.logoUrl)"/>
+            <ng-container *ngIf="!logoUrl(row)">{{ initials(row) }}</ng-container>
+          </span>
 
           <div class="ap-head-text">
             <h1>
@@ -162,6 +170,20 @@
           {{ (row.status === 'WITHDRAWN' ? 'apps.stoppedByMe' : 'apps.stoppedByEmployer') | translate }}
           <ng-container *ngIf="row.statusChangedAt"> · {{ dateText(row.statusChangedAt) }}</ng-container>
         </p>
+
+        <!-- Lời đề nghị làm việc. Đặt ngay dưới vạch tiến trình chứ không
+             nhét xuống cuối: khi có một đề nghị đang chờ, nó là thứ duy nhất
+             trên trang này cần người ta làm gì đó. -->
+        <app-offer-card *ngIf="offer as sent" [offer]="sent"
+                        [canRespond]="!!row.canRespondOffer" [busy]="busy"
+                        (accept)="submitAccept()"
+                        (decline)="submitDecline($event)"></app-offer-card>
+
+        <!-- Trạng thái đã sang bước đề nghị nhưng tờ nội dung chưa tới. -->
+        <section class="ap-note" *ngIf="offerComing">
+          <h3>{{ 'apps.offer.title' | translate }}</h3>
+          <p>{{ 'apps.offer.coming' | translate }}</p>
+        </section>
 
         <dl class="ap-facts">
           <div>

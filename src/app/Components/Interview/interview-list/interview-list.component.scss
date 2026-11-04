@@ -296,13 +296,16 @@ $stop-fg: #991B1B;
 // cái hộp trắng bo góc viền xám là thứ làm mọi danh sách trên đời giống nhau.
 // Danh sách cũng không dính trần và không cuộn riêng: cả trang cuộn một nhịp.
 .iv-list {
-  border-top: 1px solid $rule;
-  // Kẻ ngang và vệt rê chuột tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào
-  // đúng mép trái của khung chi tiết — qua lại giữa hai màn, dòng chữ không
-  // nhảy ngang.
+  // Dải hàng tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào đúng mép trái của
+  // khung chi tiết — qua lại giữa hai màn, dòng chữ không nhảy ngang.
   margin: 0 -12px;
 
+  // Dải nào cũng tự có viền khép kín nên không cần một vạch kẻ nào giữa chúng;
+  // thứ ngăn chúng ra là khoảng trống.
   ul {
+    display: flex;
+    gap: 10px;
+    flex-direction: column;
     list-style: none;
   }
 }
@@ -315,12 +318,22 @@ $stop-fg: #991B1B;
   flex-wrap: wrap;
   gap: 6px 14px;
   align-items: center;
+  // Mỗi hàng là một DẢI BO GÓC rời, không phải một vạch kẻ trong một khối liền.
+  // Vẫn là dạng hàng — tràn hết bề ngang cột, mật độ không đổi — nhưng đường kẻ
+  // $rule giờ khép lại quanh hàng thay vì chỉ nằm dưới nó, và 10px khoảng trống
+  // giữa các dải làm việc tách bạch mà một vạch 1px không làm nổi.
+  //
+  // KHÔNG tô nền lúc nằm yên: nền màu vẫn là đặc quyền của việc đang chờ người
+  // dùng làm (Luật Nhuộm Nền), và để trống chỗ đó thì vệt rê chuột mới còn nói
+  // được điều gì. Không đổ bóng: hàng không phải tờ CV A4.
   padding: 15px 12px;
-  border-bottom: 1px solid $rule;
-  transition: background-color .14s;
+  border: 1px solid $rule;
+  border-radius: 10px;
+  transition: background-color .14s, border-color .14s;
 
   &:hover {
     background-color: $tint;
+    border-color: $line-hover;
 
     .iv-row-title {
       color: $brand-deep;
@@ -373,7 +386,9 @@ $stop-fg: #991B1B;
   cursor: pointer;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  // inherit chứ không phải 4px: thẻ phủ kín phải bo đúng bằng dải hàng, nếu
+  // không vòng focus vẽ ra một góc vuông chạy ra ngoài góc đã bo của hàng.
+  border-radius: inherit;
 }
 
 .iv-row-text {
@@ -466,6 +481,30 @@ $stop-fg: #991B1B;
   display: flex;
   gap: 14px;
   align-items: flex-start;
+}
+
+// Cùng một ô như .jb-logo--big của màn tin tuyển dụng: hai màn nói về cùng
+// một công ty thì phải nhận ra nó bằng cùng một hình.
+.iv-logo {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 12px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
 }
 
 .iv-head-text {

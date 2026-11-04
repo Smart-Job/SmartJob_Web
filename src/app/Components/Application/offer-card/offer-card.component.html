@@ -1,0 +1,94 @@
+<section class="of">
+
+  <header class="of-head">
+    <h3>{{ 'apps.offer.title' | translate }}</h3>
+    <span class="of-state" [attr.data-s]="stateKey">
+      {{ 'apps.offer.state.' + stateKey | translate }}
+    </span>
+  </header>
+
+  <dl class="of-facts">
+    <div>
+      <dt>{{ 'apps.offer.position' | translate }}</dt>
+      <dd>{{ offer.position }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'apps.offer.salary' | translate }}</dt>
+      <dd class="of-money">{{ moneyText }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'apps.offer.startDate' | translate }}</dt>
+      <dd>{{ startText }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'apps.offer.expiresAt' | translate }}</dt>
+      <!-- Còn dưới một ngày thì một mốc giờ không nói lên điều gì: đổi sang
+           đếm ngược, nhưng vẫn để nguyên mốc ở dòng dưới để người ta sắp được
+           lịch của mình. -->
+      <dd>
+        <b class="of-soon" *ngIf="soon">{{ leftText }}</b>
+        <span>{{ expiresText }}</span>
+      </dd>
+    </div>
+  </dl>
+
+  <!-- Ghi chú do nhà tuyển dụng nhập: giữ xuống dòng bằng CSS, không đổ vào
+       innerHTML để nó không thành thẻ HTML trong trang. -->
+  <p class="of-note" *ngIf="offer.note">{{ offer.note }}</p>
+
+  <p class="of-say" *ngIf="expired">{{ 'apps.offer.expiredHint' | translate }}</p>
+  <p class="of-say" *ngIf="offer.status === 'ACCEPTED'">{{ 'apps.offer.accepted' | translate }}</p>
+  <p class="of-say" *ngIf="offer.status === 'DECLINED'">
+    {{ 'apps.offer.declined' | translate }}
+    <ng-container *ngIf="offer.declineReason"> · {{ offer.declineReason }}</ng-container>
+  </p>
+  <p class="of-say" *ngIf="offer.status === 'CANCELLED'">{{ 'apps.offer.cancelled' | translate }}</p>
+
+  <div class="of-acts" *ngIf="canDecline && !acceptOpen && !declineOpen">
+    <button type="button" class="btn btn--primary" *ngIf="canRespond"
+            [disabled]="busy" (click)="openAccept()">
+      {{ 'apps.offer.accept' | translate }}
+    </button>
+    <button type="button" class="btn btn--stop" [disabled]="busy" (click)="openDecline()">
+      {{ 'apps.offer.decline' | translate }}
+    </button>
+  </div>
+
+  <!-- Nhận việc là một lời cam kết, không phải một lần bấm: hỏi lại, và đưa
+       con trỏ vào chính khung hỏi để người dùng bàn phím nghe được câu hỏi. -->
+  <div class="of-panel" *ngIf="acceptOpen" #acceptPanel
+       tabindex="-1" role="alertdialog" aria-live="assertive"
+       [attr.aria-label]="'apps.offer.accept' | translate">
+    <p class="of-warn">{{ 'apps.offer.acceptWarn' | translate }}</p>
+    <div class="of-panel-foot">
+      <button type="button" class="btn btn--primary" [disabled]="busy" (click)="sendAccept()">
+        {{ (busy ? 'apps.saving' : 'apps.offer.acceptSend') | translate }}
+      </button>
+      <button type="button" class="of-link" [disabled]="busy" (click)="closePanels()">
+        {{ 'common.cancel' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <form class="of-panel" *ngIf="declineOpen" (ngSubmit)="sendDecline()">
+    <p class="of-warn">{{ 'apps.offer.declineWarn' | translate }}</p>
+    <label class="of-f">
+      <span>
+        {{ 'apps.offer.declineWhy' | translate }}
+        <em>{{ declineReason.length }}/{{ reasonMax }}</em>
+      </span>
+      <textarea [(ngModel)]="declineReason" name="declineReason" rows="3" [attr.maxlength]="reasonMax"
+                [disabled]="busy"
+                [placeholder]="'apps.offer.declineWhyHint' | translate"></textarea>
+    </label>
+    <div class="of-panel-foot">
+      <button type="submit" class="btn btn--stop" [disabled]="busy">
+        {{ (busy ? 'apps.saving' : 'apps.offer.declineSend') | translate }}
+      </button>
+      <button type="button" class="of-link" [disabled]="busy" (click)="closePanels()">
+        {{ 'common.cancel' | translate }}
+      </button>
+    </div>
+  </form>
+
+</section>

@@ -43,6 +43,22 @@
       <div class="ed-sheet" #host></div>
 
       <div class="ed-tools" *ngIf="bar" [style.top.px]="bar.top" [style.left.px]="bar.left">
+        <!-- Tay cầm kéo: nắm vào đây rồi rê lên xuống để đổi thứ tự phần tử
+             trong mục. Chuột được bắt về chính nút này (setPointerCapture) nên
+             rê ra ngoài tờ CV cũng không rơi cú kéo. -->
+        <button type="button" class="ed-grip" *ngIf="bar.canMove"
+                [title]="'cvEdit.dragItem' | translate"
+                (pointerdown)="onItemDragStart($event)"
+                (pointermove)="onItemDragMove($event)"
+                (pointerup)="onItemDragEnd($event)"
+                (pointercancel)="onItemDragEnd($event)">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+            <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+            <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+          </svg>
+        </button>
+
         <button type="button" *ngIf="bar.canAdd" (click)="onAdd()" [title]="'cvEdit.add' | translate">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
             <path d="M8 3.5v9M3.5 8h9"/>
@@ -65,6 +81,92 @@
     </div>
 
     <aside class="ed-side">
+
+      <!-- Bảng sắp xếp: mẫu CV do quản trị viên chốt, nhưng thứ tự mục là việc
+           riêng của từng người — sinh viên cần học vấn lên trước, người đi làm
+           8 năm thì ngược lại. Kéo thẻ trong một khối, sang khối khác, hoặc
+           xuống ô ẩn. Mẫu không bị sửa; cách xếp này chỉ của CV này. -->
+      <section class="ed-panel" *ngIf="plan.zones.length">
+        <button type="button" class="ed-fold" (click)="arrangeOpen = !arrangeOpen"
+                [attr.aria-expanded]="arrangeOpen">
+          <h2>{{ 'cvEdit.arrangeTitle' | translate }}</h2>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+               [class.is-open]="arrangeOpen">
+            <path d="m4 6 4 4 4-4"/>
+          </svg>
+        </button>
+
+        <div *ngIf="arrangeOpen" cdkDropListGroup>
+          <p class="ed-panel-note">{{ 'cvEdit.arrangeNote' | translate }}</p>
+
+          <div class="ed-zone" *ngFor="let codes of plan.zones; let zi = index">
+            <p class="ed-zone-name">{{ zoneLabel(zi) }}</p>
+
+            <div class="ed-zone-list" cdkDropList [cdkDropListData]="codes"
+                 (cdkDropListDropped)="onZoneDrop($event)">
+
+              <div class="ed-chip" *ngFor="let code of codes; let i = index" cdkDrag>
+                <span class="ed-chip-grip" cdkDragHandle tabindex="0" role="button"
+                      [attr.data-handle]="'z-' + code"
+                      [title]="'cvEdit.gripHint' | translate"
+                      [attr.aria-label]="('cvEdit.gripHint' | translate) + ' — ' + sectionName(code)"
+                      (keydown)="onChipKey($event, codes, i)">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                    <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                    <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                  </svg>
+                </span>
+
+                <b>{{ sectionName(code) }}</b>
+
+                <button type="button" class="ed-chip-x" (click)="hideSection(codes, i)"
+                        [title]="'cvEdit.hideSection' | translate"
+                        [attr.aria-label]="('cvEdit.hideSection' | translate) + ' — ' + sectionName(code)">
+                  &#10005;
+                </button>
+              </div>
+
+              <p class="ed-zone-empty" *ngIf="!codes.length">{{ 'cvEdit.zoneEmpty' | translate }}</p>
+            </div>
+          </div>
+
+          <div class="ed-zone">
+            <p class="ed-zone-name">{{ 'cvEdit.hiddenZone' | translate }}</p>
+
+            <div class="ed-zone-list ed-zone-list--off" cdkDropList
+                 [cdkDropListData]="plan.hidden" (cdkDropListDropped)="onZoneDrop($event)">
+
+              <div class="ed-chip ed-chip--off" *ngFor="let code of plan.hidden; let i = index" cdkDrag>
+                <span class="ed-chip-grip" cdkDragHandle tabindex="0" role="button"
+                      [attr.data-handle]="'z-' + code"
+                      [title]="'cvEdit.gripHint' | translate"
+                      [attr.aria-label]="('cvEdit.gripHint' | translate) + ' — ' + sectionName(code)"
+                      (keydown)="onChipKey($event, plan.hidden, i)">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+                    <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+                    <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+                  </svg>
+                </span>
+
+                <b>{{ sectionName(code) }}</b>
+
+                <button type="button" class="ed-chip-add" (click)="showSection(i)"
+                        [title]="'cvEdit.showSection' | translate"
+                        [attr.aria-label]="('cvEdit.showSection' | translate) + ' — ' + sectionName(code)">
+                  +
+                </button>
+              </div>
+
+              <p class="ed-zone-empty" *ngIf="!plan.hidden.length">
+                {{ 'cvEdit.hiddenEmpty' | translate }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section class="ed-panel ed-panel--bad" *ngIf="problems.length">
         <h2>{{ 'cvEdit.problems' | translate }}</h2>

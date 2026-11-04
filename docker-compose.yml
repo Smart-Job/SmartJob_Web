@@ -1,0 +1,32 @@
+# App ỨNG VIÊN. Một dịch vụ duy nhất: nginx phục vụ bản build tĩnh.
+#
+# Backend KHÔNG nằm trong tệp này — nó đã chạy sẵn ở nơi khác, và app chỉ cần
+# biết URL của nó qua biến API_BASE_URL.
+#
+# Không khai `version:`: Compose v2 bỏ khoá đó và sẽ cảnh báo nếu còn.
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: smartjob-web:latest
+    container_name: smartjob-web
+    restart: unless-stopped
+
+    environment:
+      # Chỉ GỐC của backend, KHÔNG kèm /api/v1 — docker-entrypoint.sh tự nối
+      # thêm. Điền cả đuôi vào đây là ra .../api/v1/api/v1/.
+      API_BASE_URL: ${API_BASE_URL:-https://api.phhjob.click}
+
+    ports:
+      # Cổng ngoài đổi được bằng biến, khỏi sửa tệp khi ba app chạy cùng máy.
+      - "${WEB_PORT:-8080}:80"
+
+    healthcheck:
+      # wget có sẵn trong busybox của nginx:alpine, không phải cài thêm.
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

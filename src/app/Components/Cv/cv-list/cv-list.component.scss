@@ -73,6 +73,58 @@ $label: #4A5A3C;
   color: $label;
 }
 
+// Cụm nút bên phải thanh đầu: hai nút trên một hàng, lời nhắn chờ xuống dòng
+// dưới chúng. Lời nhắn không được đứng cạnh nút, nó dài hơn cả hai nút cộng
+// lại và sẽ đẩy chúng ra khỏi lề.
+.cl-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+  flex: none;
+  // Lời nhắn chờ dài gần hai dòng; không có trần này thì nó kéo cả thanh đầu
+  // rộng ra và đẩy tiêu đề xuống hàng dưới.
+  max-width: 340px;
+}
+
+.cl-acts-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+// Ô chọn tệp không bao giờ hiện: nút thật là <button> bên cạnh. Không dùng
+// display: none — Safari có lúc không mở hộp chọn của một input đã bị gỡ khỏi
+// luồng vẽ. Giấu bằng cách đặt nó ở kích thước 0 và cho ra ngoài tầm nhìn.
+.cl-file {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cl-note {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: $label;
+  text-align: right;
+}
+
+// Màn trống thì hai nút ngang hàng và canh giữa, lời nhắn xuống dòng dưới.
+.cl-empty-acts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.cl-empty .cl-note {
+  margin-top: 14px;
+  text-align: center;
+}
+
 .cl-empty {
   max-width: 560px;
   padding: 44px $edge 48px;
@@ -140,11 +192,12 @@ $label: #4A5A3C;
 }
 
 .cl-rows {
+  display: flex;
+  gap: 10px;
+  flex-direction: column;
   list-style: none;
-  border-top: 1px solid $rule;
-  // Kẻ ngang và vệt rê chuột tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào
-  // đúng mép trái của khung chi tiết — qua lại giữa hai màn, dòng chữ không
-  // nhảy ngang.
+  // Dải hàng tràn rộng hơn chữ một nhịp, còn chữ thì lùi vào đúng mép trái của
+  // khung chi tiết — qua lại giữa hai màn, dòng chữ không nhảy ngang.
   margin: 0 -12px;
 }
 
@@ -156,12 +209,22 @@ $label: #4A5A3C;
   flex-wrap: wrap;
   gap: 6px 14px;
   align-items: center;
+  // Mỗi hàng là một DẢI BO GÓC rời, không phải một vạch kẻ trong một khối liền.
+  // Vẫn là dạng hàng — tràn hết bề ngang cột, mật độ không đổi — nhưng đường kẻ
+  // $rule giờ khép lại quanh hàng thay vì chỉ nằm dưới nó, và 10px khoảng trống
+  // giữa các dải làm việc tách bạch mà một vạch 1px không làm nổi.
+  //
+  // KHÔNG tô nền lúc nằm yên: nền màu vẫn là đặc quyền của việc đang chờ người
+  // dùng làm (Luật Nhuộm Nền), và để trống chỗ đó thì vệt rê chuột mới còn nói
+  // được điều gì. Không đổ bóng: hàng không phải tờ CV A4.
   padding: 14px 12px;
-  border-bottom: 1px solid $rule;
-  transition: background-color .14s;
+  border: 1px solid $rule;
+  border-radius: 10px;
+  transition: background-color .14s, border-color .14s;
 
   &:hover {
     background-color: $tint;
+    border-color: $line-hover;
 
     .cl-thumb {
       outline: 2px solid $brand-dark;
@@ -204,7 +267,9 @@ $label: #4A5A3C;
   cursor: pointer;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  // inherit chứ không phải 4px: thẻ phủ kín phải bo đúng bằng dải hàng, nếu
+  // không vòng focus vẽ ra một góc vuông chạy ra ngoài góc đã bo của hàng.
+  border-radius: inherit;
 }
 
 // Đường về là một liên kết, không phải một nút: màu và cỡ lấy từ .cl-link,

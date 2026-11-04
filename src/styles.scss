@@ -170,3 +170,24 @@ app-end-page {
     display: none !important;
   }
 }
+
+/* ---------- Kéo thả (Angular CDK) ---------- */
+
+// Thẻ bay theo con trỏ được CDK gắn thẳng vào <body>, ngoài cây của component,
+// nên luật cho nó PHẢI nằm ở đây: viết trong component thì nó mang thuộc tính
+// riêng của component và không khớp với thẻ nào cả.
+.cdk-drag-preview {
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(18, 25, 11, .2);
+}
+
+// Chỗ trống mà thẻ sẽ rơi vào.
+.cdk-drag-placeholder {
+  opacity: .35;
+}
+
+// Các thẻ còn lại trượt sang nhường chỗ thay vì nhảy cóc.
+.cdk-drag-animating,
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform .2s cubic-bezier(0, 0, .2, 1);
+}

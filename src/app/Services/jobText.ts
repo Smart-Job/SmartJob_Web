@@ -2,8 +2,12 @@
 // mức lương, kinh nghiệm, hạn nộp.
 //
 // Màn tìm việc và trang chủ cùng hiện một tin, nên cách đọc phải giống hệt
-// nhau — gom về đây để sửa một chỗ là cả hai đổi theo. Lớp này chỉ định dạng,
-// không gọi lệnh nào và không giữ trạng thái gì.
+// nhau — gom về đây để sửa một chỗ là cả hai đổi theo. Lớp này chỉ định dạng
+// và không gọi lệnh nào.
+//
+// Nó giữ đúng MỘT thứ trạng thái: danh sách URL logo đã tải hỏng. Thứ đó phải
+// nằm cạnh logoUrl() mới có nghĩa, và nó chỉ sống trong một màn vì mỗi màn tự
+// dựng một bản JobText.
 
 import {TranslateService} from '@ngx-translate/core';
 import {Job} from '../Models/job';
@@ -14,12 +18,38 @@ export class JobText {
   constructor(private translate: TranslateService) {
   }
 
+  /** URL ảnh đã tải hỏng. Chỉ sống trong một màn, đúng tầm nó cần. */
+  private broken: Set<string> = new Set<string>();
+
   companyName(job: Job): string {
     return job.company?.tradeName || job.company?.name || '';
   }
 
   isVerified(job: Job): boolean {
     return job.company?.verificationStatus === 'VERIFIED';
+  }
+
+  /**
+   * Địa chỉ logo công ty, hoặc chuỗi rỗng nếu không có gì để hiện.
+   *
+   * Backend trả địa chỉ tuyệt đối trỏ vào /files/{id}/download, và lệnh đó
+   * CÔNG KHAI — không cần token, nên thẻ <img> dùng thẳng được.
+   *
+   * Nhưng có mã tệp đã chết: /files/9/download trả 404. Nên URL nào tải hỏng
+   * thì nhớ lại và thôi trả về, để chỗ gọi rơi về hai chữ cái đầu thay vì hiện
+   * một ô ảnh vỡ — biểu tượng ảnh vỡ của trình duyệt trông như lỗi của ứng
+   * dụng, còn hai chữ cái thì trông như một quyết định.
+   */
+  logoUrl(job: Job): string {
+    const url = job.company?.logoUrl ?? '';
+    return url && !this.broken.has(url) ? url : '';
+  }
+
+  /** Gọi từ (error) của thẻ <img>. Nhớ một lần, không thử lại. */
+  logoFailed(url: string | null | undefined): void {
+    if (url) {
+      this.broken.add(url);
+    }
   }
 
   /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */

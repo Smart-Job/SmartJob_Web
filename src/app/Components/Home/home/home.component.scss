@@ -471,6 +471,17 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
   background-color: $tint;
   border: 1px solid $line;
   border-radius: 12px;
+
+  // Logo thật phủ kín ô. Không có logo, hoặc tải hỏng, thì ô này còn lại đúng
+  // hai chữ cái như trước. border-radius: inherit để ảnh theo độ bo của chính
+  // ô đang chứa nó, kể cả bản to.
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
 }
 
 // Điểm phù hợp — thứ duy nhất trên thẻ dùng màu nền đặc, để mắt bắt ngay.
@@ -581,7 +592,7 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
 /* ---------- Dải kêu gọi ---------- */
 
 .cta {
-  padding: 20px 0 60px;
+  padding: 20px 0 56px;
 }
 
 .cta-inner {

@@ -47,6 +47,43 @@ export type ApplicationStatus =
  */
 export const STATUS_TRACK: ApplicationStatus[] = ['APPLIED', 'REVIEWING', 'INTERVIEW', 'OFFER', 'HIRED'];
 
+/**
+ * Trạng thái một lời đề nghị làm việc.
+ *
+ * CANCELLED là khi đơn rời OFFER trước lúc ứng viên trả lời — nhà tuyển dụng
+ * từ chối đơn, hoặc chính ứng viên rút hồ sơ.
+ */
+export type OfferStatus = 'SENT' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+
+/**
+ * Nội dung lời đề nghị làm việc. Chỉ có ở API chi tiết đơn, không có ở danh sách.
+ *
+ * Trường null không được backend trả về, nên tất cả để tuỳ chọn trừ những thứ
+ * luôn có khi offer tồn tại.
+ */
+export interface ApplicationOffer {
+  id: number;
+  position: string;
+  /** VND / tháng (gross). Số thô, FE tự định dạng. */
+  salary: number;
+  /** yyyy-MM-dd, KHÔNG có giờ và múi giờ — đừng đẩy qua new Date() rồi lấy giờ. */
+  startDate: string;
+  note?: string;
+  /** ISO-8601 UTC. Hạn ứng viên phải trả lời. */
+  expiresAt: string;
+  status: OfferStatus;
+  /**
+   * true khi status = SENT và đã quá expiresAt. Hết hạn thì ứng viên KHÔNG
+   * chấp nhận được nữa, nhưng vẫn từ chối được; nhà tuyển dụng gửi lại hạn mới.
+   */
+  expired: boolean;
+  sentAt?: string;
+  respondedAt?: string;
+  declineReason?: string;
+  /** Số bản của offer. Gửi lại trong offerVersion khi chấp nhận / từ chối. */
+  version: number;
+}
+
 export interface ApplicationCompany {
   id: number;
   name: string;
@@ -58,7 +95,7 @@ export interface ApplicationCompany {
 /** Một mốc trong lịch sử đơn. Backend chỉ trả khi lấy chi tiết. */
 export interface ApplicationHistory {
   id: number;
-  /** SUBMITTED | STATUS_CHANGED | RESUME_CHANGED | WITHDRAWN */
+  /** SUBMITTED | STATUS_CHANGED | RESUME_CHANGED | WITHDRAWN | OFFER_SENT */
   action: string;
   fromStatus: ApplicationStatus | null;
   toStatus: ApplicationStatus | null;
@@ -121,6 +158,19 @@ export interface Application {
   interviewSummary: InterviewSummary | null;
   previousApplications: Application[] | null;
   histories: ApplicationHistory[] | null;
+
+  /**
+   * Lời đề nghị làm việc. CHỈ có ở applications/{id} và response của các lệnh
+   * ghi — applications/search không trả, nên đừng đọc nó từ một hàng danh sách.
+   *
+   * Vắng mặt khi nhà tuyển dụng chưa gửi nội dung đề nghị, kể cả lúc đơn đã
+   * sang OFFER (đánh giá phỏng vấn nextStep = OFFER đẩy đơn đi trước, nội dung
+   * tới sau).
+   */
+  offer?: ApplicationOffer;
+
+  /** true khi đơn OFFER, offer đang SENT và chưa hết hạn. Chỉ ở API chi tiết. */
+  canRespondOffer?: boolean;
 }
 
 /** Bộ lọc gửi lên applications/search. Trường nào không lọc thì để null. */

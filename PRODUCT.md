@@ -77,6 +77,12 @@ Nhà tuyển dụng đăng tin **không** nằm trong danh sách này.
   `data-repeat`, `data-section-code`, và gắn vào CV theo `revisionId` chứ không theo
   id của mẫu — sửa mẫu về sau không làm xô lệch CV đã tạo.
 - Lưu CV bằng `PUT resumes/{id}` phải gửi `baseVersionNo`; gửi số cũ thì nhận **409**.
+- **Lời đề nghị làm việc** (cập nhật 01/11/2026): đơn `OFFER` có thể kèm `offer`
+  với vị trí, lương, ngày bắt đầu và hạn trả lời. Chấp nhận / từ chối bằng
+  `POST applications/{id}/offer/accept` và `.../decline`, gửi kèm `offerVersion`
+  — số bản của **đề nghị**, không phải của đơn; nhà tuyển dụng vừa sửa thì nhận
+  **409** và phải đọc lại trước khi bấm lần nữa. Hết hạn thì không chấp nhận
+  được nữa nhưng vẫn từ chối được. Từ chối khoá nộp lại tin đó 14 ngày.
 - Backend kiểm dữ liệu CV rất chặt: ngày phải `yyyy-MM` (ngày sinh `yyyy-MM-dd`),
   đường dẫn phải có giao thức, điện thoại chỉ chữ số/dấu cách/dấu `+`, liên kết buộc
   có cả nhãn và đường dẫn, điểm phải đi kèm thang điểm, tên CV tối đa 150 ký tự. Sai
@@ -121,6 +127,39 @@ Nhà tuyển dụng đăng tin **không** nằm trong danh sách này.
   Sao Mai", kèm mức lương.
 - Không có tin tuyển dụng thật, không có nhận xét người dùng, không có khách hàng,
   không có giá hay gói dịch vụ.
+- **Chưa có trang Facebook hay Zalo thật.** Chân trang vẽ sẵn hai thẻ nhưng
+  `FACEBOOK_URL` / `ZALO_URL` trong `end-page.component.ts` để rỗng, nên chúng
+  không có `href`: hiện ra như hình vẽ, không bấm được, và chân trang nói rõ
+  "sẽ mở trong thời gian tới". Có địa chỉ thật thì điền vào hai hằng số đó,
+  không bịa một đường dẫn để nó trông như đã xong.
+- **Dấu Zalo chưa phải logo chính thức**: đang đặt bằng chữ "Zalo" trắng trên ô
+  vuông bo góc xanh, đúng màu và đúng hình ứng dụng nhưng không phải chữ lồng
+  của họ. Có tệp SVG chính thức thì thay.
+- **Số điện thoại và địa chỉ trong `footer.*` còn là chỗ trống** ("0000000000"),
+  nên chân trang KHÔNG có mục liên hệ. Có số thật thì thêm một cột nữa.
+
+### Xếp lại bố cục CV
+
+- **Người dùng xếp lại được mục trên CV của mình, nhưng KHÔNG sửa mẫu.** Mẫu do
+  quản trị viên chốt; mỗi chỗ có `data-section-code` trong mẫu là một mục di
+  chuyển được, và các mục cùng thẻ cha là một "khối" (mẫu một cột có một khối,
+  mẫu hai cột có hai, ba khối). Người dùng đổi thứ tự trong khối, kéo sang khối
+  khác, hoặc ẩn mục. Xem `src/app/Services/resumeArrange.ts`.
+- **Cách xếp nhúng vào chuỗi `html` gửi lên backend**, dưới dạng comment base64
+  `<!--cv-arrange:...-->`. Lý do: body của `PUT resumes/{id}` chỉ có nội dung và
+  một chuỗi `html`, **không có cột nào để chứa bố cục riêng của từng CV**. Nếu
+  backend thêm được một cột cho việc này thì chuyển sang đó, và bỏ comment đi.
+- **Mục bị ẩn chỉ bị gỡ khỏi HTML, dữ liệu vẫn được gửi lên nguyên vẹn** — hiện
+  lại là có ngay, không phải nhập lại. Cùng một nguyên tắc với Product Principle
+  số 1 bên dưới.
+- **Mẫu đổi sau khi CV đã được xếp thì cách xếp tự hoà lại**: mục quản trị viên
+  mới thêm vẫn hiện (ở khối gốc của nó), mục bị bỏ thì rụng khỏi cách xếp.
+- **Màn `cv/create` là màn khác hẳn**: nó dùng 3 mẫu viết sẵn trong FE, không
+  gọi API mẫu CV và chưa lưu được CV nào (chỉ xuất PDF). Mục ở đó cũng xếp lại
+  và ẩn được, **riêng cho từng mẫu**, nhưng chỉ đi lại TRONG khối của nó: mỗi
+  mẫu vẽ mục một kiểu (mục kỹ năng trong dải màu của mẫu "Chuyên nghiệp" là chữ
+  trắng), kéo sang khối khác là mang theo cách vẽ cũ và ra chữ trắng trên nền
+  trắng. Xem `CV_LAYOUTS` trong `src/app/Models/cv.ts`.
 
 ## Product Principles
 

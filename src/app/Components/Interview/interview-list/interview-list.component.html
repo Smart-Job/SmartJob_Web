@@ -154,6 +154,15 @@
       <article class="iv-detail">
 
         <header class="iv-head">
+          <!-- Hàng danh sách cố tình dẫn bằng ô lịch chứ không bằng logo, vì
+               người ta dò lịch theo ngày. Nhưng ở màn chi tiết thì câu hỏi đã
+               khác: đây là buổi với ai. -->
+          <span class="iv-logo" aria-hidden="true">
+            <img *ngIf="logoUrl(row)" [src]="logoUrl(row)" alt=""
+                 (error)="logoFailed(row.company?.logoUrl)"/>
+            <ng-container *ngIf="!logoUrl(row)">{{ initials(row) }}</ng-container>
+          </span>
+
           <div class="iv-head-text">
             <h1>{{ roundName(row) }}</h1>
             <p class="iv-co">{{ companyName(row) }}</p>
