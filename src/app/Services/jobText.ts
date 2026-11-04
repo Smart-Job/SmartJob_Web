@@ -176,6 +176,24 @@ export class JobText {
     return days !== null && days < 0;
   }
 
+  /**
+   * Tin đang nổi bật THẬT: cờ bật và hạn nổi bật chưa qua.
+   *
+   * Backend có thể trả `featured: true` kèm `featuredUntil` đã ở quá khứ (cờ
+   * chỉ được dọn khi tin được chạm tới lần sau), nên đọc mỗi cái cờ là gắn
+   * nhãn cho một tin đã hết nổi bật. Cùng cách app doanh nghiệp đang làm.
+   */
+  isFeatured(job: Job): boolean {
+    if (!job.featured) {
+      return false;
+    }
+    if (!job.featuredUntil) {
+      return true;
+    }
+    const until = Date.parse(job.featuredUntil);
+    return isNaN(until) || until > Date.now();
+  }
+
   isUrgent(job: Job): boolean {
     const days = this.daysLeft(job);
     return days !== null && days >= 0 && days <= 3;

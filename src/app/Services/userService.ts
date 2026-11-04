@@ -6,6 +6,17 @@ import {buildHeaders} from './apiHeader';
 import {TokenService} from './tokenService';
 import {User} from '../Models/user';
 
+/**
+ * Thân của PATCH users/me. Mọi trường đều không bắt buộc: thiếu là "giữ
+ * nguyên", `null` là "xoá". `fullName` không xoá được.
+ */
+export interface ProfilePatch {
+  fullName?: string;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  avatarFileId?: number | null;
+}
+
 export class UserService {
   constructor(private http: HttpClient) {
   }
@@ -128,6 +139,29 @@ export class UserService {
       confirmPassword: confirmPassword
     };
     return this.http.post<ResponseBackend>(this.apiUrl, changePasswordData, {headers: buildHeaders(this.idToken)});
+  }
+
+  /**
+   * Hồ sơ cá nhân. Khác `getMe()` (auth/me) ở chỗ đây là khu hồ sơ, nhưng hai
+   * API trả CÙNG một kiểu — backend nói rõ như vậy.
+   */
+  getProfile(): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'users/me';
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
+  /**
+   * Sửa hồ sơ cá nhân.
+   *
+   * CHỈ những trường có mặt trong `patch` mới đổi; `null` là lệnh XOÁ. Nên
+   * người gọi phải dựng đúng tập trường muốn đụng tới, đừng dội nguyên cả biểu
+   * mẫu lên — gửi thừa một `phone: null` là xoá mất số điện thoại của người ta.
+   */
+  updateProfile(patch: ProfilePatch): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'users/me';
+    this.idToken = this.tokenService.getToken();
+    return this.http.patch<ResponseBackend>(this.apiUrl, patch, {headers: buildHeaders(this.idToken)});
   }
 
   getSettings(): Observable<ResponseBackend> {

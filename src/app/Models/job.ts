@@ -72,6 +72,21 @@ export interface Job {
   status: string;
   createdAt: string | null;
   lastModifiedAt: string | null;
+
+  /* ---------- Gói dịch vụ ---------- */
+
+  /**
+   * Tin đã được đẩy nổi bật. ĐI CÙNG `featuredUntil`: cờ này có thể còn bật
+   * trong khi hạn đã qua, nên đừng đọc nó một mình — dùng JobText.isFeatured.
+   */
+  featured?: boolean;
+  featuredUntil?: string | null;
+
+  /**
+   * Thứ hạng backend dùng để xếp danh sách: tin nổi bật mang 2, tin thường
+   * mang 0. Chỉ để đọc, không gửi lên.
+   */
+  listingPriority?: number;
 }
 
 /** Bộ lọc gửi lên posts/search. Trường nào không lọc thì để null. */

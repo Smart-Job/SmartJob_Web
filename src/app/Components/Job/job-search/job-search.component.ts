@@ -34,6 +34,9 @@ const PAGE_SIZE = 20;
 const LIST_QUERY_KEY = 'jobs.filters';
 const MS_PER_DAY = 86400000;
 
+/** Backend kẹp trong 1–12; 6 là mặc định của API. */
+const SIMILAR_LIMIT = 6;
+
 @Component({
   selector: 'app-job-search',
   standalone: true,
@@ -46,6 +49,12 @@ export class JobSearchComponent implements OnInit {
   jobs: Job[] = [];
   selected: Job | null = null;
   selectedId: number = 0;
+
+  /**
+   * Việc làm tương tự với tin đang xem. Rỗng thì KHÔNG dựng khối — một khối
+   * gợi ý trống còn tệ hơn là không có khối nào.
+   */
+  similar: Job[] = [];
 
   loading: boolean = true;
   failed: boolean = false;
@@ -240,7 +249,7 @@ export class JobSearchComponent implements OnInit {
         // Phần data ở đây là Page thô của Spring, không phải envelope items của
         // các API khác trong dự án.
         const page = response.data ?? {};
-        this.jobs = page.content ?? [];
+        this.jobs = this.featuredFirst(page.content ?? []);
         this.totalPages = page.totalPages ?? 0;
         this.totalJobs = page.totalElements ?? 0;
       },
@@ -251,12 +260,51 @@ export class JobSearchComponent implements OnInit {
     });
   }
 
+  /**
+   * Đưa tin nổi bật lên đầu TRANG ĐANG XEM.
+   *
+   * Backend đã xếp sẵn theo `listingPriority` nên bình thường đây là phép
+   * đồng nhất. Giữ lại làm chốt: nếu thứ tự của API đổi, trang vẫn đọc đúng
+   * thay vì rải tin nổi bật lẫn vào giữa.
+   *
+   * Giới hạn, và phải nói thẳng: nó chỉ xếp trong MỘT trang. Backend ngừng
+   * xếp thì tin nổi bật nằm rải ở các trang sau, và không có cú sắp xếp phía
+   * trình duyệt nào kéo chúng về được.
+   */
+  private featuredFirst(list: Job[]): Job[] {
+    // Ổn định: chỉ nhấc nhóm nổi bật lên, thứ tự trong từng nhóm giữ nguyên
+    // như API trả về (mới nhất trước).
+    const hot = list.filter(job => this.text.isFeatured(job));
+    return hot.length ? [...hot, ...list.filter(job => !this.text.isFeatured(job))] : list;
+  }
+
   private fail(message: string): void {
     this.failed = true;
     this.jobs = [];
     this.selected = null;
     this.selectedId = 0;
     this.toast.error(message);
+  }
+
+  /**
+   * Gợi ý việc tương tự. Nuốt lỗi có chủ ý: đây là khối phụ ở cuối trang, hỏng
+   * thì ẩn đi chứ không báo đỏ đè lên tin người dùng đang đọc.
+   */
+  private loadSimilar(id: number): void {
+    this.similar = [];
+    this.jobService.getSimilarJobs(id, SIMILAR_LIMIT).subscribe({
+      next: (response: ResponseBackend) => {
+        // Người dùng có thể đã bấm sang tin khác trong lúc chờ.
+        if (id !== this.selectedId) {
+          return;
+        }
+        const list = response.data;
+        this.similar = response.success && Array.isArray(list) ? list as Job[] : [];
+      },
+      error: () => {
+        this.similar = [];
+      }
+    });
   }
 
   /** Lấy toàn văn một tin cho màn chi tiết. */
@@ -266,6 +314,7 @@ export class JobSearchComponent implements OnInit {
     this.loading = true;
     this.failed = false;
     this.loadEligibility(id);
+    this.loadSimilar(id);
 
     this.jobService.getJob(id).subscribe({
       next: (response: ResponseBackend) => {

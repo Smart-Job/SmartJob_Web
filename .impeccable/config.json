@@ -47,6 +47,14 @@
         ],
         "createdAt": "2026-11-01T09:12:22.088Z",
         "reason": "Duong tinh gia: the <img> logo cong ty tren the viec lam dung property binding [src] va nam sau *ngIf=\"text.logoUrl(row.job)\". Mat Jobi ngay ben canh thi dung src that nen khong lien quan."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Company/company-page/company-page.component.html"
+        ],
+        "createdAt": "2026-11-04T15:25:30.997Z"
       }
     ]
   }

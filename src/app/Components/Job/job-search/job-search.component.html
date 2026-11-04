@@ -115,7 +115,8 @@
 
       <nav class="jb-list" [attr.aria-label]="'jobs.listLabel' | translate">
         <ul>
-          <li class="jb-row" *ngFor="let job of jobs">
+          <li class="jb-row" *ngFor="let job of jobs"
+              [class.is-featured]="text.isFeatured(job)">
             <span class="jb-logo" aria-hidden="true">
               <img *ngIf="text.logoUrl(job)" [src]="text.logoUrl(job)" alt=""
                    (error)="text.logoFailed(job.company?.logoUrl)"/>
@@ -123,7 +124,14 @@
             </span>
 
             <span class="jb-row-text">
-              <b class="jb-row-title" [attr.id]="'job-title-' + job.id">{{ job.title }}</b>
+              <b class="jb-row-title" [attr.id]="'job-title-' + job.id">
+                <!-- Nhãn nằm TRONG dòng tiêu đề: để thành dòng riêng thì mỗi
+                     tin nổi bật cao thêm một dòng, và dải nổi bật lại càng cồng
+                     kềnh hơn tin thường vì lý do chẳng liên quan gì. -->
+                <span class="jb-hot" *ngIf="text.isFeatured(job)">
+                  <span aria-hidden="true">&#9733;</span> {{ 'jobs.featured' | translate }}
+                </span>{{ job.title }}
+              </b>
 
               <span class="jb-row-co">
                 {{ text.companyName(job) }}
@@ -200,7 +208,11 @@
           <div class="jb-head-text">
             <h1>{{ job.title }}</h1>
             <p class="jb-co">
-              {{ text.companyName(job) }}
+              <!-- Tên công ty dẫn sang trang công ty. Chỉ dựng liên kết khi
+                   CÓ id: thẻ <a> không có đích là một cái bẫy chuột. -->
+              <a class="jb-co-link" *ngIf="job.company?.id"
+                 [routerLink]="['/companies', job.company!.id]">{{ text.companyName(job) }}</a>
+              <ng-container *ngIf="!job.company?.id">{{ text.companyName(job) }}</ng-container>
               <span class="jb-verified" *ngIf="text.isVerified(job)">{{ 'jobs.verified' | translate }}</span>
             </p>
           </div>
@@ -339,6 +351,40 @@
             </div>
           </form>
 
+        </section>
+
+        <!-- ---------- Việc làm tương tự ---------- -->
+        <!-- Không có gợi ý thì không dựng khối: một tiêu đề đứng trên khoảng
+             trống nói rằng có gì đó hỏng, trong khi thật ra chỉ là chưa có tin
+             nào giống. -->
+        <section class="jb-similar" *ngIf="similar.length">
+          <h3>{{ 'jobs.similar' | translate }}</h3>
+
+          <ul class="jb-sim-list">
+            <li class="jb-sim" *ngFor="let job of similar">
+              <!-- Liên kết chứ không phải nút, giống hàng trong danh sách:
+                   mở tab mới và sao chép địa chỉ đều phải được. -->
+              <a class="jb-sim-btn" [routerLink]="['/jobs', job.id]">
+                <span class="jb-sim-logo" aria-hidden="true">
+                  <img *ngIf="text.logoUrl(job)" [src]="text.logoUrl(job)" alt=""
+                       (error)="text.logoFailed(job.company?.logoUrl)"/>
+                  <ng-container *ngIf="!text.logoUrl(job)">{{ text.initials(job) }}</ng-container>
+                </span>
+
+                <span class="jb-sim-text">
+                  <b class="jb-sim-title">
+                    <span class="jb-hot" *ngIf="text.isFeatured(job)">
+                      <span aria-hidden="true">&#9733;</span> {{ 'jobs.featured' | translate }}
+                    </span>{{ job.title }}
+                  </b>
+                  <span class="jb-sim-co">{{ text.companyName(job) }}</span>
+                  <span class="jb-sim-meta">
+                    {{ text.placeText(job) }} &middot; {{ text.salaryText(job) }}
+                  </span>
+                </span>
+              </a>
+            </li>
+          </ul>
         </section>
 
       </article>

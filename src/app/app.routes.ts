@@ -69,6 +69,12 @@ export const routes: Routes = [
       .then(m => m.CvEditComponent)
   },
   {
+    // Trang công ty công khai. Mở từ tên hoặc logo công ty trên một tin.
+    path: 'companies/:id',
+    loadComponent: () => import('./Components/Company/company-page/company-page.component')
+      .then(m => m.CompanyPageComponent)
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./Components/Profile/profile/profile.component')
       .then(m => m.ProfileComponent)

@@ -60,8 +60,10 @@
 
 .profile-avatar {
   display: flex;
+  overflow: hidden;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 74px;
   height: 74px;
   margin-bottom: 14px;
@@ -70,6 +72,89 @@
   color: #fff;
   background-color: $brand-deep;
   border-radius: 50%;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// Có ảnh thì bỏ nền: nền lime lòi ra quanh ảnh thành một vành màu không ai đặt.
+.profile-avatar.has-photo {
+  background-color: $field;
+}
+
+.profile-avatar--sm {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0;
+  font-size: 19px;
+}
+
+/* ---------- Sửa hồ sơ ---------- */
+
+.edit {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.avatar-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid $line;
+}
+
+.avatar-acts {
+  display: flex;
+  gap: 8px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+
+  // Nhãn bọc ô chọn tệp: nó là nút nên phải bấm được như nút.
+  label {
+    cursor: pointer;
+  }
+
+  label.is-busy {
+    cursor: progress;
+    opacity: .6;
+  }
+
+  .field-hint {
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+}
+
+.panel-acts,
+.edit-acts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+// Hành động phụ là liên kết, không phải nút — cùng luật với các màn khác.
+.link-act {
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:disabled {
+    color: $muted;
+    cursor: not-allowed;
+  }
 }
 
 .profile-name {

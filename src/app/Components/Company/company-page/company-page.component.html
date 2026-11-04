@@ -1,0 +1,165 @@
+<app-menu></app-menu>
+
+<main class="co-page">
+
+  <div class="co-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+
+  <!-- 404 ở API này gộp ba trường hợp: không có, đã xoá, hoặc chưa xác minh.
+       Nói đúng chừng đó, đừng khẳng định công ty không tồn tại. -->
+  <div class="co-state co-state--bad" *ngIf="notFound && !loading">
+    <b>{{ 'company.notFound' | translate }}</b>
+    <p>{{ 'company.notFoundHint' | translate }}</p>
+    <a class="btn btn--ghost" routerLink="/jobs">{{ 'company.backToJobs' | translate }}</a>
+  </div>
+
+  <div class="co-state co-state--bad" *ngIf="failed && !loading && !notFound">
+    <b>{{ 'company.loadFailed' | translate }}</b>
+    <a class="btn btn--ghost" routerLink="/jobs">{{ 'company.backToJobs' | translate }}</a>
+  </div>
+
+  <ng-container *ngIf="company && !loading">
+
+    <!-- ---------- Đầu trang ---------- -->
+
+    <header class="co-head">
+      <span class="co-logo" aria-hidden="true">
+        <img *ngIf="logoUrl" [src]="logoUrl" alt=""/>
+        <ng-container *ngIf="!logoUrl">{{ initials }}</ng-container>
+      </span>
+
+      <div class="co-head-text">
+        <h1>
+          {{ displayName }}
+          <span class="co-tick" *ngIf="isVerified">{{ 'company.verified' | translate }}</span>
+        </h1>
+
+        <!-- Tên đăng ký chỉ hiện khi nó khác tên giao dịch; giống nhau mà in
+             hai lần thì người đọc tưởng có hai công ty. -->
+        <p class="co-legal" *ngIf="company!.name && company!.name !== displayName">
+          {{ 'company.legalName' | translate }}: {{ company!.name }}
+        </p>
+
+        <p class="co-open" *ngIf="company!.openPostCount">
+          {{ 'company.openPosts' | translate: {n: company!.openPostCount} }}
+        </p>
+      </div>
+    </header>
+
+    <div class="co-cols">
+
+      <!-- ---------- Giới thiệu và việc làm ---------- -->
+
+      <section class="co-main">
+
+        <section class="co-card" *ngIf="company!.description">
+          <h2>{{ 'company.about' | translate }}</h2>
+          <p class="co-text">{{ company!.description }}</p>
+        </section>
+
+        <section class="co-card" *ngIf="company!.employeeBenefits">
+          <h2>{{ 'company.benefits' | translate }}</h2>
+          <p class="co-text">{{ company!.employeeBenefits }}</p>
+        </section>
+
+        <section class="co-card" *ngIf="images.length">
+          <h2>{{ 'company.photos' | translate }}</h2>
+          <div class="co-shots">
+            <img *ngFor="let url of images" [src]="url" alt="" loading="lazy"/>
+          </div>
+        </section>
+
+        <!-- ---------- Việc đang tuyển ---------- -->
+
+        <section class="co-card">
+          <h2>
+            {{ 'company.jobs' | translate }}
+            <span class="co-count" *ngIf="totalJobs">{{ totalJobs }}</span>
+          </h2>
+
+          <p class="co-muted" *ngIf="loadingJobs">{{ 'common.loading' | translate }}</p>
+
+          <!-- Danh sách việc hỏng riêng thì hồ sơ phía trên vẫn còn nguyên. -->
+          <div class="co-muted" *ngIf="jobsFailed && !loadingJobs">
+            {{ 'company.jobsFailed' | translate }}
+            <button type="button" class="co-link" (click)="retryJobs()">
+              {{ 'company.retry' | translate }}
+            </button>
+          </div>
+
+          <p class="co-muted" *ngIf="!loadingJobs && !jobsFailed && !jobs.length">
+            {{ 'company.noJobs' | translate }}
+          </p>
+
+          <ul class="co-jobs" *ngIf="!loadingJobs && jobs.length">
+            <li class="co-job" *ngFor="let job of jobs">
+              <a class="co-job-hit" [routerLink]="['/jobs', job.id]">
+                <span class="co-job-text">
+                  <b class="co-job-title">
+                    <span class="co-hot" *ngIf="text.isFeatured(job)">
+                      <span aria-hidden="true">&#9733;</span> {{ 'jobs.featured' | translate }}
+                    </span>{{ job.title }}
+                  </b>
+                  <span class="co-job-meta">
+                    {{ text.placeText(job) }}
+                    <ng-container *ngIf="job.workType"> &middot; {{ text.typeText(job.workType) }}</ng-container>
+                  </span>
+                </span>
+
+                <span class="co-job-pay">{{ text.salaryText(job) }}</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="co-pager" *ngIf="totalPages > 1">
+            <button type="button" class="co-step" [disabled]="page === 0 || loadingJobs"
+                    (click)="goPage(page - 1)">
+              {{ 'company.prev' | translate }}
+            </button>
+            <span class="co-page-no">{{ page + 1 }} / {{ totalPages }}</span>
+            <button type="button" class="co-step" [disabled]="page + 1 >= totalPages || loadingJobs"
+                    (click)="goPage(page + 1)">
+              {{ 'company.next' | translate }}
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ---------- Thông tin liên hệ ---------- -->
+
+      <aside class="co-side">
+        <section class="co-card">
+          <h2>{{ 'company.info' | translate }}</h2>
+
+          <dl class="co-facts">
+            <div *ngIf="addressText">
+              <dt>{{ 'company.address' | translate }}</dt>
+              <dd>{{ addressText }}</dd>
+            </div>
+
+            <div *ngIf="company!.phone">
+              <dt>{{ 'company.phone' | translate }}</dt>
+              <dd><a [href]="'tel:' + company!.phone">{{ company!.phone }}</a></dd>
+            </div>
+
+            <div *ngIf="websiteHref">
+              <dt>{{ 'company.website' | translate }}</dt>
+              <!-- rel: trang ngoài, không cho nó chạm tới window.opener. -->
+              <dd>
+                <a [href]="websiteHref" target="_blank" rel="noopener noreferrer">
+                  {{ company!.website }}
+                </a>
+              </dd>
+            </div>
+
+            <div *ngIf="company!.taxCode">
+              <dt>{{ 'company.taxCode' | translate }}</dt>
+              <dd>{{ company!.taxCode }}</dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+    </div>
+
+  </ng-container>
+
+</main>

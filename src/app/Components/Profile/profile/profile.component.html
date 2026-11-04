@@ -17,7 +17,11 @@
   <div class="profile-layout" *ngIf="profile && !loading">
 
     <aside class="profile-card">
-      <span class="profile-avatar">{{ initials }}</span>
+      <!-- Có ảnh thì hiện ảnh, không thì hai chữ cái đầu như cũ. -->
+      <span class="profile-avatar" [class.has-photo]="avatarUrl">
+        <img *ngIf="avatarUrl" [src]="avatarUrl" alt=""/>
+        <ng-container *ngIf="!avatarUrl">{{ initials }}</ng-container>
+      </span>
       <b class="profile-name">{{ profile.fullName }}</b>
       <span class="profile-mail">{{ profile.email }}</span>
     </aside>
@@ -27,10 +31,20 @@
       <div class="panel">
         <div class="panel-title">{{ 'profile.account' | translate }}</div>
 
-        <dl class="info">
+        <dl class="info" *ngIf="!editing">
           <div class="info-row">
             <dt>{{ 'profile.fullName' | translate }}</dt>
             <dd>{{ profile.fullName }}</dd>
+          </div>
+
+          <div class="info-row">
+            <dt>{{ 'profile.phone' | translate }}</dt>
+            <dd>{{ profile.phone || ('profile.empty' | translate) }}</dd>
+          </div>
+
+          <div class="info-row">
+            <dt>{{ 'profile.dateOfBirth' | translate }}</dt>
+            <dd>{{ profile.dateOfBirth || ('profile.empty' | translate) }}</dd>
           </div>
 
           <div class="info-row">
@@ -44,6 +58,72 @@
           </div>
 
         </dl>
+
+        <!-- ---------- Sửa hồ sơ ---------- -->
+
+        <div class="edit" *ngIf="editing">
+
+          <div class="avatar-row">
+            <span class="profile-avatar profile-avatar--sm" [class.has-photo]="avatarUrl">
+              <img *ngIf="avatarUrl" [src]="avatarUrl" alt=""/>
+              <ng-container *ngIf="!avatarUrl">{{ initials }}</ng-container>
+            </span>
+
+            <div class="avatar-acts">
+              <!-- Ô chọn tệp thật bị ẩn sau nhãn: ô mặc định của trình duyệt
+                   không theo được kiểu nút của hệ thống. -->
+              <label class="btn btn--ghost" [class.is-busy]="uploadingAvatar">
+                {{ (uploadingAvatar ? 'profile.avatarUploading' : 'profile.avatarPick') | translate }}
+                <input type="file" accept="image/*" hidden
+                       [disabled]="uploadingAvatar" (change)="onPickAvatar($event)"/>
+              </label>
+
+              <button type="button" class="link-act" *ngIf="avatarUrl"
+                      [disabled]="uploadingAvatar" (click)="removeAvatar()">
+                {{ 'profile.avatarRemove' | translate }}
+              </button>
+
+              <p class="field-hint">{{ 'profile.avatarHint' | translate }}</p>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>{{ 'profile.fullName' | translate }}</span>
+            <input type="text" name="fullName" maxlength="100" [(ngModel)]="formName"/>
+            <small class="field-hint field-hint--error" *ngIf="nameError">{{ nameError | translate }}</small>
+          </label>
+
+          <label class="field">
+            <span>{{ 'profile.phone' | translate }}</span>
+            <input type="tel" name="phone" inputmode="tel" placeholder="0912345678"
+                   [(ngModel)]="formPhone"/>
+            <small class="field-hint field-hint--error" *ngIf="phoneError">{{ phoneError | translate }}</small>
+            <small class="field-hint" *ngIf="!phoneError">{{ 'profile.phoneHint' | translate }}</small>
+          </label>
+
+          <label class="field">
+            <span>{{ 'profile.dateOfBirth' | translate }}</span>
+            <!-- max chặn ngay tại ô: backend từ chối ngày ở tương lai. -->
+            <input type="date" name="dateOfBirth" [max]="today" [(ngModel)]="formBirth"/>
+            <small class="field-hint field-hint--error" *ngIf="birthError">{{ birthError | translate }}</small>
+          </label>
+
+          <div class="edit-acts">
+            <button type="button" class="btn" [disabled]="!canSaveProfile" (click)="onSaveProfile()">
+              {{ (savingProfile ? 'profile.saving' : 'profile.save') | translate }}
+            </button>
+            <button type="button" class="btn btn--ghost" [disabled]="savingProfile"
+                    (click)="cancelEdit()">
+              {{ 'profile.cancel' | translate }}
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-acts" *ngIf="!editing">
+          <button type="button" class="btn btn--ghost" (click)="startEdit()">
+            {{ 'profile.edit' | translate }}
+          </button>
+        </div>
 
         <p class="panel-note">{{ 'profile.readOnlyNote' | translate }}</p>
       </div>

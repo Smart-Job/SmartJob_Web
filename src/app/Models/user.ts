@@ -2,6 +2,16 @@ export interface User {
   id: number;
   email: string;
   fullName: string;
+
+  /* ---------- Hồ sơ cá nhân (thêm 04/11/2026) ---------- */
+
+  /** null khi chưa khai. Backend nhận 9–15 chữ số, cho phép dấu + ở đầu. */
+  phone?: string | null;
+  /** YYYY-MM-DD, không ở tương lai. */
+  dateOfBirth?: string | null;
+  avatarFileId?: number | null;
+  avatarUrl?: string | null;
+
   role: string;
   roleNames: string[];
   permissions: string[];

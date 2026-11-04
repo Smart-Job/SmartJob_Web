@@ -1,0 +1,326 @@
+@use '../../../../styles/tokens' as *;
+
+/* ============================================================
+ * Trang công ty công khai. Hai cột trên màn rộng: giới thiệu và việc làm bên
+ * trái, liên hệ bên phải — liên hệ là thứ người ta tra cứu, không phải thứ
+ * người ta đọc, nên nó không được chen vào mạch đọc.
+ * ============================================================ */
+
+.co-page {
+  max-width: 1080px;
+  padding: 26px 20px 60px;
+  margin: 0 auto;
+}
+
+.co-state {
+  display: flex;
+  gap: 10px;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 20px;
+  font-size: 14px;
+  text-align: center;
+  color: $muted;
+
+  b {
+    font-size: 16px;
+    color: $ink;
+  }
+}
+
+/* ---------- Đầu trang ---------- */
+
+.co-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid $rule;
+}
+
+.co-logo {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  font-size: 22px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border-radius: 14px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.co-head-text {
+  min-width: 0;
+
+  h1 {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+
+// Dấu đã xác minh: chữ mực, không phải viên nhuộm nền — theo Luật Chấm Thay
+// Viên, và trang này không có việc nào đang chờ người dùng làm.
+.co-tick {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $brand-deep;
+}
+
+.co-legal,
+.co-open {
+  margin-top: 4px;
+  font-size: 13px;
+  color: $muted;
+}
+
+/* ---------- Hai cột ---------- */
+
+.co-cols {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+}
+
+.co-main {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.co-side {
+  position: sticky;
+  top: 20px;
+}
+
+.co-card {
+  padding: 18px;
+  background-color: $paper;
+  border: 1px solid $rule;
+  border-radius: 12px;
+
+  h2 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 11px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.co-count {
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border-radius: 999px;
+}
+
+// Chữ do công ty tự nhập: giữ nguyên xuống dòng của họ, nếu không cả đoạn
+// phúc lợi gãy thành một khối chữ liền không đọc nổi.
+.co-text {
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.co-muted {
+  font-size: 13px;
+  color: $muted;
+}
+
+.co-link {
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+/* ---------- Ảnh ---------- */
+
+.co-shots {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+
+  img {
+    width: 100%;
+    height: 112px;
+    object-fit: cover;
+    border: 1px solid $rule;
+    border-radius: 9px;
+  }
+}
+
+/* ---------- Việc đang tuyển ---------- */
+
+.co-jobs {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.co-job-hit {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 13px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid $rule;
+  border-radius: 10px;
+  transition: background-color .14s, border-color .14s;
+
+  &:hover {
+    background-color: $tint;
+    border-color: $line-hover;
+
+    .co-job-title {
+      color: $brand-deep;
+    }
+  }
+}
+
+.co-job-text {
+  display: flex;
+  gap: 3px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.co-job-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+// Nhãn nổi bật, cùng cách nói với màn tìm việc: dấu sao cộng chữ mực.
+.co-hot {
+  margin-right: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: $brand-deep;
+}
+
+.co-job-meta {
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.co-job-pay {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* ---------- Liên hệ ---------- */
+
+.co-facts {
+  display: grid;
+  gap: 12px;
+
+  dt {
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $muted;
+  }
+
+  dd {
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: $brand-deep;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* ---------- Phân trang ---------- */
+
+.co-pager {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.co-step {
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $ink;
+  cursor: pointer;
+  background: none;
+  border: 1px solid $rule;
+  border-radius: 999px;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+  }
+
+  &:disabled {
+    color: $muted;
+    cursor: not-allowed;
+  }
+}
+
+.co-page-no {
+  font-size: 13px;
+  color: $muted;
+}
+
+/* ---------- Màn hẹp ---------- */
+
+@media (max-width: 880px) {
+  .co-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Hết dính: ở một cột, khối liên hệ nằm cuối trang chứ không bám theo.
+  .co-side {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-job-hit {
+    transition: none;
+  }
+}

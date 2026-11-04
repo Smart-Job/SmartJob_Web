@@ -28,6 +28,18 @@ export class JobService {
     return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
   }
 
+  /**
+   * Việc làm tương tự với một tin.
+   *
+   * `data` là MẢNG tin, không phải Page — khác mọi lệnh danh sách khác trong
+   * tệp này, nên đừng đi tìm `.content`. `limit` backend kẹp trong 1–12.
+   */
+  getSimilarJobs(id: number, limit: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'posts/' + id + '/similar?limit=' + limit;
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
   getJob(id: number): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'posts/' + id;
     this.idToken = this.tokenService.getToken();
