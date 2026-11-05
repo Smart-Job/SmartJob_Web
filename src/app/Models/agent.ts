@@ -26,7 +26,31 @@ export interface AgentChatRequest {
   conversationId: number | null;
   /** Chỉ dùng khi chưa có conversationId; có rồi thì backend tự nạp lịch sử. */
   history: ChatMessage[];
+
+  /**
+   * Mẫu CV người dùng vừa chọn — lấy từ `revisionId` của mẫu, KHÔNG phải `id`.
+   *
+   * Gửi ĐÚNG MỘT LẦN, ngay lượt chọn mẫu. Mỗi lượt mang giá trị này có thể tạo
+   * thêm một CV nữa, nên nó không bao giờ được là trạng thái dính trong
+   * component — truyền thẳng vào lượt gửi rồi thôi.
+   *
+   * Lượt có giá trị này thì trợ lý CHỈ tạo CV, không tìm việc.
+   */
+  templateRevisionId?: number;
 }
+
+/**
+ * Việc backend bảo FE làm tiếp sau một lượt chat.
+ *
+ * `SELECT_RESUME_TEMPLATE` — mời người dùng chọn mẫu; CHƯA có CV nào.
+ * `RESUME_CREATED` — CV đã lưu xong, mở được ở /cv/edit/{resumeId}.
+ *
+ * KHÔNG được lưu: hai lệnh đọc lại đoạn chat cũ không trả trường này, nên
+ * tải lại trang là mất danh sách mẫu lẫn nút mở CV.
+ */
+export type AgentAction =
+  | {type: 'SELECT_RESUME_TEMPLATE'}
+  | {type: 'RESUME_CREATED'; resumeId: number; resumeTitle: string};
 
 export interface AgentChatResponse {
   /** Câu trả lời dạng Markdown: in đậm, danh sách. */
@@ -36,6 +60,15 @@ export interface AgentChatResponse {
   resumeId: number | null;
   /** Việc backend đã dùng để trả lời; cùng dạng với khối nổi bật ở trang chủ. */
   jobs: HomeJob[];
+
+  /**
+   * Việc FE phải làm tiếp, hoặc null.
+   *
+   * CHỈ dựa vào trường này để biết CV đã được tạo hay chưa — đừng đọc nội dung
+   * `reply`. Lượt tạo CV hỏng vẫn trả HTTP 200 với `action: null` và một câu
+   * giải thích trong `reply`.
+   */
+  action: AgentAction | null;
 }
 
 /** Một dòng trong danh sách đoạn chat cũ. Tiêu đề do backend tự đặt. */
@@ -72,4 +105,11 @@ export interface ChatTurn {
   jobs: HomeJob[];
   /** Lượt trả lời hỏng: hiện lời báo lỗi kèm chỗ hỏi lại. */
   failed: boolean;
+
+  /**
+   * CV trợ lý vừa tạo ở lượt này. Giữ trong lượt chứ không giữ một biến riêng
+   * ngoài màn: tạo hai CV trong một đoạn chat thì mỗi lượt phải còn nút của
+   * chính nó, không phải chỉ cái cuối.
+   */
+  resume?: {id: number; title: string};
 }

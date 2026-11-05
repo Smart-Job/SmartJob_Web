@@ -12,6 +12,11 @@ export interface ResumeTemplate {
   revisionNo: number;
   templateHtml: string;
   thumbnailFileId: number | null;
+  /**
+   * Ảnh xem trước. Tài liệu bàn giao của backend có nhắc trường này; nếu bản
+   * đang chạy chưa trả thì nó vắng mặt và chỗ dùng chỉ việc bỏ qua.
+   */
+  thumbnailUrl?: string | null;
   createdAt: string;
 }
 

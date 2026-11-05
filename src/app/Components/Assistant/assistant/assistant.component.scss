@@ -772,6 +772,11 @@ $layer: 950;
     color: $brand-deep;
   }
 
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+
   &:hover {
     background-color: $tint;
   }
@@ -891,4 +896,36 @@ $layer: 950;
   .btn {
     transition: none;
   }
+}
+
+/* ---------- Trợ lý tạo CV ---------- */
+
+// Nút mở CV vừa dựng: việc đang chờ người dùng làm, nên là thứ duy nhất
+// trong dòng hội thoại được nhuộm nền (Luật Nhuộm Nền).
+.ag-made {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 13px;
+  margin: 8px 0 0 36px;
+  color: $ink;
+  text-decoration: none;
+  background-color: $tint;
+  border: 1px solid $brand-light;
+  border-radius: 11px;
+}
+
+.ag-made-name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-made-go {
+  flex: none;
+  font-weight: 700;
+  color: $brand-deep;
 }

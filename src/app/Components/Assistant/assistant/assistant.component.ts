@@ -38,6 +38,7 @@ import {RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {AGENT_CHAT_STORE_KEY} from '../../../app.constants';
 import {
+  AgentAction,
   AgentChatRequest,
   AgentChatResponse,
   ChatMessage,
@@ -48,11 +49,12 @@ import {
 } from '../../../Models/agent';
 import {HomeJob} from '../../../Models/home';
 import {ResponseBackend} from '../../../Models/response';
+import {ResumeTemplate} from '../../../Models/resume';
 import {ResumeSummary} from '../../../Models/resume';
 import {AgentService} from '../../../Services/agentService';
+import {ResumeService} from '../../../Services/resumeService';
 import {JobText} from '../../../Services/jobText';
 import {MarkdownText} from '../../../Services/markdownText';
-import {ResumeService} from '../../../Services/resumeService';
 import {TokenService} from '../../../Services/tokenService';
 
 /** Ràng buộc của backend, chặn luôn ở đây để không tốn một lượt gọi hỏng. */
@@ -72,6 +74,9 @@ const MAX_TURNS_SAVED = 20;
 /** Câu mẫu cho màn trống, đặt ở i18n nên đổi được theo ngôn ngữ. */
 const SAMPLE_KEYS = ['agent.sample1', 'agent.sample2', 'agent.sample3'];
 
+/** Số mẫu nạp một lần. Bảng chọn trong khung chat không cần phân trang. */
+const TEMPLATE_PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-assistant',
   standalone: true,
@@ -90,6 +95,22 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
    * hoặc không mở gì cả, nếu người hỏi là khách.
    */
   conversationId: number | null = null;
+
+  /* ---------- Tạo CV: chọn mẫu ---------- */
+
+  /**
+   * Bảng chọn mẫu CV, mở khi backend trả action SELECT_RESUME_TEMPLATE.
+   *
+   * KHÔNG khôi phục được sau khi tải lại trang: backend không lưu `action`.
+   * Người dùng nhắn lại "tạo CV" là được mời chọn lần nữa.
+   */
+  templatesOpen: boolean = false;
+  templates: ResumeTemplate[] = [];
+  loadingTemplates: boolean = false;
+  templatesFailed: boolean = false;
+
+  /** Mẫu đang gửi. Khoá cả bảng trong lúc chờ: bấm hai lần là hai CV. */
+  choosing: number = 0;
   /** Đang nạp một đoạn chat: màn trống lúc này không phải là chưa hỏi gì. */
   threadLoading: boolean = false;
 
@@ -388,6 +409,18 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     if (message.length > MAX_MESSAGE) {
       return;
     }
+    this.question = '';
+    this.dispatch(message);
+  }
+
+  /**
+   * Gửi một lượt chat.
+   *
+   * `templateRevisionId` là THAM SỐ chứ không phải trường của component, và đó
+   * là chủ ý: mỗi lượt mang giá trị này có thể tạo thêm một CV, nên không được
+   * tồn tại chỗ nào để nó dính lại sang lượt sau.
+   */
+  private dispatch(message: string, templateRevisionId?: number): void {
 
     // Gửi mã đoạn chat mà không kèm token thì backend trả 401, kể cả khi câu
     // hỏi vốn công khai — nên khách thì tuyệt đối không gửi.
@@ -395,8 +428,8 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
 
     this.pickerOpen = false;
     this.listOpen = false;
+    this.templatesOpen = false;
     this.push({role: 'user', content: message, jobs: [], failed: false});
-    this.question = '';
     this.sending = true;
 
     const body: AgentChatRequest = {
@@ -407,6 +440,11 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
       // cùng một đoạn hai lần. Chưa có mã thì mạch chuyện nằm cả ở đây.
       history: saved === null ? this.buildHistory() : []
     };
+
+    // Chỉ đính khi lượt này THẬT SỰ là lượt chọn mẫu.
+    if (templateRevisionId) {
+      body.templateRevisionId = templateRevisionId;
+    }
 
     this.agentService.chat(body).subscribe({
       next: (response: ResponseBackend) => {
@@ -419,19 +457,96 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
         // Lượt đầu của người đã đăng nhập mở ra một đoạn mới: nhớ lấy mã, từ
         // lượt sau backend tự lo lịch sử.
         this.conversationId = answer.conversationId ?? this.conversationId;
+        const created = answer.action?.type === 'RESUME_CREATED' ? answer.action : null;
         this.push({
           role: 'assistant',
           content: answer.reply ?? '',
           jobs: answer.jobs ?? [],
-          failed: false
+          failed: false,
+          resume: created ? {id: created.resumeId, title: created.resumeTitle} : undefined
         });
+        this.applyAction(answer.action ?? null);
         this.save();
       },
       error: (error: HttpErrorResponse) => {
         this.sending = false;
+        this.choosing = 0;
         this.fail(this.errorText(error, saved !== null));
+        // Mẫu đã bị tắt hoặc xoá giữa chừng: danh sách trên màn đã cũ.
+        if (error.status === 400 && error.error?.message
+          && String(error.error.message).includes('RESUME_TEMPLATE_NOT_FOUND')) {
+          this.openTemplates();
+        }
       }
     });
+  }
+
+  /* ---------- Tạo CV ---------- */
+
+  /**
+   * Làm theo việc backend yêu cầu sau một lượt.
+   *
+   * Chỉ đọc `action`, không đọc `reply`: lượt tạo CV hỏng vẫn trả HTTP 200 với
+   * một câu giải thích tử tế trong `reply`, và đoán theo câu chữ là sai.
+   */
+  private applyAction(action: AgentAction | null): void {
+    this.choosing = 0;
+    if (action?.type === 'SELECT_RESUME_TEMPLATE') {
+      this.openTemplates();
+    }
+  }
+
+  openTemplates(): void {
+    this.templatesOpen = true;
+    this.templatesFailed = false;
+    // Đã có danh sách thì dùng lại; mẫu không đổi giữa hai lượt chat.
+    if (this.templates.length) {
+      return;
+    }
+    this.loadingTemplates = true;
+
+    this.resumeService.searchTemplates(0, TEMPLATE_PAGE_SIZE, '').subscribe({
+      next: (response: ResponseBackend) => {
+        this.loadingTemplates = false;
+        const data = (response.data ?? {}) as any;
+        const items = data.items ?? data.content;
+        if (!response.success || !Array.isArray(items)) {
+          this.templatesFailed = true;
+          return;
+        }
+        this.templates = items as ResumeTemplate[];
+        this.templatesFailed = !this.templates.length;
+      },
+      error: () => {
+        this.loadingTemplates = false;
+        this.templatesFailed = true;
+      }
+    });
+  }
+
+  closeTemplates(): void {
+    this.templatesOpen = false;
+  }
+
+  /** Nhãn của một mẫu theo ngôn ngữ đang dùng. */
+  templateName(item: ResumeTemplate): string {
+    return (this.translate.currentLang === 'en' && item.nameEn ? item.nameEn : item.name) || '';
+  }
+
+  /**
+   * Chọn một mẫu: gửi đúng một lượt mang templateRevisionId.
+   *
+   * Khoá bằng `choosing` chứ không chỉ bằng `sending`: hai cú bấm trong cùng
+   * một nhịp là hai CV, và không có đường nào gỡ lại.
+   */
+  chooseTemplate(item: ResumeTemplate): void {
+    if (this.sending || this.choosing || !item.revisionId) {
+      return;
+    }
+    this.choosing = item.revisionId;
+    this.dispatch(
+      this.translate.instant('agent.pickedTemplate', {name: this.templateName(item)}),
+      item.revisionId);
   }
 
   /**

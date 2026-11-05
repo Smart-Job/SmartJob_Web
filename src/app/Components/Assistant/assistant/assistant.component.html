@@ -117,6 +117,13 @@
           </div>
         </div>
 
+        <!-- CV trợ lý vừa dựng. Nút nằm trong CHÍNH lượt tạo ra nó, nên tạo
+             hai CV trong một đoạn chat thì mỗi lượt vẫn còn nút của mình. -->
+        <a class="ag-made" *ngIf="turn.resume" [routerLink]="['/cv/edit', turn.resume!.id]">
+          <b class="ag-made-name">{{ turn.resume!.title }}</b>
+          <span class="ag-made-go">{{ 'agent.cvOpen' | translate }}</span>
+        </a>
+
         <!-- Việc làm KÉO NGANG, không xếp dọc. Mười tin xếp dọc trong một
              khung hẹp thì đẩy câu trả lời tiếp theo ra khỏi tầm nhìn và bắt
              cuộn rất xa; kéo ngang giữ cả dòng hội thoại liền mạch, và thẻ
@@ -196,6 +203,47 @@
           <path d="m4.5 4.5 7 7m0-7-7 7"/>
         </svg>
       </button>
+
+      <!-- ---------- Chọn mẫu CV ---------- -->
+      <!-- Mở khi backend trả action SELECT_RESUME_TEMPLATE. Mất sau khi tải
+           lại trang vì backend không lưu action — nhắn lại "tạo CV" là được
+           mời chọn lần nữa.
+
+           Dùng lại bộ .ag-picker* của bảng chọn CV đính kèm: cùng một việc
+           (chọn một dòng trong danh sách ngắn), cùng một chỗ trên màn. -->
+      <div class="ag-picker" *ngIf="templatesOpen" role="group"
+           [attr.aria-label]="'agent.pickTemplate' | translate">
+
+        <p class="ag-picker-head">{{ 'agent.pickTemplate' | translate }}</p>
+
+        <p class="ag-picker-note" *ngIf="loadingTemplates">{{ 'common.loading' | translate }}</p>
+
+        <p class="ag-picker-note" *ngIf="templatesFailed && !loadingTemplates">
+          {{ 'agent.templatesFailed' | translate }}
+          <button type="button" class="ag-link" (click)="openTemplates()">
+            {{ 'agent.retry' | translate }}
+          </button>
+        </p>
+
+        <ul class="ag-picker-list" *ngIf="!loadingTemplates && templates.length">
+          <li *ngFor="let item of templates">
+            <!-- Khoá CẢ bảng trong lúc chờ, không riêng nút vừa bấm: mỗi lượt
+                 mang mã mẫu có thể tạo thêm một CV, và không gỡ lại được. -->
+            <button type="button" class="ag-picker-row"
+                    [disabled]="sending || !!choosing"
+                    (click)="chooseTemplate(item)">
+              <span>{{ templateName(item) }}</span>
+              <em *ngIf="choosing === item.revisionId">{{ 'agent.making' | translate }}</em>
+            </button>
+          </li>
+        </ul>
+
+        <p class="ag-picker-note">
+          <button type="button" class="ag-link" (click)="closeTemplates()">
+            {{ 'agent.pickLater' | translate }}
+          </button>
+        </p>
+      </div>
 
       <div class="ag-picker" *ngIf="pickerOpen" role="group"
            [attr.aria-label]="'agent.pickCv' | translate">
