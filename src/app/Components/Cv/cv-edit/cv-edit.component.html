@@ -82,6 +82,40 @@
 
     <aside class="ed-side">
 
+      <!-- Ảnh đại diện. Chỉ mời chọn khi mẫu CÓ chỗ đặt ảnh: mẫu không có chỗ
+           thì tải ảnh lên xong chẳng thấy gì, và người dùng tưởng hỏng. -->
+      <section class="ed-panel" *ngIf="templateHasAvatar">
+        <h2>{{ 'cvEdit.avatar' | translate }}</h2>
+
+        <div class="ed-avatar-row">
+          <span class="ed-avatar" [class.has-photo]="avatarUrl">
+            <img *ngIf="avatarUrl" [src]="avatarUrl" alt=""/>
+            <svg *ngIf="!avatarUrl" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.6"/>
+              <path d="M5 19.5a7 7 0 0 1 14 0"/>
+            </svg>
+          </span>
+
+          <div class="ed-avatar-acts">
+            <label class="ed-btn" [class.is-busy]="uploadingAvatar">
+              {{ (uploadingAvatar ? 'cvEdit.avatarUploading'
+                 : (avatarUrl ? 'cvEdit.avatarChange' : 'cvEdit.avatarPick')) | translate }}
+              <input type="file" accept="image/*" hidden
+                     [disabled]="uploadingAvatar" (change)="onPickAvatar($event)"/>
+            </label>
+
+            <button type="button" class="ed-link" *ngIf="avatarUrl"
+                    [disabled]="uploadingAvatar" (click)="removeAvatar()">
+              {{ 'cvEdit.avatarRemove' | translate }}
+            </button>
+          </div>
+        </div>
+
+        <p class="ed-note">{{ 'cvEdit.avatarHint' | translate }}</p>
+      </section>
+
       <!-- Bảng sắp xếp: mẫu CV do quản trị viên chốt, nhưng thứ tự mục là việc
            riêng của từng người — sinh viên cần học vấn lên trước, người đi làm
            8 năm thì ngược lại. Kéo thẻ trong một khối, sang khối khác, hoặc

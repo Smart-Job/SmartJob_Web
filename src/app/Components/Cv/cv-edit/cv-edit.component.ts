@@ -56,6 +56,8 @@ import {
   readArrange,
   zonesOf
 } from '../../../Services/resumeArrange';
+import {FILE_TYPE_AVATAR} from '../../../Models/file';
+import {FileService} from '../../../Services/fileService';
 import {ResumeService, UpdateResumeRequest} from '../../../Services/resumeService';
 import {checkResume, normalizeResume, pruneResume, ResumeProblem} from '../../../Services/resumeValidator';
 import {ToastService} from '../../../Services/toastService';
@@ -73,7 +75,12 @@ const SECTION_OF_LIST: {[list: string]: string} = {
 
 /** Trường không phải chuỗi, cần ô nhập riêng ở bảng phụ. */
 const BOOL_FIELDS = ['current'];
+// avatarFileId VẪN bị loại khỏi bảng trường: nó là một con số chỉ tới tệp,
+// không phải thứ gõ tay được. Ảnh có ô chọn riêng ở cột bên.
 const SKIP_FIELDS = ['id', 'avatarFileId'];
+
+/** Ảnh đại diện CV. Backend có hạn riêng; đây chỉ để chặn sớm cho đỡ mất công. */
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 // Style nạp vào trong shadow DOM cùng tờ CV. Ô rỗng phải có nhãn mờ và bề rộng
 // tối thiểu, không thì nó cao 0 pixel và không có chỗ nào để bấm vào.
@@ -267,6 +274,63 @@ export class CvEditComponent implements OnInit, AfterViewInit {
     this.toast.error(this.translate.instant('cvEdit.templateGone'));
   }
 
+  /* ---------- Ảnh đại diện của CV ---------- */
+
+  /** Địa chỉ ảnh đang hiện. Rỗng là chưa có ảnh. */
+  avatarUrl: string = '';
+  uploadingAvatar: boolean = false;
+
+  fileService: FileService = new FileService(this.http);
+
+  onPickAvatar(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      this.toast.error(this.translate.instant('cvEdit.avatarTooBig'));
+      return;
+    }
+
+    this.uploadingAvatar = true;
+    this.fileService.upload(file, FILE_TYPE_AVATAR).subscribe({
+      next: (response: ResponseBackend) => {
+        this.uploadingAvatar = false;
+        const uploaded = response.data as {id?: number; url?: string} | null;
+        if (!response.success || typeof uploaded?.id !== 'number') {
+          this.toast.error(response.message || this.translate.instant('cvEdit.avatarFailed'));
+          return;
+        }
+        this.content.profile.avatarFileId = uploaded.id;
+        // Dùng ảnh ngay tại máy để thấy liền; lần mở sau backend trả địa chỉ thật.
+        this.avatarUrl = uploaded.url || URL.createObjectURL(file);
+        this.dirty = true;
+        this.paint();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.uploadingAvatar = false;
+        this.toast.error(error.error?.message ?? this.translate.instant('cvEdit.avatarFailed'));
+      }
+    });
+  }
+
+  removeAvatar(): void {
+    if (!this.avatarUrl && this.content.profile.avatarFileId === null) {
+      return;
+    }
+    this.content.profile.avatarFileId = null;
+    this.avatarUrl = '';
+    this.dirty = true;
+    this.paint();
+  }
+
+  /** Mẫu đang dùng có chỗ đặt ảnh hay không. Không có thì đừng mời chọn ảnh. */
+  get templateHasAvatar(): boolean {
+    return this.baseHtml.includes('data-field="avatarUrl"');
+  }
+
   private apply(detail: ResumeDetail): void {
     const version = detail.version;
     this.title = detail.title ?? '';
@@ -275,6 +339,8 @@ export class CvEditComponent implements OnInit, AfterViewInit {
     this.baseHtml = version.templateHtml ?? '';
     this.sections = version.sectionDefinitions ?? [];
     this.content = toResumeContent(version);
+    // Địa chỉ ảnh do backend dựng; FE không tự ghép từ avatarFileId được.
+    this.avatarUrl = version.avatarUrl ?? '';
     this.dirty = false;
 
     // Cách xếp của lần trước nằm trong chuỗi html đã lưu. Mẫu có thể đã được
@@ -499,7 +565,7 @@ export class CvEditComponent implements OnInit, AfterViewInit {
 
     // innerHTML trong shadow DOM không chạy <script>, còn <style> của mẫu thì
     // bị bọc kín trong đây nên không rò ra toàn ứng dụng.
-    this.shadow.innerHTML = EDIT_STYLE + renderResume(this.templateHtml, this.content, {editable: true});
+    this.shadow.innerHTML = EDIT_STYLE + renderResume(this.templateHtml, this.content, {editable: true, avatarUrl: this.avatarUrl});
     this.addPlaceholders();
   }
 
@@ -809,7 +875,8 @@ export class CvEditComponent implements OnInit, AfterViewInit {
       templateRevisionId: this.templateRevisionId,
       // Cách xếp đi kèm chuỗi html vì body của PUT không có chỗ nào khác chứa
       // nó. Mở CV lần sau là đọc lại từ đây.
-      html: arrangeComment(this.plan) + renderResume(this.templateHtml, data),
+      html: arrangeComment(this.plan)
+        + renderResume(this.templateHtml, data, {avatarUrl: this.avatarUrl}),
       ...data
     };
   }

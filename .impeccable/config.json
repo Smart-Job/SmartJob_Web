@@ -55,6 +55,22 @@
           "src/app/Components/Company/company-page/company-page.component.html"
         ],
         "createdAt": "2026-11-04T15:25:30.997Z"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Services/resumeRenderer.spec.ts"
+        ],
+        "createdAt": "2026-11-05T14:50:35.075Z"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/Components/Company/company-search/company-search.component.html"
+        ],
+        "createdAt": "2026-11-05T14:58:43.255Z"
       }
     ]
   }

@@ -663,3 +663,19 @@ $label: #4A5A3C;
     align-items: stretch;
   }
 }
+
+// Nhãn nguồn gốc trong hàng danh sách. Chữ mực, không nhuộm nền — đây là một
+// dự kiện, không phải việc đang chờ người dùng làm (Luật Nhuộm Nền).
+.cl-src {
+  font-weight: 600;
+  color: $brand-deep;
+
+  // Dấu phân cách CHỈ khi còn thứ khác đứng sau. CV tải lên không có mẫu, nên
+  // để dấu cố định là hàng nào cũng kết thúc bằng một dấu chấm giữa lửng lơ.
+  // Thẻ bị *ngIf tắt để lại một nút chú thích, không phải phần tử, nên
+  // :only-child vẫn đúng.
+  &:not(:only-child)::after {
+    content: " · ";
+    color: $muted;
+  }
+}

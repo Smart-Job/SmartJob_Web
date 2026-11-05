@@ -16,6 +16,34 @@ export interface PublicCompanyAddress {
   province?: JobPlace | null;
 }
 
+/**
+ * Thẻ công ty trong danh sách — gọn hơn hẳn hồ sơ đầy đủ.
+ *
+ * Dùng cho cả khối nổi bật ở trang chủ lẫn trang tìm công ty; hai API trả về
+ * cùng một hình dạng.
+ */
+export interface PublicCompanyCard {
+  id: number;
+  name: string;
+  tradeName?: string | null;
+  logoUrl?: string | null;
+  provinceCode?: number | null;
+  provinceName?: string | null;
+
+  /** Gói ĐANG CÓ HIỆU LỰC. `badgeLabel` thường null với gói miễn phí. */
+  planCode?: string | null;
+  planName?: string | null;
+  badgeLabel?: string | null;
+  /** Mức ưu tiên của gói; backend đã xếp sẵn theo nó, FE không xếp lại. */
+  listingPriority?: number | null;
+
+  /**
+   * Số tin ĐANG NHẬN HỒ SƠ, không phải tổng số tin từng đăng. Khối nổi bật chỉ
+   * có công ty còn tin mở; trang tìm kiếm thì có cả công ty đang là 0.
+   */
+  openPostCount?: number | null;
+}
+
 export interface PublicCompany {
   id: number;
   companyType?: string | null;

@@ -21,6 +21,31 @@ export class CompanyService {
   idToken: string | undefined;
   tokenService: TokenService = new TokenService();
 
+  /**
+   * Công ty nổi bật cho trang chủ. `data` là MẢNG, không phải Page.
+   *
+   * Backend chỉ trả công ty đã xác minh và còn ít nhất một tin mở, đã xếp sẵn
+   * theo gói rồi tới số tin mở — FE không xếp lại. `limit` bị kẹp trong 1–20.
+   */
+  getFeatured(limit: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'companies/featured?limit=' + limit;
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
+  /**
+   * Tìm công ty theo tên. `data` là Page THÔ của Spring (content / totalElements).
+   *
+   * Khác khối nổi bật: công ty chưa có tin mở VẪN hiện, với openPostCount = 0.
+   * Backend chưa tìm được không dấu, nên "cong ty" không khớp "công ty".
+   */
+  searchCompanies(keyword: string, page: number, size: number): Observable<ResponseBackend> {
+    this.apiUrl = API_URL + 'companies/search?keyword=' + encodeURIComponent(keyword)
+      + '&page=' + page + '&size=' + size;
+    this.idToken = this.tokenService.getToken();
+    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+  }
+
   /** Hồ sơ công khai của một công ty. */
   getCompany(id: number): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'companies/' + id;

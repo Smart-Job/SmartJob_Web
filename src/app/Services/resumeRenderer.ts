@@ -15,7 +15,18 @@ import {BLANK_ITEM, ResumeContent} from '../Models/resume';
 export interface RenderOptions {
   /** Giữ lại dấu hiệu và bật sửa tại chỗ thay vì dựng HTML sạch để lưu. */
   editable?: boolean;
+  /**
+   * Địa chỉ ảnh đại diện của CV, do backend dựng từ profile.avatarFileId.
+   *
+   * Truyền qua đây chứ KHÔNG nhét vào dữ liệu CV: thân của PUT được dựng bằng
+   * cách rải dữ liệu ra, nên nhét vào là gửi ngược lên một trường backend
+   * không nhận.
+   */
+  avatarUrl?: string | null;
 }
+
+/** Ô ảnh đại diện trong mẫu: <img data-field="avatarUrl"/>. */
+const AVATAR_FIELD = 'avatarUrl';
 
 /** Trường số: ô sửa luôn cho ra chuỗi, ghi thẳng vào sẽ gửi "3.4" thay vì 3.4. */
 const NUMBER_FIELDS = ['gpa', 'gpaScale'];
@@ -75,7 +86,7 @@ function pad(value: string): string {
 export function renderResume(templateHtml: string, data: ResumeContent, options: RenderOptions = {}): string {
   const root = parse(templateHtml);
   expandRepeats(root, data, options.editable === true);
-  fillFields(root, data, options.editable === true);
+  fillFields(root, data, options.editable === true, options.avatarUrl ?? '');
   return root.innerHTML;
 }
 
@@ -222,12 +233,39 @@ function fillItem(scope: HTMLElement, item: object, editable: boolean): void {
 
 // Lượt cuối ở gốc dữ liệu. Ô đã điền ở vòng lặp không còn data-field nên không
 // bị điền lại bằng dữ liệu gốc rồi thành rỗng.
-function fillFields(root: HTMLElement, data: ResumeContent, editable: boolean): void {
+function fillFields(root: HTMLElement, data: ResumeContent, editable: boolean,
+                    avatarUrl: string): void {
   for (const slot of Array.from(root.querySelectorAll<HTMLElement>('[data-field]'))) {
-    const path = (slot.dataset['field'] ?? '').split('.');
+    const field = slot.dataset['field'] ?? '';
+    const path = field.split('.');
+    if (slot instanceof HTMLImageElement) {
+      fillImage(slot, field, walk(data, path), avatarUrl);
+      continue;
+    }
     setText(slot, path[path.length - 1] ?? '', walk(data, path));
     mark(slot, editable);
   }
+}
+
+/**
+ * Đổ ảnh vào một ô <img>.
+ *
+ * Không có ảnh thì GỠ hẳn thẻ đi, không để lại <img> rỗng: trình duyệt vẽ ô
+ * ảnh vỡ, và tờ CV in ra mang một dấu hỏng mà người dùng không tạo ra.
+ *
+ * Ô ảnh không bao giờ được contenteditable — gõ vào một tấm ảnh thì được gì.
+ */
+function fillImage(slot: HTMLElement, field: string, value: unknown, avatarUrl: string): void {
+  // avatarUrl do backend dựng và truyền qua options, không nằm trong dữ liệu
+  // CV; mọi ô ảnh khác thì lấy thẳng giá trị ở đường dẫn của nó.
+  const src = field === AVATAR_FIELD ? avatarUrl : String(value ?? '');
+  if (!src) {
+    slot.remove();
+    return;
+  }
+  slot.setAttribute('src', src);
+  slot.removeAttribute('data-field');
+  slot.removeAttribute('data-relative');
 }
 
 function mark(slot: HTMLElement, editable: boolean): void {

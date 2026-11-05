@@ -59,6 +59,13 @@ export class UserService {
       id: info.id,
       email: info.email,
       fullName: info.fullName,
+      // Bốn trường hồ sơ cá nhân PHẢI có mặt ở đây. Hàm này dựng đối tượng
+      // bằng cách nhặt từng trường, nên trường nào quên là bị vứt đi lặng lẽ —
+      // đó đúng là lý do ảnh đại diện có trên máy chủ mà thanh menu không hiện.
+      phone: info.phone ?? null,
+      dateOfBirth: info.dateOfBirth ?? null,
+      avatarFileId: info.avatarFileId ?? null,
+      avatarUrl: info.avatarUrl ?? null,
       role: info.role,
       roleNames: info.roleNames,
       permissions: info.permissions,
@@ -68,6 +75,16 @@ export class UserService {
       refreshToken: data.refreshToken ?? stored?.refreshToken ?? ''
     };
     localStorage.setItem('user', JSON.stringify(user));
+  }
+
+  /**
+   * Ghi lại hồ sơ vừa sửa vào bản đang lưu ở máy, giữ nguyên hai token.
+   *
+   * Thanh menu đọc tên và ảnh từ bản lưu này, không gọi API — nên không gọi
+   * hàm này sau khi sửa hồ sơ thì tên/ảnh mới chỉ hiện sau lần đăng nhập sau.
+   */
+  storeProfile(profile: any): void {
+    this.updateUserData({user: profile});
   }
 
   refreshToken(): Observable<ResponseBackend> {

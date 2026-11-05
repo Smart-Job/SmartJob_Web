@@ -69,6 +69,13 @@ export const routes: Routes = [
       .then(m => m.CvEditComponent)
   },
   {
+    // Tìm công ty theo tên. PHẢI khai trước 'companies/:id', nếu không ':id'
+    // nuốt luôn mọi đường dẫn con.
+    path: 'companies',
+    loadComponent: () => import('./Components/Company/company-search/company-search.component')
+      .then(m => m.CompanySearchComponent)
+  },
+  {
     // Trang công ty công khai. Mở từ tên hoặc logo công ty trên một tin.
     path: 'companies/:id',
     loadComponent: () => import('./Components/Company/company-page/company-page.component')

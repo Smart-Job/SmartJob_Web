@@ -266,6 +266,15 @@ export interface ResumeSectionDefinition {
  * versioning nên nó chỉ còn là nội dung hiện tại, không có số bản nào.
  */
 export interface ResumeVersion extends ResumeContent {
+  /**
+   * Địa chỉ ảnh đại diện của CV, do backend dựng từ `profile.avatarFileId`.
+   *
+   * Khai ở ĐÂY chứ không ở ResumeContent, và đó là chủ ý: thân của PUT được
+   * dựng bằng cách rải nguyên ResumeContent ra, nên trường nào nằm trong đó là
+   * trường ấy bị gửi lên. `avatarUrl` là thứ backend TRẢ VỀ, không phải thứ
+   * backend nhận.
+   */
+  avatarUrl?: string | null;
   templateRevisionId: number;
   html: string;
   templateHtml: string;
@@ -273,6 +282,18 @@ export interface ResumeVersion extends ResumeContent {
 }
 
 /** Tệp gốc của một CV được dựng bằng lệnh import; null với CV tạo từ mẫu. */
+/**
+ * CV này từ đâu ra.
+ *
+ * `UPLOADED` — người dùng tải tệp lên rồi backend bóc ra dữ liệu có cấu trúc;
+ * còn giữ `sourceFile`.
+ * `BUILDER` — dựng trên web, kể cả CV do trợ lý tạo; không có `sourceFile`.
+ *
+ * Để tuỳ chọn: CV lưu từ trước khi backend thêm trường này sẽ không có nó, và
+ * lúc đó không được đoán bừa là một trong hai.
+ */
+export type ResumeSource = 'BUILDER' | 'UPLOADED';
+
 export interface ResumeSourceFile {
   id: number;
   filePath: string;
@@ -285,6 +306,7 @@ export interface ResumeDetail {
   id: number;
   title: string;
   primary: boolean;
+  resumeSource?: ResumeSource;
   createdAt: string;
   lastSavedAt: string;
   version: ResumeVersion;
@@ -349,5 +371,6 @@ export interface ResumeSummary {
   title: string;
   primary: boolean;
   templateCode: string;
+  resumeSource?: ResumeSource;
   lastSavedAt: string;
 }

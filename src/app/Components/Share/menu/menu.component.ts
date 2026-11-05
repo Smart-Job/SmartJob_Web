@@ -11,6 +11,7 @@ import {MenuItem} from '../../../Models/menu';
 import {User} from '../../../Models/user';
 import {NotificationHub} from '../../../Services/notificationHub';
 import {TokenService} from '../../../Services/tokenService';
+import {toFileUrl} from '../../../Services/fileService';
 import {UserService} from '../../../Services/userService';
 import {LanguageSwitcherComponent} from '../language-switcher/language-switcher.component';
 import {NotificationBellComponent} from '../notification-bell/notification-bell.component';
@@ -78,6 +79,12 @@ export class MenuComponent {
   userService: UserService = new UserService(this.http);
 
   /** Hai chữ cái đầu của họ tên, dùng làm ảnh đại diện khi chưa có ảnh thật. */
+  /** Ảnh đại diện, hoặc chuỗi rỗng để rơi về hai chữ cái đầu. */
+  get avatarUrl(): string {
+    const url = this.user?.avatarUrl;
+    return url ? toFileUrl(url) : '';
+  }
+
   get initials(): string {
     const parts = (this.user?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) {

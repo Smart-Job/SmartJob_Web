@@ -103,7 +103,12 @@
 
             <span class="cl-row-text">
               <b class="cl-row-name" [attr.id]="'cv-name-' + item.id">{{ item.title }}</b>
-              <span class="cl-row-meta">{{ templateName(item.templateCode) }}</span>
+              <span class="cl-row-meta">
+                <!-- CV tải lên không có mẫu, nên chỗ này trống; nói ra nguồn
+                     gốc là lấp đúng khoảng trống ấy bằng thứ có nghĩa. -->
+                <span class="cl-src" *ngIf="isUploaded(item)">{{ 'cvList.uploaded' | translate }}</span>
+                <span *ngIf="templateName(item.templateCode)">{{ templateName(item.templateCode) }}</span>
+              </span>
               <span class="cl-row-meta">{{ savedAt(item.lastSavedAt) }}</span>
             </span>
 
@@ -188,6 +193,10 @@
           </div>
 
           <dl class="cl-facts" *ngIf="confirmId !== item.id">
+            <div>
+              <dt>{{ 'cvList.source' | translate }}</dt>
+              <dd>{{ (isUploaded(item) ? 'cvList.uploaded' : 'cvList.built') | translate }}</dd>
+            </div>
             <div *ngIf="templateName(item.templateCode)">
               <dt>{{ 'cvList.template' | translate }}</dt>
               <dd>{{ templateName(item.templateCode) }}</dd>

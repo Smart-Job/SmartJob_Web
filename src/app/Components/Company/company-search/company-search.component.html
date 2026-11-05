@@ -1,0 +1,88 @@
+<app-menu></app-menu>
+
+<main class="cs-page">
+
+  <header class="cs-head">
+    <h1>{{ 'companySearch.title' | translate }}</h1>
+    <p>{{ 'companySearch.sub' | translate }}</p>
+  </header>
+
+  <form class="cs-form" (ngSubmit)="onSearch()">
+    <span class="cs-field">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="9" r="6"/>
+        <path d="m13.5 13.5 3.5 3.5"/>
+      </svg>
+      <input type="search" name="keyword" [(ngModel)]="typed"
+             [attr.aria-label]="'companySearch.title' | translate"
+             [placeholder]="'companySearch.placeholder' | translate"/>
+    </span>
+
+    <button type="submit" class="btn btn--primary">{{ 'companySearch.search' | translate }}</button>
+    <button type="button" class="cs-link" *ngIf="keyword" (click)="clear()">
+      {{ 'companySearch.clear' | translate }}
+    </button>
+  </form>
+
+  <!-- Backend chưa tìm được không dấu, nên gõ "cong ty" sẽ không ra "công ty".
+       Nói trước để người dùng khỏi tưởng là không có công ty nào. -->
+  <p class="cs-note">{{ 'companySearch.accentNote' | translate }}</p>
+
+  <p class="cs-state" *ngIf="loading">{{ 'common.loading' | translate }}</p>
+
+  <div class="cs-state" *ngIf="failed && !loading">
+    <span>{{ 'companySearch.failed' | translate }}</span>
+    <button type="button" class="cs-link" (click)="load()">{{ 'companySearch.retry' | translate }}</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !failed">
+
+    <p class="cs-count" *ngIf="totalCompanies">
+      {{ 'companySearch.found' | translate: {n: totalCompanies} }}
+    </p>
+
+    <p class="cs-state" *ngIf="!companies.length">
+      {{ (keyword ? 'companySearch.emptyKeyword' : 'companySearch.empty') | translate: {keyword: keyword} }}
+    </p>
+
+    <ul class="cs-grid" *ngIf="companies.length">
+      <li *ngFor="let item of companies">
+        <a class="cs-card" [routerLink]="['/companies', item.id]">
+          <span class="cs-card-logo" aria-hidden="true">
+            <img *ngIf="item.logoUrl" [src]="item.logoUrl" alt="" loading="lazy"/>
+            <ng-container *ngIf="!item.logoUrl">{{ initialsOf(item) }}</ng-container>
+          </span>
+
+          <span class="cs-card-text">
+            <b class="cs-card-name">{{ nameOf(item) }}</b>
+
+            <!-- Nhãn gói chỉ hiện khi backend đặt tên cho nó; gói miễn phí
+                 thường để trống. -->
+            <span class="cs-card-badge" *ngIf="item.badgeLabel">{{ item.badgeLabel }}</span>
+
+            <span class="cs-card-meta" *ngIf="item.provinceName">{{ item.provinceName }}</span>
+          </span>
+
+          <!-- Khác dải trang chủ: ở đây công ty chưa có tin mở VẪN hiện, nên
+               phải nói rõ "0 việc" chứ không ẩn con số đi. -->
+          <span class="cs-card-jobs" [class.is-none]="!item.openPostCount">
+            {{ 'companySearch.jobs' | translate: {n: item.openPostCount || 0} }}
+          </span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="cs-pager" *ngIf="totalPages > 1">
+      <button type="button" class="cs-step" [disabled]="page === 0" (click)="goPage(page - 1)">
+        {{ 'companySearch.prev' | translate }}
+      </button>
+      <span class="cs-page-no">{{ page + 1 }} / {{ totalPages }}</span>
+      <button type="button" class="cs-step" [disabled]="page + 1 >= totalPages"
+              (click)="goPage(page + 1)">
+        {{ 'companySearch.next' | translate }}
+      </button>
+    </div>
+  </ng-container>
+
+</main>

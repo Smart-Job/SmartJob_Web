@@ -789,7 +789,15 @@ $label: #4A5A3C;
   list-style: none;
 }
 
+// Ô lưới giãn bằng nhau, nhưng thẻ <a> MANG VIỀN nằm trong ô thì không tự
+// giãn theo — nó chỉ cao bằng nội dung. Cho ô làm hộp flex và thẻ chiếm trọn
+// để mọi thẻ trên cùng một hàng luôn cao bằng nhau, bất kể nội dung.
+.jb-sim {
+  display: flex;
+}
+
 .jb-sim-btn {
+  flex: 1;
   display: flex;
   gap: 11px;
   align-items: center;

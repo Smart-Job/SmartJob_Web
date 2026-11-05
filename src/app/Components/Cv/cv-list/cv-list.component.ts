@@ -503,6 +503,16 @@ export class CvListComponent implements OnInit {
    * chứ không chốt một lần lúc tải: chốt một lần thì đổi ngôn ngữ xong mọi tên
    * mẫu vẫn là tiếng cũ.
    */
+  /**
+   * CV này do người dùng tải tệp lên hay không.
+   *
+   * Chỉ trả true khi backend NÓI RÕ là UPLOADED. CV lưu từ trước khi backend
+   * thêm trường này thì không có nó, và gắn nhãn "tải lên" cho chúng là nói sai.
+   */
+  isUploaded(item: ResumeSummary): boolean {
+    return item.resumeSource === 'UPLOADED';
+  }
+
   templateName(code: string): string {
     const template = this.templates[code];
     if (!template) {

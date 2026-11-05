@@ -736,3 +736,95 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
     animation: none;
   }
 }
+
+/* ---------- Công ty nổi bật ---------- */
+
+.co-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  padding: 0;
+  margin-top: 20px;
+  list-style: none;
+
+  // Ô lưới giãn đều, nhưng thẻ mang viền nằm TRONG ô thì không tự giãn theo.
+  // Cho ô làm hộp flex để mọi thẻ cùng hàng cao bằng nhau.
+  li {
+    display: flex;
+  }
+}
+
+.co-card {
+  display: flex;
+  gap: 7px;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+  color: inherit;
+  text-decoration: none;
+  background-color: $field;
+  border: 1px solid $line;
+  border-radius: 12px;
+  transition: background-color .14s, border-color .14s;
+
+  &:hover {
+    background-color: $tint;
+    border-color: $line-hover;
+
+    .co-card-name {
+      color: $brand-deep;
+    }
+  }
+}
+
+// Ô logo ghim cỡ: logo tải về đủ mọi tỉ lệ, để ô co theo ảnh thì thẻ nào có
+// logo cao sẽ cao hơn hẳn các thẻ khác.
+.co-card-logo {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  font-size: 15px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border-radius: 11px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.co-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// Nhãn gói: chữ mực, không nhuộm nền (Luật Nhuộm Nền).
+.co-card-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $brand-deep;
+}
+
+.co-card-meta,
+.co-card-jobs {
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.co-card-jobs {
+  margin-top: auto;
+  padding-top: 4px;
+  font-weight: 600;
+}

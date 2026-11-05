@@ -289,8 +289,10 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
 
 .user-avatar {
   display: flex;
+  overflow: hidden;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 36px;
   height: 36px;
   font-size: 13.5px;
@@ -299,6 +301,18 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
   color: #fff;
   background: linear-gradient(135deg, $brand-dark 0%, $brand-mid 100%);
   border-radius: 50%;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// Có ảnh thì bỏ dải màu: ảnh không phủ kín hết vòng tròn thì rìa lime lòi ra
+// thành một vành không ai đặt.
+.user-avatar.has-photo {
+  background: $tint;
 }
 
 .user-avatar--lg {

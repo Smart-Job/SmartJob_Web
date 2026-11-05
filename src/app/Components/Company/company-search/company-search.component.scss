@@ -1,0 +1,247 @@
+@use '../../../../styles/tokens' as *;
+
+/* ============================================================
+ * Trang tìm công ty. Lưới thẻ chứ không phải bảng: người dùng đang LƯỚT để
+ * nhận ra một cái tên quen, không dò theo cột.
+ * ============================================================ */
+
+.cs-page {
+  max-width: 1080px;
+  padding: 26px 20px 60px;
+  margin: 0 auto;
+}
+
+.cs-head {
+  margin-bottom: 18px;
+
+  h1 {
+    font-size: 23px;
+    font-weight: 700;
+  }
+
+  p {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: $muted;
+  }
+}
+
+.cs-form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.cs-field {
+  position: relative;
+  flex: 1 1 280px;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 18px;
+    height: 18px;
+    color: $muted;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    padding: 10px 14px 10px 39px;
+    font: inherit;
+    font-size: 13.5px;
+    color: $ink;
+    background-color: $field;
+    border: 1px solid $line;
+    border-radius: 9px;
+    outline: none;
+
+    &:focus {
+      background-color: #fff;
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+    }
+  }
+}
+
+.cs-link {
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.cs-note,
+.cs-count {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.cs-state {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 44px 20px;
+  font-size: 14px;
+  text-align: center;
+  color: $muted;
+}
+
+/* ---------- Lưới thẻ ---------- */
+
+.cs-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  padding: 0;
+  margin-top: 14px;
+  list-style: none;
+
+  // Ô lưới giãn đều, nhưng thẻ mang viền nằm TRONG ô thì không tự giãn theo —
+  // thẻ có nhãn gói sẽ cao hơn thẻ không có. Cho ô làm hộp flex.
+  li {
+    display: flex;
+  }
+}
+
+.cs-card {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  align-items: center;
+  padding: 14px;
+  color: inherit;
+  text-decoration: none;
+  background-color: $paper;
+  border: 1px solid $rule;
+  border-radius: 12px;
+  transition: background-color .14s, border-color .14s;
+
+  &:hover {
+    background-color: $tint;
+    border-color: $line-hover;
+
+    .cs-card-name {
+      color: $brand-deep;
+    }
+  }
+}
+
+// Ô logo ghim cỡ: logo tải về đủ mọi tỉ lệ, để ô co theo ảnh thì thẻ nào có
+// logo cao sẽ cao hơn hẳn các thẻ khác.
+.cs-card-logo {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  font-size: 14px;
+  font-weight: 700;
+  color: $brand-deep;
+  background-color: $tint;
+  border-radius: 10px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.cs-card-text {
+  display: flex;
+  gap: 2px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cs-card-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Nhãn gói: chữ mực, không nhuộm nền (Luật Nhuộm Nền).
+.cs-card-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $brand-deep;
+}
+
+.cs-card-meta {
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.cs-card-jobs {
+  flex: none;
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: $brand-deep;
+}
+
+// Công ty chưa có tin mở vẫn nằm trong kết quả tìm. Số 0 phải nhạt đi, nếu
+// không nó đọc như một lời mời bấm vào.
+.cs-card-jobs.is-none {
+  font-weight: 600;
+  color: $muted;
+}
+
+/* ---------- Phân trang ---------- */
+
+.cs-pager {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.cs-step {
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $ink;
+  cursor: pointer;
+  background: none;
+  border: 1px solid $rule;
+  border-radius: 999px;
+
+  &:hover:not(:disabled) {
+    border-color: $line-hover;
+  }
+
+  &:disabled {
+    color: $muted;
+    cursor: not-allowed;
+  }
+}
+
+.cs-page-no {
+  font-size: 13px;
+  color: $muted;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-card {
+    transition: none;
+  }
+}

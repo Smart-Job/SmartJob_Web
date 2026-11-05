@@ -21,10 +21,12 @@ import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Params, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Province} from '../../../Models/address';
+import {PublicCompanyCard} from '../../../Models/company';
 import {HomeCategory, HomeFeaturedJobs, HomeJob, HomeKeyword, HomeStats} from '../../../Models/home';
 import {ResponseBackend} from '../../../Models/response';
 import {ResumeSummary} from '../../../Models/resume';
 import {AddressService} from '../../../Services/addressService';
+import {CompanyService} from '../../../Services/companyService';
 import {HomeService} from '../../../Services/homeService';
 import {JobText} from '../../../Services/jobText';
 import {ResumeService} from '../../../Services/resumeService';
@@ -35,6 +37,8 @@ import {MenuComponent} from '../../Share/menu/menu.component';
 const FEATURED_LIMIT = 6;
 const CATEGORY_LIMIT = 6;
 const KEYWORD_LIMIT = 6;
+/** Backend kẹp trong 1–20; 8 vừa đủ hai hàng bốn thẻ trên màn rộng. */
+const COMPANY_LIMIT = 8;
 
 /**
  * Biểu tượng cho ô nhóm ngành, tra theo mã nhóm của backend. Nhóm nào chưa có
@@ -109,10 +113,48 @@ export class HomeComponent implements OnInit {
   /** Đổi tin tuyển dụng thành chữ, dùng chung với màn tìm việc. */
   text: JobText = new JobText(this.translate);
 
+  companyService: CompanyService = new CompanyService(this.http);
+
+  /** Công ty nổi bật. Rỗng thì KHÔNG dựng dải — dải trống tệ hơn không có. */
+  companies: PublicCompanyCard[] = [];
+
   ngOnInit() {
     this.loadHome();
     this.loadProvinces();
     this.loadFeatured();
+    this.loadCompanies();
+  }
+
+  /**
+   * Công ty nổi bật. Nuốt lỗi có chủ ý: đây là một dải phụ giữa trang chủ,
+   * hỏng thì ẩn đi chứ không dựng một khối rỗng hay báo đỏ.
+   */
+  loadCompanies(): void {
+    this.companyService.getFeatured(COMPANY_LIMIT).subscribe({
+      next: (response: ResponseBackend) => {
+        const list = response.data;
+        this.companies = response.success && Array.isArray(list)
+          ? list as PublicCompanyCard[]
+          : [];
+      },
+      error: () => {
+        this.companies = [];
+      }
+    });
+  }
+
+  /** Tên hiển thị: tên thương mại nếu có, không thì tên đăng ký. */
+  companyName(item: PublicCompanyCard): string {
+    return item.tradeName || item.name || '';
+  }
+
+  companyInitials(item: PublicCompanyCard): string {
+    const parts = this.companyName(item).trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) {
+      return '?';
+    }
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : ''))
+      .toUpperCase();
   }
 
   loadHome(): void {

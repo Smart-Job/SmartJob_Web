@@ -192,6 +192,51 @@
     </div>
   </section>
 
+  <!-- ---------- Công ty nổi bật ----------
+       Rỗng thì KHÔNG dựng dải. Backend chỉ trả công ty đã xác minh và còn tin
+       mở, nên danh sách rỗng là chuyện bình thường ở môi trường ít dữ liệu —
+       một tiêu đề đứng trên khoảng trống nói rằng có gì đó hỏng. -->
+  <section class="section" *ngIf="companies.length">
+    <div class="section-inner">
+      <header class="section-head">
+        <div>
+          <h2>{{ 'home.companies' | translate }}</h2>
+          <p>{{ 'home.companiesSub' | translate }}</p>
+        </div>
+        <a class="section-more" routerLink="/companies">
+          {{ 'home.viewAll' | translate }}
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 8h9m-3.5-3.5L12 8l-3.5 3.5"/>
+          </svg>
+        </a>
+      </header>
+
+      <ul class="co-grid">
+        <li *ngFor="let item of companies">
+          <a class="co-card" [routerLink]="['/companies', item.id]">
+            <span class="co-card-logo" aria-hidden="true">
+              <img *ngIf="item.logoUrl" [src]="item.logoUrl" alt="" loading="lazy"/>
+              <ng-container *ngIf="!item.logoUrl">{{ companyInitials(item) }}</ng-container>
+            </span>
+
+            <b class="co-card-name">{{ companyName(item) }}</b>
+
+            <!-- Nhãn gói chỉ hiện khi backend có đặt tên cho nó; gói miễn phí
+                 thường để trống, và in "null" ra thì thà không in. -->
+            <span class="co-card-badge" *ngIf="item.badgeLabel">{{ item.badgeLabel }}</span>
+
+            <span class="co-card-meta" *ngIf="item.provinceName">{{ item.provinceName }}</span>
+
+            <span class="co-card-jobs">
+              {{ 'home.companyJobs' | translate: {n: item.openPostCount || 0} }}
+            </span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <!-- ---------- Dải kêu gọi ----------
        Chỉ mời khách tạo tài khoản. Người đang đăng nhập thì lời mời này vô
        nghĩa, mà còn làm họ tưởng phiên đã rơi. -->

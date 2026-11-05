@@ -486,3 +486,93 @@ $page-w: 794px;
     color: $brand-dark;
   }
 }
+
+/* ---------- Ảnh đại diện của CV ---------- */
+
+.ed-avatar-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+// Khung ảnh ghim cỡ: ảnh người dùng tải lên đủ mọi tỉ lệ, để khung co theo ảnh
+// thì cột bên nhảy cao thấp mỗi lần đổi ảnh.
+.ed-avatar {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  color: $muted;
+  background-color: $tint;
+  border: 1px solid $line;
+  border-radius: 10px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.ed-avatar.has-photo {
+  border-color: $line-hover;
+}
+
+.ed-avatar-acts {
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+// Nhãn bọc ô chọn tệp: nó đóng vai nút nên phải bấm được như nút.
+.ed-btn {
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  color: $ink;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 8px;
+
+  &:hover {
+    border-color: $line-hover;
+  }
+
+  &.is-busy {
+    cursor: progress;
+    opacity: .6;
+  }
+}
+
+.ed-link {
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $brand-deep;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:disabled {
+    color: $muted;
+    cursor: not-allowed;
+  }
+}
+
+.ed-note {
+  margin-top: 9px;
+  font-size: 12px;
+  color: $muted;
+}

@@ -60,12 +60,19 @@
                 [attr.aria-expanded]="userOpen"
                 [attr.aria-label]="'menu.account' | translate"
                 (click)="toggleUser($event)">
-          <span class="user-avatar">{{ initials }}</span>
+          <!-- Có ảnh thì hiện ảnh, không thì hai chữ cái đầu như cũ. -->
+          <span class="user-avatar" [class.has-photo]="avatarUrl">
+            <img *ngIf="avatarUrl" [src]="avatarUrl" alt=""/>
+            <ng-container *ngIf="!avatarUrl">{{ initials }}</ng-container>
+          </span>
         </button>
 
         <div class="user-panel" *ngIf="userOpen">
           <div class="user-head">
-            <span class="user-avatar user-avatar--lg">{{ initials }}</span>
+            <span class="user-avatar user-avatar--lg" [class.has-photo]="avatarUrl">
+              <img *ngIf="avatarUrl" [src]="avatarUrl" alt=""/>
+              <ng-container *ngIf="!avatarUrl">{{ initials }}</ng-container>
+            </span>
             <div class="user-id">
               <b>{{ user?.fullName }}</b>
               <span>{{ user?.email }}</span>

@@ -234,6 +234,11 @@ export class ProfileComponent implements OnInit {
         // Dùng hồ sơ trong response chứ không tự vá tại chỗ: avatarUrl do
         // backend dựng, FE không đoán được.
         this.profile = this.readProfile(response.data) ?? this.profile;
+        // Thanh menu đọc tên và ảnh từ bản lưu ở máy, không gọi API — không
+        // ghi lại thì ảnh mới chỉ hiện sau lần đăng nhập sau.
+        if (this.profile) {
+          this.userService.storeProfile(this.profile);
+        }
         this.editing = false;
         this.pickedAvatarId = undefined;
         this.pickedAvatarUrl = '';
