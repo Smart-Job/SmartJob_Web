@@ -48,14 +48,14 @@
     <div class="header-actions">
       <app-language-switcher></app-language-switcher>
 
-      <a *ngIf="!isLoggedIn()" routerLink="/login" class="header-login">
+      <a *ngIf="!loggedIn" routerLink="/login" class="header-login">
         {{ 'menu.login' | translate }}
       </a>
 
       <!-- Chuông chỉ có khi đã đăng nhập: hộp thư là của một người cụ thể. -->
-      <app-notification-bell *ngIf="isLoggedIn()"></app-notification-bell>
+      <app-notification-bell *ngIf="loggedIn"></app-notification-bell>
 
-      <div class="user-menu" *ngIf="isLoggedIn()">
+      <div class="user-menu" *ngIf="loggedIn">
         <button type="button" class="user-button" [class.open]="userOpen"
                 [attr.aria-expanded]="userOpen"
                 [attr.aria-label]="'menu.account' | translate"

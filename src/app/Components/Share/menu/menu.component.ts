@@ -114,8 +114,22 @@ export class MenuComponent {
     this.userOpen = false;
   }
 
-  isLoggedIn() {
-    return this.tokenService.isLoggedIn();
+  /**
+   * Đã đăng nhập hay chưa — tính MỘT LẦN, không hỏi lại mỗi vòng vẽ.
+   *
+   * Hỏi lại thì mỗi lần là một lượt đọc localStorage, một JSON.parse cho đối
+   * tượng người dùng và tới hai lượt giải mã JWT. Template hỏi vài lần, thanh
+   * menu nằm trên mọi màn, và Angular chạy lại biểu thức template ở mỗi vòng
+   * change detection — cộng lại thành một khoản phí thường trực cho một câu
+   * trả lời không đổi.
+   *
+   * Thanh menu được dựng lại ở mỗi lần chuyển màn nên giá trị luôn kịp thời;
+   * lúc đăng xuất thì tự tay hạ xuống false.
+   */
+  loggedIn: boolean = this.tokenService.isLoggedIn();
+
+  isLoggedIn(): boolean {
+    return this.loggedIn;
   }
 
   onSearch() {
@@ -142,6 +156,7 @@ export class MenuComponent {
 
   private finishLogOut(): void {
     this.tokenService.clearToken();
+    this.loggedIn = false;
     // Dong dong realtime va quen sach hop thu: trang se nap lai ngay sau day,
     // nhung ket noi dang mo thi phai tu bao no thoi di.
     this.hub.stop();

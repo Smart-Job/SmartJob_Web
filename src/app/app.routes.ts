@@ -1,14 +1,26 @@
 // Khai báo route của dự án.
 
 import {Routes} from '@angular/router';
-import {LoginComponent} from './Components/Auth/login/login.component';
-import {RegisterComponent} from './Components/Auth/register/register.component';
-import {HomeComponent} from './Components/Home/home/home.component';
 
 export const routes: Routes = [
-  {path: 'login', component: LoginComponent},
-  {path: 'register', component: RegisterComponent},
-  {path: 'home', component: HomeComponent},
+  // MỌI màn đều nạp lười. Ba màn này từng nạp sẵn, và vì thế mở bất cứ trang
+  // nào cũng phải tải kèm cả trang chủ lẫn hai biểu mẫu đăng nhập/đăng ký —
+  // cùng toàn bộ style của chúng. Hai app kia đã nạp lười hết từ lâu.
+  {
+    path: 'login',
+    loadComponent: () => import('./Components/Auth/login/login.component')
+      .then(m => m.LoginComponent)
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./Components/Auth/register/register.component')
+      .then(m => m.RegisterComponent)
+  },
+  {
+    path: 'home',
+    loadComponent: () => import('./Components/Home/home/home.component')
+      .then(m => m.HomeComponent)
+  },
   {
     path: 'jobs',
     loadComponent: () => import('./Components/Job/job-search/job-search.component')

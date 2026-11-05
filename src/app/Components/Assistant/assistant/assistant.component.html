@@ -109,7 +109,7 @@
           <!-- Câu trả lời là Markdown đã dựng sẵn và thoát hết ký tự ở
                MarkdownText; không bao giờ đưa thẳng chữ của mô hình vào đây. -->
           <div class="ag-bubble ag-bubble--bot" *ngIf="turn.role === 'assistant' && !turn.failed"
-               [innerHTML]="html(turn)"></div>
+               [innerHTML]="turn.html"></div>
 
           <div class="ag-bubble ag-bubble--wrong" *ngIf="turn.failed">
             <p>{{ turn.content }}</p>

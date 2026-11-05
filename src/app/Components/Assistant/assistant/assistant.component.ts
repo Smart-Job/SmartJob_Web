@@ -323,7 +323,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
         failed: false
       }))
       .filter(turn => turn.role === 'user' || turn.role === 'assistant')
-      .map(turn => ({...turn, role: turn.role as 'user' | 'assistant'}));
+      .map(turn => this.rendered({...turn, role: turn.role as 'user' | 'assistant'}));
     this.scrollPending = true;
   }
 
@@ -586,8 +586,16 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  html(turn: ChatTurn): string {
-    return this.markdown.render(turn.content);
+  /**
+   * Dựng sẵn HTML cho một lượt của trợ lý.
+   *
+   * Gọi ở chỗ TẠO lượt, không gọi từ template: hàm trong template chạy lại ở
+   * mọi vòng change detection.
+   */
+  private rendered(turn: ChatTurn): ChatTurn {
+    return turn.role === 'assistant' && !turn.failed
+      ? {...turn, html: this.markdown.render(turn.content)}
+      : turn;
   }
 
   jobsOf(turn: ChatTurn): HomeJob[] {
@@ -608,7 +616,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
   }
 
   private push(turn: ChatTurn): void {
-    this.turns.push(turn);
+    this.turns.push(this.rendered(turn));
     this.scrollPending = true;
   }
 
@@ -670,7 +678,11 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
       return;
     }
     try {
-      sessionStorage.setItem(AGENT_CHAT_STORE_KEY, JSON.stringify(this.turns.slice(-MAX_TURNS_SAVED)));
+      // Bỏ trường html ra: nó chỉ để hiện, dựng lại được bất cứ lúc nào, và
+      // giữ nó thì chỗ lưu phình gần gấp đôi mà sessionStorage có hạn.
+      const saved = this.turns.slice(-MAX_TURNS_SAVED)
+        .map(({html, ...turn}) => turn);
+      sessionStorage.setItem(AGENT_CHAT_STORE_KEY, JSON.stringify(saved));
     } catch {
       // Hết chỗ hoặc trình duyệt chặn lưu trữ: hội thoại chỉ sống tới khi tải
       // lại trang, không hỏng gì thêm.
@@ -681,7 +693,9 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     try {
       const saved = JSON.parse(sessionStorage.getItem(AGENT_CHAT_STORE_KEY) ?? '[]');
       if (Array.isArray(saved)) {
-        this.turns = saved.filter((turn: ChatTurn) => turn?.role && typeof turn.content === 'string');
+        this.turns = saved
+          .filter((turn: ChatTurn) => turn?.role && typeof turn.content === 'string')
+          .map((turn: ChatTurn) => this.rendered(turn));
       }
     } catch {
       this.turns = [];

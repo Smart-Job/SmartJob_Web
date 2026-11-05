@@ -107,6 +107,17 @@ export interface ChatTurn {
   failed: boolean;
 
   /**
+   * Nội dung đã dựng sẵn thành HTML, chỉ cho lượt của trợ lý.
+   *
+   * Dựng MỘT LẦN lúc tạo lượt. Để template gọi hàm dựng là Angular chạy lại nó
+   * ở mọi vòng change detection, cho MỌI lượt đang hiện — hội thoại càng dài
+   * thì mỗi cú gõ phím càng tốn, và đó chính là cái lag tăng dần.
+   *
+   * Không gửi lên backend, và bị loại khi lưu vào máy.
+   */
+  html?: string;
+
+  /**
    * CV trợ lý vừa tạo ở lượt này. Giữ trong lượt chứ không giữ một biến riêng
    * ngoài màn: tạo hai CV trong một đoạn chat thì mỗi lượt phải còn nút của
    * chính nó, không phải chỉ cái cuối.

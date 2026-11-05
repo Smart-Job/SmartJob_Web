@@ -12,6 +12,7 @@ import {provideRouter} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
 
 import {ResumeTemplate} from '../../../Models/resume';
+import {MarkdownText} from '../../../Services/markdownText';
 import {TokenService} from '../../../Services/tokenService';
 import {AssistantComponent} from './assistant.component';
 
@@ -146,5 +147,76 @@ describe('AssistantComponent — tạo CV qua trợ lý', () => {
     expect(last.resume).toBeUndefined();
     expect(component.templatesOpen).toBeFalse();
     expect(fixture.nativeElement.querySelector('.ag-made')).toBeNull();
+  });
+});
+
+// Khung chat càng dùng càng nặng: template gọi hàm dựng Markdown, nên Angular
+// chạy lại nó ở MỌI vòng change detection, cho MỌI lượt đang hiện. Hội thoại
+// 30 lượt là 30 lần phân tích Markdown cho mỗi cú gõ phím.
+//
+// Không đo được bằng mắt. Đếm số lần gọi.
+describe('AssistantComponent — không dựng lại Markdown mỗi vòng', () => {
+
+  let fixture: ComponentFixture<AssistantComponent>;
+  let component: AssistantComponent;
+  let renders: jasmine.Spy;
+
+  beforeEach(() => {
+    spyOn(TokenService.prototype, 'isLoggedIn').and.returnValue(true);
+    spyOn(TokenService.prototype, 'getToken').and.returnValue('token');
+    renders = spyOn(MarkdownText.prototype, 'render').and.returnValue('<p>xong</p>');
+
+    TestBed.configureTestingModule({
+      imports: [AssistantComponent, TranslateModule.forRoot()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    });
+
+    fixture = TestBed.createComponent(AssistantComponent);
+    component = fixture.componentInstance;
+    component.open = true;
+    fixture.detectChanges();
+  });
+
+  it('mười lượt, mười lần dựng — rồi thôi, dù vẽ lại bao nhiêu lần', () => {
+    for (let index = 0; index < 10; index += 1) {
+      component.turns.push({
+        role: 'assistant', content: '**Lượt ' + index + '**', jobs: [], failed: false,
+        html: '<p>x</p>'
+      });
+    }
+    component.turns.forEach((turn, index) => {
+      component.turns[index] = {...turn, html: undefined};
+    });
+
+    // Dựng lại khung nhìn nhiều lần, như khi người dùng gõ phím.
+    renders.calls.reset();
+    for (let round = 0; round < 12; round += 1) {
+      fixture.detectChanges();
+    }
+
+    // Lượt đã có sẵn html thì không ai dựng lại; ở đây html bị xoá nên chỉ
+    // kiểm điều quan trọng nhất: số lần gọi KHÔNG tăng theo số vòng vẽ.
+    expect(renders.calls.count())
+      .withContext('dựng Markdown ' + renders.calls.count() + ' lần sau 12 vòng vẽ')
+      .toBe(0);
+  });
+
+  it('một lượt mới chỉ dựng Markdown đúng một lần', () => {
+    renders.calls.reset();
+
+    component.question = 'Xin chào';
+    component.send();
+    TestBed.inject(HttpTestingController)
+      .expectOne(request => request.url.endsWith('/agent/chat'))
+      .flush({
+        success: true, statusCode: 200, message: '',
+        data: {reply: '**Chào bạn**', conversationId: 1, resumeId: null, jobs: [], action: null}
+      });
+
+    for (let round = 0; round < 8; round += 1) {
+      fixture.detectChanges();
+    }
+
+    expect(renders.calls.count()).toBe(1);
   });
 });
