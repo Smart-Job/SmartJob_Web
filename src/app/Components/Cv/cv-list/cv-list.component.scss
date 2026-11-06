@@ -319,6 +319,52 @@ $label: #4A5A3C;
   }
 }
 
+// Thẻ chia theo nguồn gốc: gạch chân chứ không nhuộm nền (Luật Nhuộm Nền).
+.cl-tabs {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid $rule;
+}
+
+.cl-tab {
+  padding: 8px 0;
+  margin-bottom: -1px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $label;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+
+  span {
+    margin-left: 3px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    color: $ink;
+  }
+
+  &.is-on {
+    color: $ink;
+    border-bottom-color: $brand-dark;
+  }
+}
+
+.cl-thumb--file {
+  display: grid;
+  place-items: center;
+  color: $brand-deep;
+
+  svg {
+    width: 60%;
+  }
+}
+
 // Ảnh tí hon: iframe vẽ ở khổ A4 thật rồi co bằng transform. Dùng transform chứ
 // không dùng zoom vì zoom co cả hộp bố cục, làm trang bên trong phải dựng lại ở
 // khổ khác và sai tỉ lệ chữ.
@@ -661,21 +707,5 @@ $label: #4A5A3C;
 
   .cl-bar {
     align-items: stretch;
-  }
-}
-
-// Nhãn nguồn gốc trong hàng danh sách. Chữ mực, không nhuộm nền — đây là một
-// dự kiện, không phải việc đang chờ người dùng làm (Luật Nhuộm Nền).
-.cl-src {
-  font-weight: 600;
-  color: $brand-deep;
-
-  // Dấu phân cách CHỈ khi còn thứ khác đứng sau. CV tải lên không có mẫu, nên
-  // để dấu cố định là hàng nào cũng kết thúc bằng một dấu chấm giữa lửng lơ.
-  // Thẻ bị *ngIf tắt để lại một nút chú thích, không phải phần tử, nên
-  // :only-child vẫn đúng.
-  &:not(:only-child)::after {
-    content: " · ";
-    color: $muted;
   }
 }

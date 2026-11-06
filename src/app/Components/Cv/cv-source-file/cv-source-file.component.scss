@@ -1,0 +1,92 @@
+@use '../../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.csf-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 10px;
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: $brand-deep;
+  }
+}
+
+.csf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csf-btn {
+  flex: none;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 9px;
+
+  &:hover:not(:disabled) {
+    background-color: $tint;
+    border-color: $line-hover;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+  }
+}
+
+// Cuộn được ngay trong khung: đây là tệp thật, dài bao nhiêu trang cũng có.
+.csf-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 210px);
+  min-height: 480px;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 3px;
+}
+
+.csf-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 32px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: $muted;
+  border: 1px dashed $line;
+  border-radius: 10px;
+}
+
+// Trình duyệt di động thường không tự mở PDF trong iframe.
+.csf-hint {
+  display: none;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: $muted;
+}
+
+@media (max-width: 768px) {
+  .csf-hint {
+    display: block;
+  }
+}

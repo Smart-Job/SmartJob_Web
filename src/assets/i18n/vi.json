@@ -463,8 +463,21 @@
     "noShot": "Chưa có nội dung để xem trước",
     "sections": "Mục đã khai",
     "confirmDeleteNamed": "Xoá “{{title}}”? Toàn bộ nội dung của CV này sẽ mất và không lấy lại được.",
+    "tabsLabel": "Lọc CV theo nguồn gốc",
+    "emptyBuilt": "Bạn chưa tạo CV nào trên web.",
+    "emptyUploaded": "Bạn chưa tải lên CV nào.",
     "railLabel": "Danh sách CV của bạn",
     "pagesLabel": "Phân trang danh sách CV"
+  },
+  "cvFile": {
+    "download": "Tải tệp gốc",
+    "downloading": "Đang tải…",
+    "downloadFailed": "Không tải được tệp gốc. Bạn thử lại nhé.",
+    "noPreview": "Trình duyệt không xem trực tiếp được tệp này. Bạn tải về để mở nhé.",
+    "missing": "CV này không còn tệp gốc để hiển thị.",
+    "failed": "Không mở được tệp gốc.",
+    "frameTitle": "Tệp CV gốc {{name}}",
+    "mobileHint": "Không thấy nội dung tệp? Bạn tải về để xem nhé."
   },
   "companySearch": {
     "unnamed": "Công ty chưa cập nhật tên",

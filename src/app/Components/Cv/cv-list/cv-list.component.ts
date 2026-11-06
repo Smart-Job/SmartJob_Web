@@ -14,6 +14,8 @@ import {ResponseBackend} from '../../../Models/response';
 import {
   ResumeContent,
   ResumeDetail,
+  ResumeSource,
+  ResumeSourceFile,
   ResumeSummary,
   ResumeTemplate,
   ResumeVersion,
@@ -25,8 +27,14 @@ import {ResumeService} from '../../../Services/resumeService';
 import {isFilled} from '../../../Services/resumeValidator';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {CvSourceFileComponent} from '../cv-source-file/cv-source-file.component';
 
 const PAGE_SIZE = 12;
+/**
+ * API tìm CV không lọc được theo nguồn gốc, nên lấy hết rồi chia thẻ và chia trang
+ * tại FE. Mỗi người có tối đa 20 CV nên mức tối đa 100 của API luôn đủ.
+ */
+const FETCH_ALL_SIZE = 100;
 /** Nhớ ô tìm và trang của danh sách, để đường về từ màn chi tiết trả đúng chỗ. */
 const LIST_QUERY_KEY = 'cvList.filters';
 
@@ -52,14 +60,19 @@ type ShotState = 'loading' | 'ready' | 'none';
 @Component({
   selector: 'app-cv-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, CvSourceFileComponent],
   templateUrl: './cv-list.component.html',
   styleUrl: './cv-list.component.scss'
 })
 export class CvListComponent implements OnInit {
 
-  /** CV chính đứng đầu, phần còn lại giữ thứ tự backend trả về. */
+  /** Mọi CV khớp ô tìm. CV chính đứng đầu, còn lại giữ thứ tự backend trả về. */
+  allItems: ResumeSummary[] = [];
+  /** Những CV của thẻ và trang đang xem. */
   items: ResumeSummary[] = [];
+  tab: ResumeSource = 'BUILDER';
+  /** Tệp gốc của CV đang xem ở màn chi tiết. */
+  sourceFile: ResumeSourceFile | null = null;
   selectedId: number = 0;
 
   /** Đường dẫn có mã CV thì đây là màn chi tiết, không thì là màn danh sách. */
@@ -105,6 +118,8 @@ export class CvListComponent implements OnInit {
    * của lần trước vẫn đang bay; thiếu dấu này là dữ liệu trang cũ rơi vào trang mới.
    */
   private loadToken: number = 0;
+  /** Thẻ do người dùng chọn hoặc ghi trên đường dẫn thì không tự đổi sang thẻ khác. */
+  private tabChosen: boolean = false;
 
   constructor(private http: HttpClient,
               private route: ActivatedRoute,
@@ -361,8 +376,14 @@ export class CvListComponent implements OnInit {
           title: detail.title,
           primary: detail.primary,
           templateCode: '',
+          resumeSource: detail.resumeSource,
           lastSavedAt: detail.lastSavedAt
         }];
+        // CV tải lên hiển thị đúng tệp gốc, không dựng lại từ mẫu.
+        if (detail.resumeSource === 'UPLOADED') {
+          this.sourceFile = detail.sourceFile ?? null;
+          return;
+        }
         this.filled[id] = this.filledOf(detail);
         const html = this.sheetHtml(detail);
         if (html) {
@@ -401,6 +422,9 @@ export class CvListComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     this.keyword = query.get('q') ?? '';
     this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
+    const tab = query.get('tab');
+    this.tabChosen = tab === 'uploaded' || tab === 'built';
+    this.tab = tab === 'uploaded' ? 'UPLOADED' : 'BUILDER';
   }
 
   private writeFilters(): void {
@@ -410,6 +434,9 @@ export class CvListComponent implements OnInit {
     }
     if (this.page) {
       params['page'] = this.page + 1;
+    }
+    if (this.tabChosen || this.tab === 'UPLOADED') {
+      params['tab'] = this.tab === 'UPLOADED' ? 'uploaded' : 'built';
     }
     this.backQuery = params;
     try {
@@ -438,9 +465,8 @@ export class CvListComponent implements OnInit {
     this.failed = false;
     this.confirmId = 0;
     this.searched = this.keyword.trim();
-    this.writeFilters();
 
-    this.resumeService.searchResumes(this.page, PAGE_SIZE, this.searched).subscribe({
+    this.resumeService.searchResumes(0, FETCH_ALL_SIZE, this.searched).subscribe({
       next: (response: ResponseBackend) => {
         this.loading = false;
         if (!response.success) {
@@ -450,10 +476,13 @@ export class CvListComponent implements OnInit {
         const rows: ResumeSummary[] = response.data?.items ?? [];
         // Giữ mọi CV được đánh dấu chính, không chỉ cái đầu: backend lỗi mà trả
         // về hai cái thì vẫn phải hiện đủ, chứ không âm thầm mất một dòng.
-        this.items = [...rows.filter(row => row.primary), ...rows.filter(row => !row.primary)];
-        this.totalPages = response.data?.totalPages ?? 0;
-        this.totalItems = response.data?.totalItems ?? 0;
-        this.loadDetails();
+        this.allItems = [...rows.filter(row => row.primary), ...rows.filter(row => !row.primary)];
+        this.loadToken += 1;
+        this.shots = {};
+        this.shotState = {};
+        this.filled = {};
+        this.pickDefaultTab();
+        this.showPage();
       },
       error: (error: HttpErrorResponse) => {
         this.loading = false;
@@ -469,6 +498,7 @@ export class CvListComponent implements OnInit {
    */
   private fail(message: string): void {
     this.failed = true;
+    this.allItems = [];
     this.items = [];
     this.shots = {};
     this.shotState = {};
@@ -499,11 +529,6 @@ export class CvListComponent implements OnInit {
   }
 
   /**
-   * Tên mẫu đọc theo ngôn ngữ đang hiển thị, tra lại mỗi vòng kiểm tra thay đổi
-   * chứ không chốt một lần lúc tải: chốt một lần thì đổi ngôn ngữ xong mọi tên
-   * mẫu vẫn là tiếng cũ.
-   */
-  /**
    * CV này do người dùng tải tệp lên hay không.
    *
    * Chỉ trả true khi backend NÓI RÕ là UPLOADED. CV lưu từ trước khi backend
@@ -513,6 +538,53 @@ export class CvListComponent implements OnInit {
     return item.resumeSource === 'UPLOADED';
   }
 
+  /** CV cũ chưa có trường nguồn gốc là CV dựng trên web, nên nằm ở thẻ BUILDER. */
+  private tabOf(item: ResumeSummary): ResumeSource {
+    return this.isUploaded(item) ? 'UPLOADED' : 'BUILDER';
+  }
+
+  tabCount(tab: ResumeSource): number {
+    return this.allItems.filter(item => this.tabOf(item) === tab).length;
+  }
+
+  onTab(tab: ResumeSource): void {
+    this.tabChosen = true;
+    if (tab === this.tab) {
+      return;
+    }
+    this.tab = tab;
+    this.page = 0;
+    this.showPage();
+  }
+
+  /** Thẻ đang mở trống mà thẻ kia có CV thì mở thẻ kia, đừng để người dùng tưởng mất CV. */
+  private pickDefaultTab(): void {
+    if (this.tabChosen || this.tabCount(this.tab)) {
+      return;
+    }
+    const other: ResumeSource = this.tab === 'BUILDER' ? 'UPLOADED' : 'BUILDER';
+    if (this.tabCount(other)) {
+      this.tab = other;
+      this.page = 0;
+    }
+  }
+
+  /** Cắt thẻ và trang đang xem, rồi chỉ lấy chi tiết cho những hàng hiện ra. */
+  private showPage(): void {
+    const rows = this.allItems.filter(item => this.tabOf(item) === this.tab);
+    this.totalItems = rows.length;
+    this.totalPages = Math.ceil(rows.length / PAGE_SIZE);
+    this.page = Math.min(this.page, Math.max(0, this.totalPages - 1));
+    this.items = rows.slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE);
+    this.writeFilters();
+    this.loadDetails();
+  }
+
+  /**
+   * Tên mẫu đọc theo ngôn ngữ đang hiển thị, tra lại mỗi vòng kiểm tra thay đổi
+   * chứ không chốt một lần lúc tải: chốt một lần thì đổi ngôn ngữ xong mọi tên
+   * mẫu vẫn là tiếng cũ.
+   */
   templateName(code: string): string {
     const template = this.templates[code];
     if (!template) {
@@ -526,14 +598,17 @@ export class CvListComponent implements OnInit {
   /**
    * Chi tiết từng CV lấy rời sau danh sách vì danh sách không trả nội dung. Bắn
    * song song và điền vào khi về, nên thanh chọn hiện ngay chứ không chờ đủ.
+   *
+   * CV tải lên không cần lệnh nào: hàng của nó chỉ là biểu tượng tệp. Hàng đã có
+   * dữ liệu thì không hỏi lại, nên qua lại giữa các thẻ không tốn thêm request.
    */
   private loadDetails(): void {
-    const token = ++this.loadToken;
-    this.shots = {};
-    this.shotState = {};
-    this.filled = {};
+    const token = this.loadToken;
 
     for (const item of this.items) {
+      if (this.isUploaded(item) || this.shotState[item.id]) {
+        continue;
+      }
       this.shotState[item.id] = 'loading';
       this.resumeService.getResume(item.id).subscribe({
         next: (response: ResponseBackend) => {
@@ -702,7 +777,7 @@ export class CvListComponent implements OnInit {
       return;
     }
     this.page = page;
-    this.load();
+    this.showPage();
   }
 
   onEdit(item: ResumeSummary): void {
@@ -730,7 +805,14 @@ export class CvListComponent implements OnInit {
         for (const other of this.items) {
           other.primary = other.id === item.id;
         }
-        this.items = [...this.items.filter(row => row.primary), ...this.items.filter(row => !row.primary)];
+        // Màn chi tiết không có allItems; ở danh sách thì CV chính phải nhảy lên đầu thẻ.
+        if (!this.isDetail) {
+          for (const other of this.allItems) {
+            other.primary = other.id === item.id;
+          }
+          this.allItems = [...this.allItems.filter(row => row.primary), ...this.allItems.filter(row => !row.primary)];
+          this.showPage();
+        }
         this.toast.success(response.message);
       },
       error: (error: HttpErrorResponse) => {

@@ -45,6 +45,19 @@ export class FileService {
     form.append('type', type);
     return this.http.post<ResponseBackend>(this.apiUrl, form, {headers: buildHeaders(this.idToken)});
   }
+
+  /**
+   * Lấy nội dung một tệp riêng tư. API tải tệp đòi token nên không thể gắn thẳng
+   * đường dẫn vào iframe hay thẻ <a>. Token chỉ gửi cho đúng máy chủ API: đường
+   * dẫn tệp là dữ liệu nhận về, trỏ nơi khác thì không được mang token theo.
+   */
+  fetchPrivate(filePath: string): Observable<Blob> {
+    const url = toFileUrl(filePath);
+    const token = new URL(url, location.href).origin === new URL(API_URL, location.href).origin
+      ? this.tokenService.getToken()
+      : undefined;
+    return this.http.get(url, {headers: buildHeaders(token), responseType: 'blob'});
+  }
 }
 
 export function toFileUrl(url: string): string {

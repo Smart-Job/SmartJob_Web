@@ -53,12 +53,12 @@
       <button type="button" class="btn btn--ghost" (click)="load()">{{ 'cvList.retry' | translate }}</button>
     </div>
 
-    <div class="cl-empty" *ngIf="!loading && !failed && !items.length">
-      <p>{{ (searched ? 'cvList.noMatch' : 'cvList.empty') | translate }}</p>
+    <div class="cl-empty" *ngIf="!loading && !failed && !allItems.length && !searched">
+      <p>{{ 'cvList.empty' | translate }}</p>
 
       <!-- Người chưa có CV nào chính là người cần import nhất: họ thường đã có
            một tệp CV sẵn trong máy. Nên ở đây hai nút ngang hàng nhau. -->
-      <div class="cl-empty-acts" *ngIf="!searched">
+      <div class="cl-empty-acts">
         <button type="button" class="btn btn--primary" [disabled]="importing" (click)="goTemplates()">
           {{ 'cvList.createFirst' | translate }}
         </button>
@@ -72,7 +72,7 @@
       </p>
     </div>
 
-    <div class="cl-body" *ngIf="!loading && !failed && items.length">
+    <div class="cl-body" *ngIf="!loading && !failed && (allItems.length || searched)">
 
       <!-- Thanh chọn: dính lại khi tờ CV bên phải dài hơn màn hình. -->
       <nav class="cl-rail" [attr.aria-label]="'cvList.railLabel' | translate">
@@ -86,7 +86,33 @@
                  [placeholder]="'cvList.searchPlaceholder' | translate"/>
         </form>
 
-        <ul class="cl-rows">
+        <!-- Nút bật/tắt chứ không dùng role="tab": đổi thẻ chỉ lọc lại danh sách bên dưới. -->
+        <div class="cl-tabs" role="group" [attr.aria-label]="'cvList.tabsLabel' | translate">
+          <button type="button" class="cl-tab" [class.is-on]="tab === 'BUILDER'"
+                  [attr.aria-pressed]="tab === 'BUILDER'" (click)="onTab('BUILDER')">
+            {{ 'cvList.built' | translate }} <span>{{ tabCount('BUILDER') }}</span>
+          </button>
+          <button type="button" class="cl-tab" [class.is-on]="tab === 'UPLOADED'"
+                  [attr.aria-pressed]="tab === 'UPLOADED'" (click)="onTab('UPLOADED')">
+            {{ 'cvList.uploaded' | translate }} <span>{{ tabCount('UPLOADED') }}</span>
+          </button>
+        </div>
+
+        <div class="cl-empty" *ngIf="!items.length">
+          <p *ngIf="searched">{{ 'cvList.noMatch' | translate }}</p>
+          <ng-container *ngIf="!searched">
+            <p>{{ (tab === 'UPLOADED' ? 'cvList.emptyUploaded' : 'cvList.emptyBuilt') | translate }}</p>
+            <button type="button" class="btn btn--primary" *ngIf="tab === 'BUILDER'" (click)="goTemplates()">
+              {{ 'cvList.create' | translate }}
+            </button>
+            <button type="button" class="btn btn--primary" *ngIf="tab === 'UPLOADED'"
+                    [disabled]="importing" (click)="onImport()">
+              {{ (importing ? 'cvList.importing' : 'cvList.import') | translate }}
+            </button>
+          </ng-container>
+        </div>
+
+        <ul class="cl-rows" *ngIf="items.length">
           <!-- Liên kết phủ hết hàng chứ không bọc quanh nội dung hàng: thẻ bọc
                không được chứa phần tử tương tác, mà hàng có <iframe>. -->
           <li class="cl-row" *ngFor="let item of items">
@@ -94,7 +120,15 @@
                  cây trợ năng và khỏi thứ tự tab: để nguyên thì trình đọc màn hình
                  đọc hết nội dung từng tờ CV, và mỗi liên kết trong CV thành một
                  điểm dừng tab chết trước khi tới được nút nào. -->
-            <span class="cl-thumb">
+            <span class="cl-thumb cl-thumb--file" *ngIf="isUploaded(item)">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 2.5h6.5L15 6v11.5H5Z"/>
+                <path d="M11.5 2.5V6H15M7.5 10h5M7.5 13h5"/>
+              </svg>
+            </span>
+
+            <span class="cl-thumb" *ngIf="!isUploaded(item)">
               <iframe *ngIf="shotState[item.id] === 'ready'" [srcdoc]="shots[item.id]" sandbox=""
                       loading="lazy" tabindex="-1" aria-hidden="true" [attr.inert]="true"
                       title=""></iframe>
@@ -103,11 +137,8 @@
 
             <span class="cl-row-text">
               <b class="cl-row-name" [attr.id]="'cv-name-' + item.id">{{ item.title }}</b>
-              <span class="cl-row-meta">
-                <!-- CV tải lên không có mẫu, nên chỗ này trống; nói ra nguồn
-                     gốc là lấp đúng khoảng trống ấy bằng thứ có nghĩa. -->
-                <span class="cl-src" *ngIf="isUploaded(item)">{{ 'cvList.uploaded' | translate }}</span>
-                <span *ngIf="templateName(item.templateCode)">{{ templateName(item.templateCode) }}</span>
+              <span class="cl-row-meta" *ngIf="!isUploaded(item) && templateName(item.templateCode)">
+                {{ templateName(item.templateCode) }}
               </span>
               <span class="cl-row-meta">{{ savedAt(item.lastSavedAt) }}</span>
             </span>
@@ -205,7 +236,7 @@
               <dt>{{ 'cvList.savedAt' | translate }}</dt>
               <dd>{{ savedAt(item.lastSavedAt) }}</dd>
             </div>
-            <div>
+            <div *ngIf="!isUploaded(item)">
               <dt>{{ 'cvList.sections' | translate }}</dt>
               <dd>{{ filled[item.id] || '—' }}</dd>
             </div>
@@ -230,7 +261,9 @@
 
         <!-- Tờ CV co vừa chỗ còn lại của khung nhìn, nên thấy hết cả tờ mà không
              phải cuộn. Tỉ lệ do mã đo ra, không đặt cứng trong style. -->
-        <div class="cl-sheet" #sheet [class.is-busy]="busyId === item.id"
+        <app-cv-source-file *ngIf="isUploaded(item)" [file]="sourceFile"></app-cv-source-file>
+
+        <div class="cl-sheet" #sheet *ngIf="!isUploaded(item)" [class.is-busy]="busyId === item.id"
              [class.is-fit]="fitted" [style.--sheet-scale]="sheetScale">
           <iframe *ngIf="shotState[item.id] === 'ready'" [srcdoc]="shots[item.id]" sandbox=""
                   tabindex="-1" aria-hidden="true" [attr.inert]="true"

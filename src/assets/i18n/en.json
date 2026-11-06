@@ -463,8 +463,21 @@
     "noShot": "Nothing to preview yet",
     "sections": "Sections filled",
     "confirmDeleteNamed": "Delete “{{title}}”? Everything in this CV goes with it and cannot be recovered.",
+    "tabsLabel": "Filter CVs by source",
+    "emptyBuilt": "You have not built a CV on the web yet.",
+    "emptyUploaded": "You have not uploaded a CV yet.",
     "railLabel": "Your CVs",
     "pagesLabel": "CV list pages"
+  },
+  "cvFile": {
+    "download": "Download original file",
+    "downloading": "Downloading…",
+    "downloadFailed": "Could not download the original file. Please try again.",
+    "noPreview": "Your browser cannot display this file. Download it to open it.",
+    "missing": "This CV no longer has an original file to display.",
+    "failed": "Could not open the original file.",
+    "frameTitle": "Original CV file {{name}}",
+    "mobileHint": "Cannot see the file? Download it to view it."
   },
   "companySearch": {
     "unnamed": "Company name not provided",
