@@ -1,7 +1,7 @@
 // Tải file lên server, trả về đường dẫn xem được.
 
 import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {Observable, switchMap, throwError, timer} from 'rxjs';
 import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
 import {buildHeaders} from './apiHeader';
@@ -48,15 +48,17 @@ export class FileService {
 
   /**
    * Lấy nội dung một tệp riêng tư. API tải tệp đòi token nên không thể gắn thẳng
-   * đường dẫn vào iframe hay thẻ <a>. Token chỉ gửi cho đúng máy chủ API: đường
-   * dẫn tệp là dữ liệu nhận về, trỏ nơi khác thì không được mang token theo.
+   * đường dẫn vào iframe hay thẻ <a>. Trỏ sang máy chủ khác thì không gọi:
+   * authInterceptor gắn token vào request nó làm mới, nên không được để token đi
+   * ra ngoài API.
    */
   fetchPrivate(filePath: string): Observable<Blob> {
     const url = toFileUrl(filePath);
-    const token = new URL(url, location.href).origin === new URL(API_URL, location.href).origin
-      ? this.tokenService.getToken()
-      : undefined;
-    return this.http.get(url, {headers: buildHeaders(token), responseType: 'blob'});
+    if (new URL(url, location.href).origin !== new URL(API_URL, location.href).origin) {
+      // Báo lỗi ở nhịp sau: báo ngay là đổi trạng thái màn cha giữa lúc đang kiểm tra thay đổi.
+      return timer(0).pipe(switchMap(() => throwError(() => new Error('FILE_OUTSIDE_API'))));
+    }
+    return this.http.get(url, {headers: buildHeaders(this.tokenService.getToken()), responseType: 'blob'});
   }
 }
 

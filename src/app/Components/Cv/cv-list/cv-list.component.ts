@@ -312,15 +312,8 @@ export class CvListComponent implements OnInit {
           return;
         }
         this.toast.success(this.translate.instant('cvList.imported'));
-        // Sang thẳng màn sửa, không về danh sách: máy đọc được tới đâu thì
-        // người ta phải xem lại tới đó. Không ai nên để một bản CV máy tự điền
-        // đi ứng tuyển mà chưa đọc lại lần nào.
-        //
-        // Nhưng màn sửa dựng trang từ detail.version, nên thiếu bản nội dung
-        // là nó gãy ngay chỗ đọc version.templateHtml. Nhánh đó chưa thử được
-        // trên dữ liệu thật, nên nếu thiếu thì đưa về màn xem — màn đó đã tự
-        // xử lý được chỗ thiếu bằng ô "chưa có nội dung để xem trước".
-        this.router.navigate(detail.version ? ['/cv/edit', detail.id] : ['/cv/mine', detail.id]);
+        // CV tải lên không sửa được nên sang màn xem tệp gốc.
+        this.router.navigate(['/cv/mine', detail.id]);
       },
       error: (error: HttpErrorResponse) => {
         this.importing = false;
@@ -781,6 +774,9 @@ export class CvListComponent implements OnInit {
   }
 
   onEdit(item: ResumeSummary): void {
+    if (this.isUploaded(item)) {
+      return;
+    }
     this.router.navigate(['/cv/edit', item.id]);
   }
 

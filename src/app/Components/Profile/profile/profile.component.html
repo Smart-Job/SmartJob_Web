@@ -134,20 +134,21 @@
         <div class="panel-body">
           <label class="field">
             <span>{{ 'profile.currentPassword' | translate }}</span>
-            <input type="password" autocomplete="current-password" [(ngModel)]="currentPassword"/>
+            <input type="password" autocomplete="current-password" [disabled]="googleLogin" [(ngModel)]="currentPassword"/>
           </label>
 
           <label class="field">
             <span>{{ 'profile.newPassword' | translate }}</span>
-            <input type="password" autocomplete="new-password" [(ngModel)]="newPassword"/>
+            <input type="password" autocomplete="new-password" [disabled]="googleLogin" [(ngModel)]="newPassword"/>
           </label>
 
           <label class="field">
             <span>{{ 'profile.confirmPassword' | translate }}</span>
-            <input type="password" autocomplete="new-password" [(ngModel)]="confirmPassword"/>
+            <input type="password" autocomplete="new-password" [disabled]="googleLogin" [(ngModel)]="confirmPassword"/>
           </label>
 
-          <p class="field-hint" [class.field-hint--error]="passwordError">
+          <p class="field-hint" *ngIf="googleLogin">{{ 'profile.googlePassword' | translate }}</p>
+          <p class="field-hint" *ngIf="!googleLogin" [class.field-hint--error]="passwordError">
             {{ (passwordError || 'profile.passwordHint') | translate: {min: minPassword} }}
           </p>
 

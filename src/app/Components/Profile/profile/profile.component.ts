@@ -70,9 +70,12 @@ export class ProfileComponent implements OnInit {
   }
 
   userService: UserService = new UserService(this.http);
+  /** Đăng nhập bằng Google thì không có mật khẩu hiện tại để xác nhận. */
+  googleLogin: boolean = false;
   fileService: FileService = new FileService(this.http);
 
   ngOnInit() {
+    this.googleLogin = this.userService.tokenService.getUser()?.loginMethod === 'GOOGLE';
     this.load();
   }
 
@@ -276,7 +279,8 @@ export class ProfileComponent implements OnInit {
   }
 
   get canChangePassword(): boolean {
-    return !this.savingPassword
+    return !this.googleLogin
+      && !this.savingPassword
       && !!this.currentPassword
       && this.newPassword.length >= MIN_PASSWORD
       && this.newPassword === this.confirmPassword;

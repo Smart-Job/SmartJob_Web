@@ -277,6 +277,7 @@
               </select>
             </label>
             <p class="ap-hint" *ngIf="resumesLoaded && !myResumes.length">{{ 'apps.noCv' | translate }}</p>
+            <p class="ap-hint" *ngIf="changeIsUploaded">{{ 'jobs.sourceFileShared' | translate }}</p>
             <div class="ap-panel-foot">
               <button type="submit" class="btn btn--primary" [disabled]="busy || !myResumes.length">
                 {{ (busy ? 'apps.saving' : 'apps.changeSave') | translate }}
@@ -287,16 +288,25 @@
             </div>
           </form>
 
-          <div class="ap-sheet" #sheetBox [style.height.px]="sheetHeight">
+          <app-cv-source-file class="ap-file" *ngIf="showCvFile" [file]="cvFile"
+                              (failed)="onCvFileFailed()"></app-cv-source-file>
+
+          <div class="ap-hint ap-file-note" *ngIf="cvFile && cvFileFailed" role="alert">
+            <span>{{ 'cvFile.failed' | translate }}</span>
+            <button type="button" class="ap-link" (click)="retryCvFile()">{{ 'cvList.retry' | translate }}</button>
+          </div>
+          <p class="ap-hint" *ngIf="sheetIsFallback">{{ 'cvFile.fallback' | translate }}</p>
+
+          <div class="ap-sheet" #sheetBox *ngIf="showSheet" [style.height.px]="sheetHeight">
             <!-- Tờ CV bị gỡ khỏi thứ tự tab và khỏi cây trợ năng: để nguyên thì
                  mỗi liên kết trong CV thành một điểm dừng tab chết. -->
-            <iframe *ngIf="cvState === 'ready'" [srcdoc]="cvHtml" sandbox=""
+            <iframe [srcdoc]="cvHtml" sandbox=""
                     [style.transform]="'scale(' + cvScale + ')'"
                     tabindex="-1" aria-hidden="true" [attr.inert]="true"
                     [title]="'apps.sentCv' | translate"></iframe>
           </div>
           <p class="ap-hint" *ngIf="cvState === 'loading'">{{ 'common.loading' | translate }}</p>
-          <p class="ap-hint" *ngIf="cvState === 'none'">{{ 'apps.noSheet' | translate }}</p>
+          <p class="ap-hint" *ngIf="cvState === 'none' && !showCvFile">{{ 'apps.noSheet' | translate }}</p>
         </section>
 
         <!-- Lịch sử: ai đổi gì, lúc nào. Chỉ bản chi tiết mới có. -->

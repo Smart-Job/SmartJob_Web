@@ -399,6 +399,11 @@ export class JobSearchComponent implements OnInit {
     return this.eligibility?.resumes ?? [];
   }
 
+  /** CV đang chọn là CV tải lên: nộp đơn thì tệp gốc được chia sẻ, phải nói trước. */
+  get applyIsUploaded(): boolean {
+    return this.myResumes.find(row => row.id === this.applyResumeId)?.resumeSource === 'UPLOADED';
+  }
+
   get isGuest(): boolean {
     return !this.tokenService.isLoggedIn();
   }

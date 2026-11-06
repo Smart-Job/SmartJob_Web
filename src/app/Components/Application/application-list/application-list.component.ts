@@ -27,7 +27,8 @@ import {
 } from '../../../Models/application';
 import {Lookup} from '../../../Models/lookup';
 import {ResponseBackend} from '../../../Models/response';
-import {ResumeSummary, ResumeVersion, toResumeContent} from '../../../Models/resume';
+import {ResumeSource, ResumeSourceFile, ResumeSummary, ResumeVersion, toResumeContent} from '../../../Models/resume';
+import {CvSourceFileComponent, isPdfFile} from '../../Cv/cv-source-file/cv-source-file.component';
 import {ApplicationService} from '../../../Services/applicationService';
 import {LookupService} from '../../../Services/lookupService';
 import {NotificationHub} from '../../../Services/notificationHub';
@@ -70,10 +71,17 @@ function wrapSheet(fragment: string): string {
     + '</style></head><body>' + fragment + '</body></html>';
 }
 
+/** CV đã nộp. Đơn nộp bằng CV tải lên có thêm thông tin tệp gốc. */
+interface SubmittedResume extends ResumeVersion {
+  resumeSource?: ResumeSource;
+  sourceFile?: ResumeSourceFile | null;
+}
+
 @Component({
   selector: 'app-application-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, OfferCardComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, OfferCardComponent,
+    CvSourceFileComponent],
   templateUrl: './application-list.component.html',
   styleUrl: './application-list.component.scss'
 })
@@ -111,6 +119,9 @@ export class ApplicationListComponent implements OnInit {
 
   cvHtml: SafeHtml | null = null;
   cvState: SheetState = 'none';
+  /** Tệp gốc của đơn nộp bằng CV tải lên. Đơn khác, kể cả đơn nộp trước đây, là null. */
+  cvFile: ResumeSourceFile | null = null;
+  cvFileFailed: boolean = false;
   /** Tỉ lệ thu tờ A4 cho vừa bề ngang khung, đo bằng mã chứ không đặt cứng. */
   cvScale: number = 1;
   sheetHeight: number = 0;
@@ -434,13 +445,18 @@ export class ApplicationListComponent implements OnInit {
   private loadResume(id: number): void {
     this.cvHtml = null;
     this.cvState = 'loading';
+    this.cvFile = null;
+    this.cvFileFailed = false;
 
     this.applicationService.getApplicationResume(id).subscribe({
       next: (response: ResponseBackend) => {
         if (id !== this.selectedId) {
           return;
         }
-        const content = response.data as ResumeVersion;
+        const content = response.data as SubmittedResume;
+        this.cvFile = response.success && content?.resumeSource === 'UPLOADED' && content.sourceFile?.filePath
+          ? content.sourceFile
+          : null;
         const html = this.sheetHtml(content);
         if (!response.success || !html) {
           this.cvState = 'none';
@@ -456,6 +472,30 @@ export class ApplicationListComponent implements OnInit {
         }
       }
     });
+  }
+
+  get showCvFile(): boolean {
+    return !!this.cvFile && !this.cvFileFailed;
+  }
+
+  /** PDF xem được tại chỗ nên thay hẳn tờ HTML; DOCX thì tờ HTML vẫn là thứ đọc được. */
+  get showSheet(): boolean {
+    return this.cvState === 'ready' && !(this.showCvFile && isPdfFile(this.cvFile));
+  }
+
+  /** Tờ HTML đang đứng thay tệp gốc: phải nói rõ nó có thể khác tệp đã nộp. */
+  get sheetIsFallback(): boolean {
+    return !!this.cvFile && this.showSheet;
+  }
+
+  onCvFileFailed(): void {
+    this.cvFileFailed = true;
+    // Tờ HTML vừa hiện lại nên chưa đo được bề ngang.
+    this.scheduleFit();
+  }
+
+  retryCvFile(): void {
+    this.cvFileFailed = false;
   }
 
   private sheetHtml(content: ResumeVersion | null): string {
@@ -502,6 +542,11 @@ export class ApplicationListComponent implements OnInit {
   }
 
   // ---------- Đổi CV ----------
+
+  /** CV đang chọn là CV tải lên: đổi sang nó thì tệp gốc được chia sẻ, phải nói trước. */
+  get changeIsUploaded(): boolean {
+    return this.myResumes.find(row => row.id === this.changeResumeId)?.resumeSource === 'UPLOADED';
+  }
 
   openChange(): void {
     this.withdrawOpen = false;

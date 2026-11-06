@@ -670,6 +670,18 @@ $states: (
 // Giờ cả màn là nền giấy, nên tờ CV phải tự nổi lên: bóng đổ có độ lệch và độ
 // nhoè thật, đúng như một tờ giấy đặt trên mặt bàn. Đây là một trong ba chỗ duy
 // nhất còn đổ bóng trong ứng dụng, và cả ba đều là tờ CV thật.
+.ap-file {
+  display: block;
+  margin-top: 14px;
+}
+
+.ap-file-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
 .ap-sheet {
   position: relative;
   margin-top: 14px;

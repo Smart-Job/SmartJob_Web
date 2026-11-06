@@ -17,9 +17,14 @@ export interface User {
   permissions: string[];
   active: boolean;
   emailVerified: boolean;
+  /**
+   * Cách đăng nhập của phiên này, do FE ghi lại vì API không trả. Phiên đăng nhập
+   * trước khi có trường này thì không có giá trị.
+   */
+  loginMethod?: 'PASSWORD' | 'GOOGLE';
   accessToken: string;
   refreshToken: string;
 }
 
 /** Hồ sơ trả về từ auth/me — giống User nhưng không kèm token. */
-export type Profile = Omit<User, 'accessToken' | 'refreshToken'>;
+export type Profile = Omit<User, 'accessToken' | 'refreshToken' | 'loginMethod'>;

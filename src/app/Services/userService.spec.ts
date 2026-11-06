@@ -92,3 +92,28 @@ describe('UserService — hồ sơ lưu ở máy', () => {
     expect(new TokenService().getUser()!.avatarUrl).toBeNull();
   });
 });
+
+describe('UserService — cách đăng nhập của phiên', () => {
+  const data = {accessToken: 'a', refreshToken: 'r', user: {id: 1, email: 'a@b.c', fullName: 'A'}};
+  let service: UserService;
+
+  beforeEach(() => {
+    localStorage.removeItem('user');
+    service = new UserService({} as HttpClient);
+  });
+
+  afterEach(() => localStorage.removeItem('user'));
+
+  it('làm mới token và sửa hồ sơ vẫn giữ cách đăng nhập', () => {
+    service.updateUserData(data, 'GOOGLE');
+    service.updateUserData({accessToken: 'b', refreshToken: 'c', user: data.user});
+    service.storeProfile({...data.user, fullName: 'B'});
+    expect(service.tokenService.getUser()?.loginMethod).toBe('GOOGLE');
+  });
+
+  it('đăng nhập lại bằng mật khẩu thì ghi đè cách cũ', () => {
+    service.updateUserData(data, 'GOOGLE');
+    service.updateUserData(data, 'PASSWORD');
+    expect(service.tokenService.getUser()?.loginMethod).toBe('PASSWORD');
+  });
+});

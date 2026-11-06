@@ -3,7 +3,7 @@
 
 import {CommonModule} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
-import {Component, Input, OnChanges, OnDestroy, SimpleChanges} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges} from '@angular/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
@@ -28,6 +28,8 @@ export function isPdfFile(file: ResumeSourceFile | null | undefined): boolean {
 export class CvSourceFileComponent implements OnChanges, OnDestroy {
 
   @Input() file: ResumeSourceFile | null = null;
+  /** Không mở được bản xem. Màn nào có bản thay thế thì nghe sự kiện này. */
+  @Output() failed = new EventEmitter<void>();
 
   state: ViewState = 'none';
   frameUrl: SafeResourceUrl | null = null;
@@ -81,6 +83,7 @@ export class CvSourceFileComponent implements OnChanges, OnDestroy {
       },
       error: () => {
         this.state = 'failed';
+        this.failed.emit();
       }
     });
   }

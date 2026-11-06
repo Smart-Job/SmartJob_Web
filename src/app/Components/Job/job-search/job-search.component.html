@@ -315,6 +315,7 @@
                   {{ cv.title }}{{ cv.primary ? ' · ' + ('cvList.primary' | translate) : '' }}
                 </option>
               </select>
+              <small class="jb-share" *ngIf="applyIsUploaded">{{ 'jobs.sourceFileShared' | translate }}</small>
             </label>
 
             <div class="jb-f-row">

@@ -1,7 +1,7 @@
 import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {SimpleChange} from '@angular/core';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {ComponentFixture, TestBed, fakeAsync, tick} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
 
 import {ResumeSourceFile} from '../../../Models/resume';
@@ -60,13 +60,14 @@ describe('CvSourceFileComponent', () => {
     expect(el.querySelector('iframe')).not.toBeNull();
   });
 
-  it('không gửi token sang máy chủ khác API', () => {
+  it('đường dẫn ở máy chủ khác API thì không gọi', fakeAsync(() => {
     const other = 'https://files.example.test/1';
-    show(source('cv.pdf', other));
-    const request = http.expectOne(other);
-    expect(request.request.headers.has('Authorization')).toBeFalse();
-    request.flush(new Blob(['x']));
-  });
+    const el = show(source('cv.pdf', other));
+    tick();
+    http.expectNone(other);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('cvFile.failed');
+  }));
 
   it('DOCX: không tải khi mở, bấm mới tải và lưu đúng tên tệp', () => {
     const click = spyOn(HTMLAnchorElement.prototype, 'click');

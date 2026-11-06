@@ -34,7 +34,7 @@ export class UserService {
     return this.http.post<ResponseBackend>(this.apiUrl, loginData, {headers: buildHeaders()})
       .pipe(tap(response => {
         if (response.success) {
-          this.updateUserData(response.data);
+          this.updateUserData(response.data, 'PASSWORD');
         }
       }));
   }
@@ -47,12 +47,12 @@ export class UserService {
     return this.http.post<ResponseBackend>(this.apiUrl, googleLoginData, {headers: buildHeaders()})
       .pipe(tap(response => {
         if (response.success) {
-          this.updateUserData(response.data);
+          this.updateUserData(response.data, 'GOOGLE');
         }
       }));
   }
 
-  updateUserData(data: any): void{
+  updateUserData(data: any, loginMethod?: User['loginMethod']): void{
     const stored = this.tokenService.getUser();
     const info: any = data.user ?? stored ?? {};
     const user: User = {
@@ -71,6 +71,8 @@ export class UserService {
       permissions: info.permissions,
       active: info.active,
       emailVerified: info.emailVerified,
+      // Làm mới token hay sửa hồ sơ không đổi cách đăng nhập của phiên đang chạy.
+      loginMethod: loginMethod ?? stored?.loginMethod,
       accessToken: data.accessToken ?? stored?.accessToken ?? '',
       refreshToken: data.refreshToken ?? stored?.refreshToken ?? ''
     };

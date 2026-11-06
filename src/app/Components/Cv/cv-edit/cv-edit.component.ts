@@ -219,6 +219,12 @@ export class CvEditComponent implements OnInit, AfterViewInit {
           return;
         }
         const detail = response.data as ResumeDetail;
+        // Mở thẳng bằng đường dẫn cũng không vào được màn sửa của CV tải lên.
+        if (detail.resumeSource === 'UPLOADED') {
+          this.toast.warning(this.translate.instant('cvList.uploadedNoEdit'));
+          this.router.navigate(['/cv/mine', detail.id], {replaceUrl: true});
+          return;
+        }
         this.withTemplate(detail, () => this.apply(detail));
       },
       error: (error: HttpErrorResponse) => {

@@ -217,7 +217,9 @@
                       (click)="askDelete(item)">
                 {{ 'cvList.delete' | translate }}
               </button>
-              <button type="button" class="btn btn--primary" [disabled]="!!busyId" (click)="onEdit(item)">
+              <button type="button" class="btn btn--primary" [disabled]="!!busyId || isUploaded(item)"
+                      [attr.title]="isUploaded(item) ? ('cvList.uploadedNoEdit' | translate) : null"
+                      (click)="onEdit(item)">
                 {{ 'cvList.edit' | translate }}
               </button>
             </div>
@@ -241,6 +243,10 @@
               <dd>{{ filled[item.id] || '—' }}</dd>
             </div>
           </dl>
+
+          <p class="cl-note cl-note--left" *ngIf="isUploaded(item) && confirmId !== item.id">
+            {{ 'cvList.uploadedNoEdit' | translate }}
+          </p>
 
           <!-- Câu hỏi phá hủy: thông báo ra trợ năng, con trỏ nhảy vào nút Xoá,
                và bấm Esc là thoát. -->

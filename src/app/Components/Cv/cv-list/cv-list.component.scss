@@ -112,6 +112,11 @@ $label: #4A5A3C;
   text-align: right;
 }
 
+.cl-note--left {
+  margin-top: 8px;
+  text-align: left;
+}
+
 // Màn trống thì hai nút ngang hàng và canh giữa, lời nhắn xuống dòng dưới.
 .cl-empty-acts {
   display: flex;
