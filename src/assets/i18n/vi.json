@@ -103,6 +103,7 @@
     "urgent": "Tuyển gấp",
     "hot": "Nổi bật",
     "loadFailed": "Không tải được dữ liệu trang chủ.",
+    "companyUnnamed": "Công ty chưa cập nhật tên",
     "companies": "Công ty nổi bật",
     "companiesSub": "Những nhà tuyển dụng đã xác minh và đang có tin mở.",
     "companyJobs": "{{n}} việc đang tuyển",
@@ -466,6 +467,7 @@
     "pagesLabel": "Phân trang danh sách CV"
   },
   "companySearch": {
+    "unnamed": "Công ty chưa cập nhật tên",
     "title": "Tìm công ty",
     "sub": "Tra cứu nhà tuyển dụng đã xác minh trên SmartJob.",
     "placeholder": "Tên công ty…",
@@ -482,6 +484,7 @@
     "next": "Sau"
   },
   "company": {
+    "unnamed": "Công ty chưa cập nhật tên",
     "notFound": "Không mở được trang công ty này",
     "notFoundHint": "Công ty không tồn tại, đã bị gỡ, hoặc chưa được xác minh.",
     "loadFailed": "Không tải được hồ sơ công ty.",

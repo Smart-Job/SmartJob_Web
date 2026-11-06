@@ -103,6 +103,7 @@
     "urgent": "Urgent",
     "hot": "Featured",
     "loadFailed": "Could not load the home page data.",
+    "companyUnnamed": "Company name not provided",
     "companies": "Featured companies",
     "companiesSub": "Verified employers with open positions right now.",
     "companyJobs": "{{n}} open jobs",
@@ -466,6 +467,7 @@
     "pagesLabel": "CV list pages"
   },
   "companySearch": {
+    "unnamed": "Company name not provided",
     "title": "Find companies",
     "sub": "Browse verified employers on SmartJob.",
     "placeholder": "Company name…",
@@ -482,6 +484,7 @@
     "next": "Next"
   },
   "company": {
+    "unnamed": "Company name not provided",
     "notFound": "This company page cannot be opened",
     "notFoundHint": "The company does not exist, was removed, or is not verified yet.",
     "loadFailed": "Could not load the company profile.",

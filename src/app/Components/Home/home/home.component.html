@@ -218,9 +218,14 @@
             <span class="co-card-logo" aria-hidden="true">
               <img *ngIf="item.logoUrl" [src]="item.logoUrl" alt="" loading="lazy"/>
               <ng-container *ngIf="!item.logoUrl">{{ companyInitials(item) }}</ng-container>
+              <svg class="co-card-none" *ngIf="!item.logoUrl && !companyName(item)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M15 10h3a1 1 0 0 1 1 1v10"/>
+              <path d="M3 21h18M9 8h2M9 12h2M9 16h2"/>
+            </svg>
             </span>
 
-            <b class="co-card-name">{{ companyName(item) }}</b>
+            <b class="co-card-name">{{ companyLabel(item) }}</b>
 
             <!-- Nhãn gói chỉ hiện khi backend có đặt tên cho nó; gói miễn phí
                  thường để trống, và in "null" ra thì thà không in. -->

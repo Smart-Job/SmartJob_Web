@@ -148,10 +148,15 @@ export class HomeComponent implements OnInit {
     return item.tradeName || item.name || '';
   }
 
+  /** Backend có công ty đã xác minh mà tên null; thẻ không được để trống tên. */
+  companyLabel(item: PublicCompanyCard): string {
+    return this.companyName(item) || this.translate.instant('home.companyUnnamed');
+  }
+
   companyInitials(item: PublicCompanyCard): string {
     const parts = this.companyName(item).trim().split(/\s+/).filter(Boolean);
     if (!parts.length) {
-      return '?';
+      return '';
     }
     return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : ''))
       .toUpperCase();

@@ -41,7 +41,7 @@ import {
   createSampleCv,
   homeZoneOf
 } from '../../../Models/cv';
-import {FILE_TYPE_AVATAR, FileUpload} from '../../../Models/file';
+import {FILE_TYPE_RESUME_AVATAR, FileUpload} from '../../../Models/file';
 import {Lookup, LookupType} from '../../../Models/lookup';
 import {ResponseBackend} from '../../../Models/response';
 import {FileService, toFileUrl} from '../../../Services/fileService';
@@ -312,7 +312,7 @@ export class CreateCvComponent implements OnInit {
     const file = new File([blob], 'avatar.jpg', {type: 'image/jpeg'});
     this.uploadingAvatar = true;
 
-    this.fileService.upload(file, FILE_TYPE_AVATAR).subscribe({
+    this.fileService.upload(file, FILE_TYPE_RESUME_AVATAR).subscribe({
       next: (response: ResponseBackend) => {
         this.uploadingAvatar = false;
         if (response.success) {

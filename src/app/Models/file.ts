@@ -13,4 +13,5 @@ export interface FileUpload {
   video: boolean;
 }
 
-export const FILE_TYPE_AVATAR = 'avatar';
+/** Loại tệp của ảnh trên CV. Ảnh đại diện tài khoản là loại khác: 'avatar'. */
+export const FILE_TYPE_RESUME_AVATAR = 'RESUME_AVATAR';

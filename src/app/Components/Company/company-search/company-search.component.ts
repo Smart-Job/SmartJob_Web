@@ -124,7 +124,7 @@ export class CompanySearchComponent implements OnInit, OnDestroy {
   initialsOf(item: PublicCompanyCard): string {
     const parts = this.nameOf(item).trim().split(/\s+/).filter(Boolean);
     if (!parts.length) {
-      return '?';
+      return '';
     }
     return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : ''))
       .toUpperCase();

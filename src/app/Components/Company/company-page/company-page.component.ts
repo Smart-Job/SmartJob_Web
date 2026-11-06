@@ -148,7 +148,8 @@ export class CompanyPageComponent implements OnInit, OnDestroy {
 
   /** Tên hiển thị: tên giao dịch nếu có, không thì tên đăng ký. */
   get displayName(): string {
-    return this.company?.tradeName || this.company?.name || '';
+    return this.company?.tradeName || this.company?.name
+      || this.translate.instant('company.unnamed');
   }
 
   get logoUrl(): string {

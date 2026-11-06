@@ -56,8 +56,8 @@ import {
   readArrange,
   zonesOf
 } from '../../../Services/resumeArrange';
-import {FILE_TYPE_AVATAR} from '../../../Models/file';
-import {FileService} from '../../../Services/fileService';
+import {FILE_TYPE_RESUME_AVATAR, FileUpload} from '../../../Models/file';
+import {FileService, toFileUrl} from '../../../Services/fileService';
 import {ResumeService, UpdateResumeRequest} from '../../../Services/resumeService';
 import {checkResume, normalizeResume, pruneResume, ResumeProblem} from '../../../Services/resumeValidator';
 import {ToastService} from '../../../Services/toastService';
@@ -295,17 +295,18 @@ export class CvEditComponent implements OnInit, AfterViewInit {
     }
 
     this.uploadingAvatar = true;
-    this.fileService.upload(file, FILE_TYPE_AVATAR).subscribe({
+    this.fileService.upload(file, FILE_TYPE_RESUME_AVATAR).subscribe({
       next: (response: ResponseBackend) => {
         this.uploadingAvatar = false;
-        const uploaded = response.data as {id?: number; url?: string} | null;
+        const uploaded = response.data as FileUpload | null;
         if (!response.success || typeof uploaded?.id !== 'number') {
           this.toast.error(response.message || this.translate.instant('cvEdit.avatarFailed'));
           return;
         }
         this.content.profile.avatarFileId = uploaded.id;
-        // Dùng ảnh ngay tại máy để thấy liền; lần mở sau backend trả địa chỉ thật.
-        this.avatarUrl = uploaded.url || URL.createObjectURL(file);
+        // Địa chỉ thật, không dùng blob: chuỗi này đi vào html được lưu, mà blob
+        // chỉ sống trong tab hiện tại nên CV lưu ra sẽ mang ảnh vỡ.
+        this.avatarUrl = toFileUrl(uploaded.viewUrl ?? '');
         this.dirty = true;
         this.paint();
       },
