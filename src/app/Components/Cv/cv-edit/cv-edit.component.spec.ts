@@ -10,7 +10,7 @@ import {CvEditComponent} from './cv-edit.component';
 
 describe('CvEditComponent — tải ảnh lên CV', () => {
 
-  it('gửi loại RESUME_AVATAR và dùng viewUrl, không dùng blob', () => {
+  it('gửi loại RESUME_AVATAR và dùng filePath, không dùng blob', () => {
     TestBed.configureTestingModule({
       imports: [CvEditComponent, TranslateModule.forRoot()],
       providers: [
@@ -35,10 +35,11 @@ describe('CvEditComponent — tải ảnh lên CV', () => {
 
     request.flush({
       success: true, statusCode: 200, message: '',
-      data: {id: 5, viewUrl: 'https://api.phhjob.click/api/v1/files/5/view'}
+      data: {id: 5, filePath: 'https://api.phhjob.click/api/v1/files/5/download', type: 'resume-avatar',
+        fileName: 'anh.png', key: 'resume-avatar/anh.png'}
     });
 
     expect(component['content'].profile.avatarFileId).toBe(5);
-    expect(component.avatarUrl).toBe('https://api.phhjob.click/api/v1/files/5/view');
+    expect(component.avatarUrl).toBe('https://api.phhjob.click/api/v1/files/5/download');
   });
 });

@@ -1,16 +1,12 @@
 
+/** Kết quả POST files/upload, đúng theo FileResponse của backend. */
 export interface FileUpload {
   id: number;
-  fileName: string;
+  /** Địa chỉ xem tệp, tuyệt đối hoặc tương đối theo máy chủ API. */
   filePath: string;
-  viewUrl: string;
-  downloadUrl: string;
   type: string;
-  contentType: string;
-  sizeBytes: number;
-  extension: string;
-  image: boolean;
-  video: boolean;
+  fileName: string;
+  key: string;
 }
 
 /** Loại tệp của ảnh trên CV. Ảnh đại diện tài khoản là loại khác: 'avatar'. */

@@ -7,7 +7,7 @@ import {FormsModule} from '@angular/forms';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ResponseBackend} from '../../../Models/response';
 import {Profile} from '../../../Models/user';
-import {FileService} from '../../../Services/fileService';
+import {FileService, toFileUrl} from '../../../Services/fileService';
 import {ToastService} from '../../../Services/toastService';
 import {ProfilePatch, UserService} from '../../../Services/userService';
 import {MenuComponent} from '../../Share/menu/menu.component';
@@ -173,7 +173,7 @@ export class ProfileComponent implements OnInit {
           return;
         }
         this.pickedAvatarId = id;
-        this.pickedAvatarUrl = (response.data as any)?.url ?? '';
+        this.pickedAvatarUrl = toFileUrl((response.data as any)?.filePath ?? '');
       },
       error: (error: HttpErrorResponse) => {
         this.uploadingAvatar = false;

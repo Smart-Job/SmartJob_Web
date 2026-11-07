@@ -317,7 +317,7 @@ export class CreateCvComponent implements OnInit {
         this.uploadingAvatar = false;
         if (response.success) {
           const uploaded = response.data as FileUpload;
-          this.cv.basics.avatar = toFileUrl(uploaded?.viewUrl ?? '');
+          this.cv.basics.avatar = toFileUrl(uploaded?.filePath ?? '');
         } else {
           this.toast.error(response.message);
         }

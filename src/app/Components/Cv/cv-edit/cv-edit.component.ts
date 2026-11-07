@@ -312,7 +312,7 @@ export class CvEditComponent implements OnInit, AfterViewInit {
         this.content.profile.avatarFileId = uploaded.id;
         // Địa chỉ thật, không dùng blob: chuỗi này đi vào html được lưu, mà blob
         // chỉ sống trong tab hiện tại nên CV lưu ra sẽ mang ảnh vỡ.
-        this.avatarUrl = toFileUrl(uploaded.viewUrl ?? '');
+        this.avatarUrl = toFileUrl(uploaded.filePath ?? '');
         this.dirty = true;
         this.paint();
       },
