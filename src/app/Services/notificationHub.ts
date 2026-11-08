@@ -71,7 +71,17 @@ export class NotificationHub {
    */
   readonly incoming = signal<NotificationItem | null>(null);
 
+  /**
+   * Bộ lọc của hộp thư, gửi thẳng lên notifications/search. Ứng viên chỉ nhận
+   * hai loại APPLICATION và INTERVIEW — SUBSCRIPTION và POST là thông báo của
+   * nhà tuyển dụng — nên bảng chuông chỉ chào hai loại đó.
+   */
+  readonly unreadOnly = signal<boolean>(false);
+  readonly targetType = signal<NotificationTargetType | null>(null);
+
   private source: EventSource | null = null;
+  /** Lần lấy danh sách mới nhất; câu trả lời của lần cũ hơn thì bỏ. */
+  private loadToken: number = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private tries: number = 0;
   private page: number = 0;
@@ -115,6 +125,11 @@ export class NotificationHub {
     this.items.set([]);
     this.unreadCount.set(0);
     this.done.set(false);
+    this.unreadOnly.set(false);
+    this.targetType.set(null);
+    // Lệnh đang bay của người vừa đăng xuất không được đổ vào hộp thư trống.
+    this.loadToken++;
+    this.loading.set(false);
     this.page = 0;
     this.tries = 0;
     this.asked = false;
@@ -127,6 +142,21 @@ export class NotificationHub {
     this.load(true);
   }
 
+  /**
+   * Đổi bộ lọc rồi lấy lại từ trang đầu. Danh sách cũ dọn ngay, vì nó thuộc
+   * về bộ lọc trước: để lại trong lúc chờ là hiện sai thứ người dùng vừa chọn.
+   */
+  setFilter(unreadOnly: boolean, targetType: NotificationTargetType | null): void {
+    if (unreadOnly === this.unreadOnly() && targetType === this.targetType()) {
+      return;
+    }
+    this.unreadOnly.set(unreadOnly);
+    this.targetType.set(targetType);
+    this.items.set([]);
+    this.done.set(false);
+    this.reload();
+  }
+
   /** Xem thêm một trang nữa, nối vào đuôi danh sách. */
   more(): void {
     if (this.loading() || this.done()) {
@@ -137,9 +167,14 @@ export class NotificationHub {
   }
 
   private load(fresh: boolean): void {
+    const token = ++this.loadToken;
     this.loading.set(true);
-    this.notificationService.search(this.page, PAGE_SIZE).subscribe({
+    this.notificationService.search(this.page, PAGE_SIZE, this.unreadOnly(), this.targetType()).subscribe({
       next: (response: ResponseBackend) => {
+        // Bấm đổi bộ lọc liền tay thì lệnh cũ về sau lệnh mới; bỏ nó đi.
+        if (token !== this.loadToken) {
+          return;
+        }
         this.loading.set(false);
         const rows: NotificationItem[] = response.data?.items ?? [];
         this.items.update(list => (fresh ? rows : [...list, ...rows]));
@@ -151,6 +186,9 @@ export class NotificationHub {
         }
       },
       error: () => {
+        if (token !== this.loadToken) {
+          return;
+        }
         this.loading.set(false);
         // Hỏng ở trang sau thì lùi lại, để bấm xem thêm lần nữa không nhảy
         // mất một trang.
@@ -365,8 +403,13 @@ export class NotificationHub {
 
       const fresh = data.notification;
       // Chèn lên đầu, nhưng chống trùng: lệnh search vừa chạy có thể đã mang
-      // về đúng mục này rồi.
-      this.items.update(list => [fresh, ...list.filter(row => row.id !== fresh.id)]);
+      // về đúng mục này rồi. Đang lọc một loại khác thì không chèn — toast vẫn
+      // báo, còn danh sách phải giữ đúng bộ lọc người dùng đã chọn. Lọc "chưa
+      // đọc" thì chèn được, vì thông báo vừa tới luôn là chưa đọc.
+      const type = this.targetType();
+      if (!type || fresh.targetType === type) {
+        this.items.update(list => [fresh, ...list.filter(row => row.id !== fresh.id)]);
+      }
       this.toast.info(fresh.title, fresh.content ? [fresh.content] : []);
       // Đặt sau cùng: màn đang mở nghe signal này rồi gọi lại API chi tiết.
       this.incoming.set(fresh);

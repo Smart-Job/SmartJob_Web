@@ -37,6 +37,7 @@ import {buildIcs, downloadIcs} from '../../../Services/calendarIcs';
 import {InterviewService} from '../../../Services/interviewService';
 import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
+import {dayEndIso, dayStartIso} from '../../../Services/searchBody';
 import {roomUrl} from '../../../Services/videoRoom';
 import {MenuComponent} from '../../Share/menu/menu.component';
 
@@ -76,6 +77,13 @@ export class InterviewListComponent implements OnInit, OnDestroy {
   onlyUpcoming: boolean = false;
   /** Chỉ xem các vòng của một đơn, khi mở sang từ màn hồ sơ đã nộp. */
   ofApplication: number = 0;
+  /**
+   * Khoảng ngày hẹn, dạng YYYY-MM-DD của ô chọn ngày; đổi sang Instant lúc gửi.
+   * Không thêm lọc theo tin (postId): ứng viên lọc theo đơn đã đủ, mà mỗi đơn
+   * gắn đúng một tin.
+   */
+  dateFrom: string = '';
+  dateTo: string = '';
 
   page: number = 0;
   totalPages: number = 0;
@@ -179,6 +187,9 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     this.onlyAction = query.get('action') === '1';
     this.onlyUpcoming = query.get('upcoming') === '1';
     this.ofApplication = Number(query.get('application') ?? 0);
+    // Ngày hỏng trong đường dẫn thì bỏ, đừng gửi lên cho backend trả 400.
+    this.dateFrom = dayStartIso(query.get('from') ?? '') ? query.get('from')! : '';
+    this.dateTo = dayEndIso(query.get('to') ?? '') ? query.get('to')! : '';
     this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
   }
 
@@ -199,6 +210,12 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     }
     if (this.ofApplication) {
       params['application'] = this.ofApplication;
+    }
+    if (this.dateFrom) {
+      params['from'] = this.dateFrom;
+    }
+    if (this.dateTo) {
+      params['to'] = this.dateTo;
     }
     if (this.page) {
       params['page'] = this.page + 1;
@@ -258,7 +275,9 @@ export class InterviewListComponent implements OnInit, OnDestroy {
       // Gửi false nghĩa là "chỉ những buổi không cần trả lời", không phải "bỏ lọc".
       needsAction: this.onlyAction ? true : null,
       upcoming: this.onlyUpcoming ? true : null,
-      applicationId: this.ofApplication || null
+      applicationId: this.ofApplication || null,
+      from: dayStartIso(this.dateFrom),
+      to: dayEndIso(this.dateTo)
     };
 
     this.interviewService.searchInterviews(filter).subscribe({
@@ -336,12 +355,25 @@ export class InterviewListComponent implements OnInit, OnDestroy {
 
   get hasFilter(): boolean {
     return !!this.searched || !!this.picked.length || this.onlyAction
-      || this.onlyUpcoming || !!this.ofApplication;
+      || this.onlyUpcoming || !!this.ofApplication || !!this.dateFrom || !!this.dateTo;
+  }
+
+  /**
+   * Đổi một đầu của khoảng ngày. Chọn ngược thì đổi chỗ hai đầu thay vì gửi
+   * một khoảng rỗng mà backend chỉ trả về danh sách trống.
+   */
+  onDates(): void {
+    if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+      [this.dateFrom, this.dateTo] = [this.dateTo, this.dateFrom];
+    }
+    this.onSearch();
   }
 
   clearFilters(): void {
     this.keyword = '';
     this.picked = [];
+    this.dateFrom = '';
+    this.dateTo = '';
     this.onlyAction = false;
     this.onlyUpcoming = false;
     this.ofApplication = 0;

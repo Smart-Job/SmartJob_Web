@@ -34,6 +34,7 @@ import {TokenService} from '../../../Services/tokenService';
 import {EndPageComponent} from '../../Share/end-page/end-page.component';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {TodoPanelComponent} from '../todo-panel/todo-panel.component';
+import {EmployerBandComponent} from '../employer-band/employer-band.component';
 
 const FEATURED_LIMIT = 6;
 const CATEGORY_LIMIT = 6;
@@ -71,7 +72,7 @@ const DEFAULT_ICON = 'M3.5 8.5h17v10.2h-17zM9 8.5V6.2a1.6 1.6 0 0 1 1.6-1.6h2.8A
   selector: 'app-home',
   standalone: true,
   imports: [ReactiveFormsModule, FormsModule, CommonModule, TranslateModule, MenuComponent, EndPageComponent, RouterLink,
-    TodoPanelComponent],
+    TodoPanelComponent, EmployerBandComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })

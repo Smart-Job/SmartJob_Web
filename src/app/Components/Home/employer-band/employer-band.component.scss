@@ -1,0 +1,120 @@
+// Giữ khớp với bảng màu trong home.component.scss.
+$brand-mid: #65A30D;
+$brand-dark: #4D7C0F;
+$brand-deep: #3F6212;
+$muted: #6B7A5E;
+$line: #E2E8DA;
+$tint: #F1F5E9;
+$ground: #F6F9F1;
+
+:host {
+  display: block;
+}
+
+/* ---------- Dành cho doanh nghiệp ----------
+   Nền sáng có viền, để không tranh với dải kêu gọi xanh đậm ngay dưới. */
+
+.biz {
+  padding: 8px 0 20px;
+}
+
+.biz-inner {
+  display: flex;
+  margin: 0 auto;
+  gap: 20px;
+  align-items: center;
+  max-width: 1192px;
+  padding: 24px 30px;
+  background-color: $ground;
+  border: 1px solid $line;
+  border-radius: 22px;
+}
+
+.biz-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: $brand-deep;
+  background-color: $tint;
+  border-radius: 14px;
+
+  svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.biz-text {
+  flex: 1;
+  min-width: 0;
+
+  h2 {
+    margin-bottom: 4px;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+  }
+
+  p {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: $muted;
+  }
+}
+
+.biz-button {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 22px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: $brand-deep;
+  text-decoration: none;
+  white-space: nowrap;
+  background-color: #fff;
+  border: 1.5px solid $brand-mid;
+  border-radius: 999px;
+  transition: background-color .15s;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    background-color: $tint;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand-dark;
+    outline-offset: 3px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .biz-inner {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 1240px) {
+  .biz {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}

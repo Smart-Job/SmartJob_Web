@@ -34,6 +34,7 @@ import {LookupService} from '../../../Services/lookupService';
 import {NotificationHub} from '../../../Services/notificationHub';
 import {renderResume} from '../../../Services/resumeRenderer';
 import {ResumeService} from '../../../Services/resumeService';
+import {dayEndIso, dayStartIso} from '../../../Services/searchBody';
 import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
@@ -103,6 +104,12 @@ export class ApplicationListComponent implements OnInit {
   searched: string = '';
   /** Trạng thái đang lọc; rỗng là xem tất cả. */
   picked: ApplicationStatus[] = [];
+  /**
+   * Khoảng ngày nộp, dạng YYYY-MM-DD của ô chọn ngày. Giữ ở dạng ngày chứ không
+   * phải Instant để đường dẫn đọc được bằng mắt; đổi sang Instant lúc gửi.
+   */
+  dateFrom: string = '';
+  dateTo: string = '';
 
   page: number = 0;
   totalPages: number = 0;
@@ -233,6 +240,9 @@ export class ApplicationListComponent implements OnInit {
     this.keyword = query.get('q') ?? '';
     this.picked = (query.get('s') ?? '').split(',')
       .filter(value => this.tabs.includes(value as ApplicationStatus)) as ApplicationStatus[];
+    // Ngày hỏng trong đường dẫn thì bỏ, đừng gửi lên cho backend trả 400.
+    this.dateFrom = dayStartIso(query.get('from') ?? '') ? query.get('from')! : '';
+    this.dateTo = dayEndIso(query.get('to') ?? '') ? query.get('to')! : '';
     this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
   }
 
@@ -244,6 +254,12 @@ export class ApplicationListComponent implements OnInit {
     }
     if (this.picked.length) {
       params['s'] = this.picked.join(',');
+    }
+    if (this.dateFrom) {
+      params['from'] = this.dateFrom;
+    }
+    if (this.dateTo) {
+      params['to'] = this.dateTo;
     }
     if (this.page) {
       params['page'] = this.page + 1;
@@ -314,8 +330,11 @@ export class ApplicationListComponent implements OnInit {
       page: this.page,
       size: PAGE_SIZE,
       keyword: this.searched,
-      // Mảng rỗng và null khác nhau với backend, nên không lọc thì gửi null.
-      statuses: this.picked.length ? this.picked : null
+      // Mảng rỗng và null khác nhau với backend, nên không lọc thì gửi null
+      // (ApplicationService gọt hẳn trường null khỏi thân lệnh).
+      statuses: this.picked.length ? this.picked : null,
+      appliedFrom: dayStartIso(this.dateFrom),
+      appliedTo: dayEndIso(this.dateTo)
     };
 
     this.applicationService.searchApplications(filter).subscribe({
@@ -372,12 +391,25 @@ export class ApplicationListComponent implements OnInit {
   }
 
   get hasFilter(): boolean {
-    return !!this.searched || !!this.picked.length;
+    return !!this.searched || !!this.picked.length || !!this.dateFrom || !!this.dateTo;
+  }
+
+  /**
+   * Đổi một đầu của khoảng ngày. Chọn ngược (từ sau đến) thì đổi chỗ hai đầu
+   * thay vì gửi một khoảng rỗng mà backend chỉ trả về danh sách trống.
+   */
+  onDates(): void {
+    if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+      [this.dateFrom, this.dateTo] = [this.dateTo, this.dateFrom];
+    }
+    this.onSearch();
   }
 
   clearFilters(): void {
     this.keyword = '';
     this.picked = [];
+    this.dateFrom = '';
+    this.dateTo = '';
     this.page = 0;
     this.search();
   }

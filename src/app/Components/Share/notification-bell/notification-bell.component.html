@@ -26,9 +26,25 @@
       </button>
     </div>
 
+    <!-- Lọc ngay trong bảng: "chưa đọc" là câu hỏi hay gặp nhất khi mở chuông,
+         còn hai loại là đúng hai thứ ứng viên nhận được thông báo. -->
+    <div class="nb-filters flt-chips" role="group" [attr.aria-label]="'notif.filterLabel' | translate">
+      <button type="button" class="flt-chip" [class.is-on]="hub.unreadOnly()"
+              [attr.aria-pressed]="hub.unreadOnly()" (click)="toggleUnread()">
+        {{ 'notif.unreadOnly' | translate }}
+      </button>
+      <button type="button" class="flt-chip" *ngFor="let type of types"
+              [class.is-on]="hub.targetType() === type" [attr.aria-pressed]="hub.targetType() === type"
+              (click)="toggleType(type)">
+        {{ 'notif.type.' + type | translate }}
+      </button>
+    </div>
+
     <p class="nb-note" *ngIf="hub.loading() && !hub.items().length">{{ 'common.loading' | translate }}</p>
 
-    <p class="nb-note" *ngIf="!hub.loading() && !hub.items().length">{{ 'notif.empty' | translate }}</p>
+    <p class="nb-note" *ngIf="!hub.loading() && !hub.items().length">
+      {{ (filtered ? 'notif.noMatch' : 'notif.empty') | translate }}
+    </p>
 
     <!-- Chia theo ngày: tên ngày là nhãn của một nhóm, nhóm là một danh sách
          con, để trình đọc màn hình đọc "Hôm nay, danh sách 3 mục". -->

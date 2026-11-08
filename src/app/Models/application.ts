@@ -190,4 +190,12 @@ export interface ApplicationFilter {
   size: number;
   keyword: string;
   statuses: ApplicationStatus[] | null;
+  /**
+   * Khoảng ngày nộp, dạng Instant ISO. Không gửi postId/recruitmentRound:
+   * mỗi tin ứng viên chỉ có một đơn mỗi đợt nên lọc theo tin chẳng khác gì mở
+   * thẳng đơn đó, còn từ khoá đã khớp tên tin. candidateId/employerId/companyId
+   * thì backend tự ép theo người đăng nhập hoặc vô nghĩa với ứng viên.
+   */
+  appliedFrom?: string | null;
+  appliedTo?: string | null;
 }

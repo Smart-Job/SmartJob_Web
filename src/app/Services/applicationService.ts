@@ -9,6 +9,7 @@ import {API_URL} from '../app.constants';
 import {ApplicationFilter} from '../Models/application';
 import {ResponseBackend} from '../Models/response';
 import {buildHeaders} from './apiHeader';
+import {compactBody} from './searchBody';
 import {TokenService} from './tokenService';
 
 export class ApplicationService {
@@ -24,7 +25,8 @@ export class ApplicationService {
   searchApplications(filter: ApplicationFilter): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'applications/search';
     this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+    // Trường rỗng không gửi: "" ở appliedFrom/appliedTo là lỗi 400, không phải "không lọc".
+    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
   }
 
   // Bản chi tiết có thêm histories và previousApplications, hai thứ danh sách

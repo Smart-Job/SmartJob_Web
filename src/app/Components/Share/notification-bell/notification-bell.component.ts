@@ -9,7 +9,7 @@
 import {CommonModule} from '@angular/common';
 import {Component, computed, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {NotificationItem} from '../../../Models/notification';
+import {NotificationItem, NotificationTargetType} from '../../../Models/notification';
 import {DayGroup, groupByDay} from '../../../Services/notificationDays';
 import {NotificationHub} from '../../../Services/notificationHub';
 
@@ -30,6 +30,9 @@ const DAY = 86400000;
 export class NotificationBellComponent implements OnInit {
 
   open: boolean = false;
+
+  /** Loại thông báo ứng viên nhận được; SUBSCRIPTION và POST là của nhà tuyển dụng. */
+  readonly types: NotificationTargetType[] = ['APPLICATION', 'INTERVIEW'];
 
   @ViewChild('box') box?: ElementRef<HTMLElement>;
 
@@ -99,6 +102,20 @@ export class NotificationBellComponent implements OnInit {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.open = false;
+  }
+
+  /** Đang lọc thì hộp thư trống nghĩa là "không có gì khớp", không phải "chưa có gì". */
+  get filtered(): boolean {
+    return this.hub.unreadOnly() || !!this.hub.targetType();
+  }
+
+  toggleUnread(): void {
+    this.hub.setFilter(!this.hub.unreadOnly(), this.hub.targetType());
+  }
+
+  /** Hai loại loại trừ nhau: bấm lại loại đang bật là bỏ lọc theo loại. */
+  toggleType(type: NotificationTargetType): void {
+    this.hub.setFilter(this.hub.unreadOnly(), this.hub.targetType() === type ? null : type);
   }
 
   pick(item: NotificationItem): void {

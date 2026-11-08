@@ -10,6 +10,7 @@ import {SubmitApplication} from '../Models/application';
 import {JobFilter} from '../Models/job';
 import {ResponseBackend} from '../Models/response';
 import {buildHeaders} from './apiHeader';
+import {compactBody} from './searchBody';
 import {TokenService} from './tokenService';
 
 export class JobService {
@@ -25,7 +26,8 @@ export class JobService {
   searchJobs(filter: JobFilter): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'posts/search';
     this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+    // Trường rỗng không gửi: backend từ chối "" ở các trường enum như sort, salaryMode.
+    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
   }
 
   /**

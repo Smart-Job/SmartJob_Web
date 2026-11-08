@@ -43,9 +43,19 @@
 
       <label class="jb-pick" *ngIf="provinces.length">
         <span class="jb-hidden">{{ 'jobs.province' | translate }}</span>
-        <select [(ngModel)]="provinceCode" name="provinceCode" (change)="onSearch()">
+        <select [(ngModel)]="provinceCode" name="provinceCode" (change)="onProvince()">
           <option value="">{{ 'jobs.allProvinces' | translate }}</option>
           <option *ngFor="let row of provinces" [value]="row.code">{{ row.name }}</option>
+        </select>
+      </label>
+
+      <!-- Phường/xã đứng ngay cạnh tỉnh vì nó là bước kế của cùng một câu hỏi
+           "làm ở đâu"; chưa chọn tỉnh thì không có danh sách nào để chọn. -->
+      <label class="jb-pick" *ngIf="provinceCode && wards.length">
+        <span class="jb-hidden">{{ 'jobs.ward' | translate }}</span>
+        <select [(ngModel)]="wardCode" name="wardCode" (change)="onSearch()">
+          <option value="">{{ 'jobs.allWards' | translate }}</option>
+          <option *ngFor="let row of wards" [value]="row.code">{{ row.name }}</option>
         </select>
       </label>
 
@@ -91,10 +101,105 @@
         </svg>
       </button>
 
+      <!-- Con số cạnh nút nói vùng gập lại đang lọc thêm bao nhiêu thứ: gập
+           rồi thì đó là dấu vết duy nhất cho biết vì sao kết quả ít đi. -->
+      <button type="button" class="flt-more" [attr.aria-expanded]="moreOpen" aria-controls="jb-more"
+              (click)="toggleMore()">
+        {{ 'filters.more' | translate }}
+        <span class="flt-count" *ngIf="moreCount">({{ moreCount }})</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m4 6 4 4 4-4"/>
+        </svg>
+      </button>
+
       <button type="submit" class="btn btn--primary">{{ 'jobs.search' | translate }}</button>
       <button type="button" class="jb-link" *ngIf="hasFilter" (click)="clearFilters()">
         {{ 'jobs.clear' | translate }}
       </button>
+
+      <div class="flt-panel" id="jb-more" *ngIf="moreOpen">
+        <label class="flt-group">
+          <span class="flt-label">{{ 'jobs.sort' | translate }}</span>
+          <select class="flt-input" [(ngModel)]="sort" name="sort" (change)="onSearch()">
+            <option value="">{{ 'jobs.sortBy.DEFAULT' | translate }}</option>
+            <option *ngFor="let row of sorts" [value]="row">{{ 'jobs.sortBy.' + row | translate }}</option>
+          </select>
+        </label>
+
+        <label class="flt-group">
+          <span class="flt-label">{{ 'jobs.postedWithin' | translate }}</span>
+          <select class="flt-input" [(ngModel)]="postedWithinDays" name="postedWithinDays" (change)="onSearch()">
+            <option value="">{{ 'jobs.anyTime' | translate }}</option>
+            <option *ngFor="let days of postedWithin" [value]="days">
+              {{ 'jobs.withinDays' | translate: {days: days} }}
+            </option>
+          </select>
+        </label>
+
+        <label class="flt-group">
+          <span class="flt-label">{{ 'jobs.myExperience' | translate }}</span>
+          <input class="flt-input" type="number" min="0" max="50" step="1" inputmode="numeric"
+                 [(ngModel)]="experienceYears" name="experienceYears" (change)="onSearch()"
+                 [placeholder]="'jobs.yearsPlaceholder' | translate"/>
+        </label>
+
+        <!-- Lương: một nhóm có tên chung, vì bốn ô này chỉ có nghĩa khi đọc cùng nhau. -->
+        <fieldset class="flt-group flt-wide">
+          <legend class="flt-label">{{ 'jobs.salaryRange' | translate }}</legend>
+          <div class="flt-row">
+            <input class="flt-input" type="number" min="0" step="1" inputmode="numeric"
+                   [(ngModel)]="salaryMin" name="salaryMin" (change)="onSearch()"
+                   [placeholder]="'jobs.salaryMin' | translate" [attr.aria-label]="'jobs.salaryMin' | translate"/>
+            <span aria-hidden="true">–</span>
+            <input class="flt-input" type="number" min="0" step="1" inputmode="numeric"
+                   [(ngModel)]="salaryMax" name="salaryMax" (change)="onSearch()"
+                   [placeholder]="'jobs.salaryMax' | translate" [attr.aria-label]="'jobs.salaryMax' | translate"/>
+            <select class="flt-input" [(ngModel)]="currency" name="currency" (change)="onSearch()"
+                    [attr.aria-label]="'jobs.currency' | translate">
+              <option value="">{{ 'jobs.anyCurrency' | translate }}</option>
+              <option *ngFor="let row of currencies" [value]="row">{{ row }}</option>
+            </select>
+            <select class="flt-input" [(ngModel)]="salaryMode" name="salaryMode" (change)="onSearch()"
+                    [attr.aria-label]="'jobs.salaryMode' | translate">
+              <option value="">{{ 'jobs.anySalaryMode' | translate }}</option>
+              <option *ngFor="let row of salaryModes" [value]="row">{{ 'jobs.salaryModes.' + row | translate }}</option>
+            </select>
+          </div>
+          <label class="flt-check" *ngIf="salaryGiven">
+            <input type="checkbox" [(ngModel)]="includeNegotiable" name="includeNegotiable" (change)="onSearch()"/>
+            {{ 'jobs.includeNegotiable' | translate }}
+          </label>
+        </fieldset>
+
+        <label class="flt-check">
+          <input type="checkbox" [(ngModel)]="featuredOnly" name="featuredOnly" (change)="onSearch()"/>
+          {{ 'jobs.featuredOnly' | translate }}
+        </label>
+
+        <!-- Kỹ năng và quyền lợi chọn được nhiều: tin khớp một trong số đó là hiện. -->
+        <fieldset class="flt-group flt-wide" *ngIf="skills.length">
+          <legend class="flt-label">{{ 'jobs.skills' | translate }}</legend>
+          <div class="flt-chips">
+            <button type="button" class="flt-chip" *ngFor="let row of skills"
+                    [class.is-on]="skillCodes.includes(row.code)" [attr.aria-pressed]="skillCodes.includes(row.code)"
+                    (click)="toggleCode('skillCodes', row.code)">{{ row.name }}</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="flt-group flt-wide" *ngIf="benefits.length">
+          <legend class="flt-label">{{ 'jobs.benefits' | translate }}</legend>
+          <div class="flt-chips">
+            <button type="button" class="flt-chip" *ngFor="let row of benefits"
+                    [class.is-on]="benefitCodes.includes(row.code)" [attr.aria-pressed]="benefitCodes.includes(row.code)"
+                    (click)="toggleCode('benefitCodes', row.code)">{{ row.name }}</button>
+          </div>
+        </fieldset>
+
+        <button type="button" class="jb-link" *ngIf="moreCount || sort" (click)="clearMore()">
+          {{ 'filters.clearMore' | translate }}
+        </button>
+      </div>
     </form>
 
     <div class="jb-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>

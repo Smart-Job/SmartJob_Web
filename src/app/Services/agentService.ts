@@ -12,6 +12,7 @@ import {API_URL} from '../app.constants';
 import {AgentChatRequest} from '../Models/agent';
 import {ResponseBackend} from '../Models/response';
 import {buildHeaders} from './apiHeader';
+import {compactBody} from './searchBody';
 import {TokenService} from './tokenService';
 
 export class AgentService {
@@ -44,7 +45,7 @@ export class AgentService {
       size: size,
       keyword: keyword
     };
-    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
   }
 
   getConversation(id: number): Observable<ResponseBackend> {

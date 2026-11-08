@@ -4,6 +4,10 @@
 
 export const API_URL = 'https://api.phhjob.click/api/v1/';
 
+// Trang dành cho nhà tuyển dụng — một ứng dụng riêng, cùng backend. Trang chủ
+// ứng viên trỏ sang đây cho doanh nghiệp ghé nhầm cửa.
+export const EMPLOYER_WEB_URL = 'https://employer.phhjob.click/';
+
 export const GOOGLE_CLIENT_ID = '881169755601-72svkhb53i1igp69p2s26e4it1ddoa5e.apps.googleusercontent.com';
 
 // Trang phòng họp dựng sẵn của VideoSDK. Backend cấp mã phòng và token qua

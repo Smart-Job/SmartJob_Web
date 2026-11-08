@@ -39,7 +39,14 @@
     "hours": "{{count}} giờ trước",
     "days": "{{count}} ngày trước",
     "today": "Hôm nay",
-    "yesterday": "Hôm qua"
+    "yesterday": "Hôm qua",
+    "filterLabel": "Lọc thông báo",
+    "unreadOnly": "Chưa đọc",
+    "type": {
+      "APPLICATION": "Đơn ứng tuyển",
+      "INTERVIEW": "Phỏng vấn"
+    },
+    "noMatch": "Không có thông báo nào khớp bộ lọc này."
   },
   "language": {
     "vi": "Tiếng Việt",
@@ -110,6 +117,10 @@
     "companiesSub": "Những nhà tuyển dụng đã xác minh và đang có tin mở.",
     "companyJobs": "{{n}} việc đang tuyển",
     "viewAll": "Xem tất cả",
+    "bizTitle": "Bạn là doanh nghiệp có nhu cầu tuyển dụng?",
+    "bizSub": "Đăng tin, nhận hồ sơ và hẹn phỏng vấn ứng viên trên trang dành cho nhà tuyển dụng.",
+    "bizButton": "Đến trang nhà tuyển dụng",
+    "newTab": "(mở trong tab mới)",
     "ctaTitle": "Chưa có tài khoản?",
     "ctaSub": "Tạo hồ sơ trong hai phút và nhận gợi ý việc làm ngay hôm nay.",
     "ctaButton": "Đăng ký miễn phí",
@@ -155,7 +166,9 @@
     "needLogin": "Cần đăng nhập lại để đính kèm CV. Bạn đăng nhập rồi hỏi lại giúp nhé.",
     "resumeGone": "Không tìm thấy CV vừa chọn. Bạn chọn CV khác rồi hỏi lại nhé.",
     "chatGone": "Không mở được đoạn chat này. Bạn bắt đầu một cuộc trò chuyện mới nhé.",
-    "busy": "Trợ lý đang bận hoặc tạm ngưng. Bạn thử lại sau một lát nhé."
+    "busy": "Trợ lý đang bận hoặc tạm ngưng. Bạn thử lại sau một lát nhé.",
+    "searchChats": "Tìm theo tiêu đề...",
+    "noChatMatch": "Không có đoạn chat nào khớp."
   },
   "cvTemplates": {
     "title": "Chọn mẫu CV",
@@ -619,7 +632,34 @@
       "NO_READY_RESUME": "Bạn chưa có CV nào để nộp.",
       "OTHER": "Hiện chưa nộp hồ sơ cho tin này được."
     },
-    "seeApplications": "Xem hồ sơ đã nộp"
+    "seeApplications": "Xem hồ sơ đã nộp",
+    "ward": "Phường, xã",
+    "allWards": "Mọi phường xã",
+    "sort": "Sắp xếp",
+    "sortBy": {
+      "DEFAULT": "Phù hợp nhất",
+      "NEWEST": "Mới đăng nhất",
+      "EXPIRING_SOON": "Sắp hết hạn"
+    },
+    "postedWithin": "Đăng trong vòng",
+    "anyTime": "Bất kỳ lúc nào",
+    "withinDays": "{{days}} ngày qua",
+    "myExperience": "Số năm kinh nghiệm của bạn",
+    "yearsPlaceholder": "Ví dụ: 2",
+    "salaryRange": "Mức lương",
+    "salaryMin": "Lương từ",
+    "salaryMax": "Lương đến",
+    "currency": "Tiền tệ",
+    "anyCurrency": "Mọi tiền tệ",
+    "salaryMode": "Kiểu lương",
+    "anySalaryMode": "Mọi kiểu lương",
+    "salaryModes": {
+      "RANGE": "Theo khoảng",
+      "FIXED": "Cố định",
+      "NEGOTIABLE": "Thoả thuận"
+    },
+    "includeNegotiable": "Vẫn hiện tin lương thoả thuận",
+    "featuredOnly": "Chỉ tin nổi bật"
   },
   "apps": {
     "recruitRound": "Đợt {{no}}",
@@ -747,7 +787,9 @@
       "leftExpired": "Đã hết hạn"
     },
     "trackStep": "Bước {{n}}/{{total}}: {{status}}",
-    "trackStopped": "Đã dừng: {{status}}"
+    "trackStopped": "Đã dừng: {{status}}",
+    "appliedRange": "Khoảng ngày nộp",
+    "appliedFrom": "Nộp từ"
   },
   "iv": {
     "title": "Lịch phỏng vấn",
@@ -877,6 +919,15 @@
     "icsTitle": "Phỏng vấn: {{post}} — {{company}}",
     "icsTitleShort": "Phỏng vấn: {{post}}",
     "icsOnline": "Phỏng vấn trực tuyến trên SmartJob",
-    "icsContact": "Liên hệ: {{info}}"
+    "icsContact": "Liên hệ: {{info}}",
+    "dateRange": "Khoảng ngày phỏng vấn",
+    "dateFrom": "Hẹn từ"
+  },
+  "filters": {
+    "more": "Bộ lọc khác",
+    "clearMore": "Bỏ bộ lọc khác",
+    "to": "đến",
+    "fromDate": "Từ ngày",
+    "toDate": "Đến ngày"
   }
 }

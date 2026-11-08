@@ -39,7 +39,14 @@
     "hours": "{{count}} hours ago",
     "days": "{{count}} days ago",
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "filterLabel": "Filter notifications",
+    "unreadOnly": "Unread",
+    "type": {
+      "APPLICATION": "Applications",
+      "INTERVIEW": "Interviews"
+    },
+    "noMatch": "No notifications match this filter."
   },
   "language": {
     "vi": "Tiếng Việt",
@@ -110,6 +117,10 @@
     "companiesSub": "Verified employers with open positions right now.",
     "companyJobs": "{{n}} open jobs",
     "viewAll": "View all",
+    "bizTitle": "Hiring for your company?",
+    "bizSub": "Post jobs, receive applications and schedule interviews on our employer site.",
+    "bizButton": "Go to the employer site",
+    "newTab": "(opens in a new tab)",
     "ctaTitle": "No account yet?",
     "ctaSub": "Create a profile in two minutes and start getting matches today.",
     "ctaButton": "Sign up free",
@@ -155,7 +166,9 @@
     "needLogin": "You need to sign in again to attach a CV. Sign in, then ask again.",
     "resumeGone": "That CV could not be found. Pick another one and ask again.",
     "chatGone": "That chat could not be opened. Start a new conversation instead.",
-    "busy": "The assistant is busy or paused. Please try again in a moment."
+    "busy": "The assistant is busy or paused. Please try again in a moment.",
+    "searchChats": "Search by title...",
+    "noChatMatch": "No chats match."
   },
   "cvTemplates": {
     "title": "Choose a CV template",
@@ -619,7 +632,34 @@
       "NO_READY_RESUME": "You do not have a CV to send yet.",
       "OTHER": "You cannot apply to this job right now."
     },
-    "seeApplications": "View my applications"
+    "seeApplications": "View my applications",
+    "ward": "Ward",
+    "allWards": "All wards",
+    "sort": "Sort by",
+    "sortBy": {
+      "DEFAULT": "Best match",
+      "NEWEST": "Newest",
+      "EXPIRING_SOON": "Closing soon"
+    },
+    "postedWithin": "Posted within",
+    "anyTime": "Any time",
+    "withinDays": "Last {{days}} days",
+    "myExperience": "Your years of experience",
+    "yearsPlaceholder": "e.g. 2",
+    "salaryRange": "Salary",
+    "salaryMin": "Salary from",
+    "salaryMax": "Salary to",
+    "currency": "Currency",
+    "anyCurrency": "Any currency",
+    "salaryMode": "Salary type",
+    "anySalaryMode": "Any salary type",
+    "salaryModes": {
+      "RANGE": "Range",
+      "FIXED": "Fixed",
+      "NEGOTIABLE": "Negotiable"
+    },
+    "includeNegotiable": "Also show negotiable salaries",
+    "featuredOnly": "Featured jobs only"
   },
   "apps": {
     "recruitRound": "Round {{no}}",
@@ -747,7 +787,9 @@
       "leftExpired": "Expired"
     },
     "trackStep": "Step {{n}} of {{total}}: {{status}}",
-    "trackStopped": "Stopped: {{status}}"
+    "trackStopped": "Stopped: {{status}}",
+    "appliedRange": "Applied date range",
+    "appliedFrom": "Applied from"
   },
   "iv": {
     "title": "Interviews",
@@ -877,6 +919,15 @@
     "icsTitle": "Interview: {{post}} — {{company}}",
     "icsTitleShort": "Interview: {{post}}",
     "icsOnline": "Online interview on SmartJob",
-    "icsContact": "Contact: {{info}}"
+    "icsContact": "Contact: {{info}}",
+    "dateRange": "Interview date range",
+    "dateFrom": "Scheduled from"
+  },
+  "filters": {
+    "more": "More filters",
+    "clearMore": "Clear extra filters",
+    "to": "to",
+    "fromDate": "From date",
+    "toDate": "To date"
   }
 }

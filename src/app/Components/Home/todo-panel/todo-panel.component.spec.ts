@@ -53,7 +53,8 @@ describe('TodoPanelComponent', () => {
 
     const searches = http.match(r => r.url.endsWith('applications/search'));
     const offerSearch = searches.find(r => r.request.body.statuses?.[0] === 'OFFER')!;
-    const recentSearch = searches.find(r => r.request.body.statuses === null)!;
+    // Lệnh "gần đây" không lọc trạng thái: trường rỗng được gọt khỏi thân lệnh.
+    const recentSearch = searches.find(r => !('statuses' in r.request.body))!;
     offerSearch.flush(page([{id: 12, status: 'OFFER', postTitle: 'Java'}]));
     recentSearch.flush(page([]));
 

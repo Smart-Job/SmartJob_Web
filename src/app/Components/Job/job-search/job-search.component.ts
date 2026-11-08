@@ -14,9 +14,9 @@ import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ApplyEligibility, SubmitApplication} from '../../../Models/application';
-import {Province} from '../../../Models/address';
+import {Province, Ward} from '../../../Models/address';
 import {HomeCategory} from '../../../Models/home';
-import {Job, JobFilter} from '../../../Models/job';
+import {Job, JobFilter, JobSalaryMode, JobSort} from '../../../Models/job';
 import {Lookup, LookupType} from '../../../Models/lookup';
 import {ResponseBackend} from '../../../Models/response';
 import {ResumeSummary} from '../../../Models/resume';
@@ -36,6 +36,27 @@ const MS_PER_DAY = 86400000;
 
 /** Backend kẹp trong 1–12; 6 là mặc định của API. */
 const SIMILAR_LIMIT = 6;
+
+/** Các mốc "đăng trong vòng" chào ra. Backend kẹp trần ở 365 ngày. */
+const POSTED_WITHIN = [1, 3, 7, 14, 30];
+const SORTS: JobSort[] = ['NEWEST', 'EXPIRING_SOON'];
+const SALARY_MODES: JobSalaryMode[] = ['RANGE', 'FIXED', 'NEGOTIABLE'];
+/** Tiền tệ chào ra. Tin không ghi tiền tệ thì JobText coi là VND. */
+const CURRENCIES = ['VND', 'USD'];
+
+/** Đọc một số nguyên không âm từ đường dẫn hay ô nhập; sai thì null. */
+function wholeOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 0 ? number : null;
+}
+
+/** Danh sách mã "a,b,c" trong đường dẫn. */
+function codeList(value: string | null): string[] {
+  return (value ?? '').split(',').map(code => code.trim()).filter(code => !!code);
+}
 
 @Component({
   selector: 'app-job-search',
@@ -73,6 +94,40 @@ export class JobSearchComponent implements OnInit {
   /** Từ khoá của lần tìm gần nhất, không phải chữ đang gõ trong ô. */
   searched: string = '';
 
+  // ---------- Bộ lọc khác ----------
+  // Nằm trong một vùng gập lại, vì dải tìm kiếm đã có sáu ô chọn: bày hết ra là
+  // người ta phải đọc mười mấy ô trước khi thấy tin đầu tiên.
+
+  /** Phường/xã dưới dạng chữ như provinceCode; chỉ hiện khi đã chọn tỉnh. */
+  wardCode: string = '';
+  /** Chọn nhiều, khớp một là được. */
+  skillCodes: string[] = [];
+  benefitCodes: string[] = [];
+  /** Ô số để trống thì ngModel cho null. */
+  salaryMin: number | null = null;
+  salaryMax: number | null = null;
+  currency: string = '';
+  salaryMode: '' | JobSalaryMode = '';
+  includeNegotiable: boolean = false;
+  experienceYears: number | null = null;
+  /** Số ngày dưới dạng chữ để gắn vào ô chọn; '' là không giới hạn. */
+  postedWithinDays: string = '';
+  featuredOnly: boolean = false;
+  /** '' là thứ tự mặc định của backend: tin của gói cao trước, rồi mới nhất. */
+  sort: '' | JobSort = '';
+  /** Vùng bộ lọc khác đang mở hay gập. */
+  moreOpen: boolean = false;
+  /** Thân lệnh tìm đang bay, để không gửi trùng. */
+  private inFlight: string = '';
+
+  readonly postedWithin: number[] = POSTED_WITHIN;
+  readonly sorts: JobSort[] = SORTS;
+  readonly salaryModes: JobSalaryMode[] = SALARY_MODES;
+  readonly currencies: string[] = CURRENCIES;
+
+  wards: Ward[] = [];
+  skills: Lookup[] = [];
+  benefits: Lookup[] = [];
   positions: Lookup[] = [];
   levels: Lookup[] = [];
   categories: HomeCategory[] = [];
@@ -185,7 +240,28 @@ export class JobSearchComponent implements OnInit {
     this.categoryCode = query.get('cat') ?? '';
     this.provinceCode = query.get('prov') ?? '';
     this.skillCode = query.get('skill') ?? '';
+    this.wardCode = this.provinceCode ? (query.get('ward') ?? '') : '';
+    this.skillCodes = codeList(query.get('skills'));
+    this.benefitCodes = codeList(query.get('benefits'));
+    this.salaryMin = wholeOrNull(query.get('smin'));
+    this.salaryMax = wholeOrNull(query.get('smax'));
+    this.currency = CURRENCIES.includes(query.get('cur') ?? '') ? query.get('cur')! : '';
+    const mode = query.get('smode') as JobSalaryMode;
+    this.salaryMode = SALARY_MODES.includes(mode) ? mode : '';
+    this.includeNegotiable = query.get('neg') === '1';
+    this.experienceYears = wholeOrNull(query.get('exp'));
+    const days = wholeOrNull(query.get('days'));
+    this.postedWithinDays = days && POSTED_WITHIN.includes(days) ? String(days) : '';
+    this.featuredOnly = query.get('hot') === '1';
+    const sort = query.get('sort') as JobSort;
+    this.sort = SORTS.includes(sort) ? sort : '';
     this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
+    // Mở sẵn vùng bộ lọc khác khi đường dẫn mang theo một bộ lọc trong đó,
+    // không thì người nhận đường dẫn thấy kết quả bị lọc mà không thấy vì sao.
+    this.moreOpen = this.moreCount > 0;
+    if (this.provinceCode) {
+      this.loadWards();
+    }
   }
 
   private recallFilters(): Params {
@@ -207,6 +283,8 @@ export class JobSearchComponent implements OnInit {
     into('POST_EXPERIENCE_LEVEL', rows => this.levels = rows);
     into('POST_WORK_TYPE', rows => this.workTypes = rows);
     into('POST_JOB_TYPE', rows => this.jobTypes = rows);
+    into('POST_SKILL', rows => this.skills = rows);
+    into('POST_BENEFIT', rows => this.benefits = rows);
 
     // Nhóm ngành và tỉnh thành không nằm ở lookups: hai lệnh riêng, đều công
     // khai. Hỏng thì ô chọn tương ứng tự ẩn chứ không chặn việc tìm kiếm.
@@ -220,13 +298,52 @@ export class JobSearchComponent implements OnInit {
     });
   }
 
-  search(): void {
-    this.loading = true;
-    this.failed = false;
-    this.searched = this.keyword.trim();
-    this.writeFilters();
+  /**
+   * Phường/xã của tỉnh đang chọn. Hỏng thì ô phường tự ẩn — lọc theo tỉnh vẫn
+   * chạy bình thường. Câu trả lời của tỉnh cũ về muộn thì bỏ.
+   */
+  private loadWards(): void {
+    const province = this.provinceCode;
+    this.wards = [];
+    if (!province) {
+      return;
+    }
+    this.addressService.getWards(Number(province)).subscribe({
+      next: (response: ResponseBackend) => {
+        if (province === this.provinceCode) {
+          this.wards = (response.data ?? []) as Ward[];
+        }
+      },
+      error: () => this.wards = []
+    });
+  }
 
-    const filter: JobFilter = {
+  /** Đổi tỉnh thì phường cũ không còn thuộc tỉnh mới: bỏ nó, rồi nạp danh sách mới. */
+  onProvince(): void {
+    this.wardCode = '';
+    this.loadWards();
+    this.onSearch();
+  }
+
+  /** Đã nhập khoảng lương hay tiền tệ chưa — khi đó mới hỏi có giữ tin thoả thuận không. */
+  get salaryGiven(): boolean {
+    return this.salaryMin !== null || this.salaryMax !== null || !!this.currency;
+  }
+
+  /** Thân lệnh posts/search. Tách riêng để bài kiểm đọc được đúng thứ sẽ gửi đi. */
+  buildFilter(): JobFilter {
+    // Người ta hay gõ ngược "từ 30 đến 10": đổi chỗ cho họ, vì khoảng ngược thì
+    // backend trả về không tin nào mà không nói vì sao.
+    let low = wholeOrNull(this.salaryMin);
+    let high = wholeOrNull(this.salaryMax);
+    if (low !== null && high !== null && low > high) {
+      [low, high] = [high, low];
+    }
+    // includeNegotiable chỉ có nghĩa khi có khoảng lương hay tiền tệ: thiếu
+    // chúng thì backend vốn đã không loại tin thoả thuận nào.
+    const byAmount = low !== null || high !== null || !!this.currency;
+    // Cờ bật/tắt chỉ gửi khi bật: gửi false không phải "bỏ lọc".
+    return {
       page: this.page,
       size: PAGE_SIZE,
       keyword: this.searched,
@@ -236,11 +353,45 @@ export class JobSearchComponent implements OnInit {
       jobType: this.jobType || null,
       categoryCode: this.categoryCode || null,
       provinceCode: this.provinceCode ? Number(this.provinceCode) : null,
-      skillCode: this.skillCode || null
+      skillCode: this.skillCode || null,
+      wardCode: this.provinceCode && this.wardCode ? Number(this.wardCode) : null,
+      skillCodes: this.skillCodes,
+      benefitCodes: this.benefitCodes,
+      salaryMin: low,
+      salaryMax: high,
+      currency: this.currency || null,
+      salaryMode: this.salaryMode || null,
+      includeNegotiable: byAmount && this.includeNegotiable ? true : null,
+      experienceYears: wholeOrNull(this.experienceYears),
+      postedWithinDays: this.postedWithinDays ? Number(this.postedWithinDays) : null,
+      featuredOnly: this.featuredOnly ? true : null,
+      sort: this.sort || null
     };
+  }
+
+  search(): void {
+    this.searched = this.keyword.trim();
+    const filter = this.buildFilter();
+    // Gõ số lương rồi bấm Enter là trình duyệt phát cả "change" của ô lẫn
+    // "submit" của form: hai lần tìm y hệt nhau. Lệnh giống hệt lệnh đang bay
+    // thì không gửi lại.
+    const query = JSON.stringify(filter);
+    if (this.loading && query === this.inFlight) {
+      return;
+    }
+    this.inFlight = query;
+    this.loading = true;
+    this.failed = false;
+    this.writeFilters();
+
 
     this.jobService.searchJobs(filter).subscribe({
       next: (response: ResponseBackend) => {
+        // Bấm liền mấy viên kỹ năng là mấy lệnh bay cùng lúc; chỉ câu trả lời
+        // của lệnh cuối cùng được vẽ ra.
+        if (query !== this.inFlight) {
+          return;
+        }
         this.loading = false;
         if (!response.success) {
           this.fail(response.message);
@@ -254,6 +405,9 @@ export class JobSearchComponent implements OnInit {
         this.totalJobs = page.totalElements ?? 0;
       },
       error: (error: HttpErrorResponse) => {
+        if (query !== this.inFlight) {
+          return;
+        }
         this.loading = false;
         this.fail(error.error?.message ?? this.translate.instant('common.systemError'));
       }
@@ -530,6 +684,28 @@ export class JobSearchComponent implements OnInit {
     if (this.skillCode) {
       params['skill'] = this.skillCode;
     }
+    // Bộ lọc khác: cùng luật, chỉ ghi thứ khác mặc định. Lấy từ buildFilter để
+    // đường dẫn và thân lệnh không bao giờ nói hai điều khác nhau.
+    const filter = this.buildFilter();
+    const extra: Record<string, unknown> = {
+      ward: filter.wardCode,
+      skills: this.skillCodes.join(','),
+      benefits: this.benefitCodes.join(','),
+      smin: filter.salaryMin,
+      smax: filter.salaryMax,
+      cur: filter.currency,
+      smode: filter.salaryMode,
+      neg: filter.includeNegotiable ? 1 : null,
+      exp: filter.experienceYears,
+      days: filter.postedWithinDays,
+      hot: filter.featuredOnly ? 1 : null,
+      sort: filter.sort
+    };
+    for (const [key, value] of Object.entries(extra)) {
+      if (value !== null && value !== undefined && value !== '') {
+        params[key] = value;
+      }
+    }
     if (this.page) {
       params['page'] = this.page + 1;
     }
@@ -553,7 +729,58 @@ export class JobSearchComponent implements OnInit {
   /** Đã đặt bộ lọc nào chưa, để biết có hiện nút bỏ lọc hay không. */
   get hasFilter(): boolean {
     return !!(this.searched || this.positionCode || this.levelCode || this.workType
-      || this.jobType || this.categoryCode || this.provinceCode || this.skillCode);
+      || this.jobType || this.categoryCode || this.provinceCode || this.skillCode)
+      || this.moreCount > 0;
+  }
+
+  /**
+   * Số bộ lọc đang bật trong vùng gập lại, hiện cạnh nút mở vùng đó: gập lại
+   * rồi thì người dùng vẫn phải biết kết quả đang bị lọc thêm. Thứ tự xếp
+   * không phải bộ lọc nên không đếm.
+   */
+  get moreCount(): number {
+    return [
+      !!this.wardCode,
+      this.skillCodes.length > 0,
+      this.benefitCodes.length > 0,
+      this.salaryGiven,
+      !!this.salaryMode,
+      this.experienceYears !== null,
+      !!this.postedWithinDays,
+      this.featuredOnly
+    ].filter(on => on).length;
+  }
+
+  toggleMore(): void {
+    this.moreOpen = !this.moreOpen;
+  }
+
+  /** Bật/tắt một mã trong danh sách chọn nhiều (kỹ năng, quyền lợi). */
+  toggleCode(list: 'skillCodes' | 'benefitCodes', code: string): void {
+    const current = this[list];
+    this[list] = current.includes(code) ? current.filter(row => row !== code) : [...current, code];
+    this.onSearch();
+  }
+
+  /** Bỏ riêng vùng bộ lọc khác, giữ nguyên dải chính. */
+  clearMore(): void {
+    this.resetMore();
+    this.onSearch();
+  }
+
+  private resetMore(): void {
+    this.wardCode = '';
+    this.skillCodes = [];
+    this.benefitCodes = [];
+    this.salaryMin = null;
+    this.salaryMax = null;
+    this.currency = '';
+    this.salaryMode = '';
+    this.includeNegotiable = false;
+    this.experienceYears = null;
+    this.postedWithinDays = '';
+    this.featuredOnly = false;
+    this.sort = '';
   }
 
   clearFilters(): void {
@@ -565,6 +792,8 @@ export class JobSearchComponent implements OnInit {
     this.categoryCode = '';
     this.provinceCode = '';
     this.skillCode = '';
+    this.resetMore();
+    this.wards = [];
     this.page = 0;
     this.search();
   }
@@ -574,6 +803,10 @@ export class JobSearchComponent implements OnInit {
    * nên phải nói ra đang lọc theo gì, kèm chỗ bỏ lọc.
    */
   get skillName(): string {
+    const known = this.skills.find(row => row.code === this.skillCode);
+    if (known) {
+      return known.name;
+    }
     for (const job of this.jobs) {
       const hit = (job.skills ?? []).find(row => row.code === this.skillCode);
       if (hit) {

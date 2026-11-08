@@ -39,6 +39,17 @@
                [attr.aria-label]="'apps.searchPlaceholder' | translate"/>
       </div>
 
+      <!-- Ô ngày gốc của trình duyệt: tự có lịch chọn, bàn phím và trình đọc
+           màn hình dùng được, không phải dựng thêm gì. -->
+      <div class="flt-dates" role="group" [attr.aria-label]="'apps.appliedRange' | translate">
+        <span>{{ 'apps.appliedFrom' | translate }}</span>
+        <input class="flt-input" type="date" [(ngModel)]="dateFrom" name="dateFrom" [attr.max]="dateTo || null"
+               (change)="onDates()" [attr.aria-label]="'filters.fromDate' | translate"/>
+        <span>{{ 'filters.to' | translate }}</span>
+        <input class="flt-input" type="date" [(ngModel)]="dateTo" name="dateTo" [attr.min]="dateFrom || null"
+               (change)="onDates()" [attr.aria-label]="'filters.toDate' | translate"/>
+      </div>
+
       <button type="submit" class="btn btn--primary">{{ 'apps.search' | translate }}</button>
       <button type="button" class="ap-link" *ngIf="hasFilter" (click)="clearFilters()">
         {{ 'apps.clear' | translate }}

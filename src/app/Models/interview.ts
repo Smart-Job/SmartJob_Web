@@ -179,6 +179,9 @@ export interface InterviewFilter {
   needsAction: boolean | null;
   upcoming: boolean | null;
   applicationId: number | null;
+  /** Khoảng giờ hẹn (scheduledAt), dạng Instant ISO. */
+  from?: string | null;
+  to?: string | null;
 }
 
 /**

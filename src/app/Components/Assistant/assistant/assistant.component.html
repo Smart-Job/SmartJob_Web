@@ -39,10 +39,16 @@
 
           <p class="ag-picker-head">{{ 'agent.history' | translate }}</p>
 
+          <!-- Tìm theo tiêu đề. maxlength khớp giới hạn 100 ký tự của backend. -->
+          <input class="flt-input flt-search" type="search" maxlength="100"
+                 [(ngModel)]="listKeyword" (input)="onListKeyword()" (keydown.enter)="loadConversations()"
+                 [placeholder]="'agent.searchChats' | translate"
+                 [attr.aria-label]="'agent.searchChats' | translate"/>
+
           <p class="ag-picker-note" *ngIf="listLoading">{{ 'common.loading' | translate }}</p>
 
           <p class="ag-picker-note" *ngIf="!listLoading && !conversations.length">
-            {{ 'agent.noChats' | translate }}
+            {{ (listKeyword.trim() ? 'agent.noChatMatch' : 'agent.noChats') | translate }}
           </p>
 
           <ul class="ag-picker-list" *ngIf="!listLoading && conversations.length">

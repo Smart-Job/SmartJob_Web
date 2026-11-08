@@ -64,6 +64,8 @@ const MAX_CONTENT = 4000;
 
 /** Số đoạn chat lấy về một lần; danh sách này để tìm lại, không để duyệt hết. */
 const CONVERSATION_PAGE = 30;
+/** Chờ bấy nhiêu sau phím cuối cùng rồi mới tìm đoạn chat. */
+const LIST_SEARCH_DELAY_MS = 300;
 
 /**
  * Giữ hội thoại của KHÁCH qua lần tải lại trang; đã đăng nhập thì backend giữ.
@@ -118,6 +120,15 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
   conversations: Conversation[] = [];
   listOpen: boolean = false;
   listLoading: boolean = false;
+  /**
+   * Từ khoá tìm theo tiêu đề đoạn chat — lọc duy nhất mà backend nhận cho
+   * agent/conversations/search. Danh sách chỉ lấy 30 đoạn gần nhất, nên không
+   * có ô tìm thì đoạn cũ hơn thế không bao giờ mở lại được.
+   */
+  listKeyword: string = '';
+  private listTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Lần tìm mới nhất; câu trả lời của lần gõ trước về muộn thì bỏ. */
+  private listToken: number = 0;
 
   /** CV chọn được để đính kèm; rỗng khi chưa đăng nhập hoặc chưa có CV nào. */
   resumes: ResumeSummary[] = [];
@@ -261,14 +272,36 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  private loadConversations(): void {
+  /** Gõ vào ô tìm: chờ người dùng ngừng tay một nhịp rồi mới hỏi, không hỏi theo từng chữ. */
+  onListKeyword(): void {
+    if (this.listTimer) {
+      clearTimeout(this.listTimer);
+    }
+    this.listTimer = setTimeout(() => {
+      this.listTimer = null;
+      this.loadConversations();
+    }, LIST_SEARCH_DELAY_MS);
+  }
+
+  loadConversations(): void {
+    if (this.listTimer) {
+      clearTimeout(this.listTimer);
+      this.listTimer = null;
+    }
+    const token = ++this.listToken;
     this.listLoading = true;
-    this.agentService.searchConversations(0, CONVERSATION_PAGE, '').subscribe({
+    this.agentService.searchConversations(0, CONVERSATION_PAGE, this.listKeyword.trim()).subscribe({
       next: (response: ResponseBackend) => {
+        if (token !== this.listToken) {
+          return;
+        }
         this.listLoading = false;
         this.conversations = response.data?.items ?? [];
       },
       error: () => {
+        if (token !== this.listToken) {
+          return;
+        }
         this.listLoading = false;
         this.conversations = [];
       }

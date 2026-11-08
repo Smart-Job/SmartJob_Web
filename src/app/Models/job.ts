@@ -89,7 +89,16 @@ export interface Job {
   listingPriority?: number;
 }
 
-/** Bộ lọc gửi lên posts/search. Trường nào không lọc thì để null. */
+/** Cách xếp kết quả của posts/search. DEFAULT (tin của gói cao trước) thì không gửi. */
+export type JobSort = 'NEWEST' | 'EXPIRING_SOON';
+
+/** Kiểu lương của tin; trùng enum SalaryMode của backend. */
+export type JobSalaryMode = 'NEGOTIABLE' | 'RANGE' | 'FIXED';
+
+/**
+ * Bộ lọc gửi lên posts/search. Trường nào không lọc thì để null hoặc bỏ hẳn —
+ * JobService gọt mọi trường rỗng trước khi gửi.
+ */
 export interface JobFilter {
   page: number;
   size: number;
@@ -102,4 +111,25 @@ export interface JobFilter {
   categoryCode: string | null;
   provinceCode: number | null;
   skillCode: string | null;
+
+  /** Phường/xã trong tỉnh đang chọn; chỉ có nghĩa khi đã chọn tỉnh. */
+  wardCode?: number | null;
+  /**
+   * Chọn nhiều kỹ năng / quyền lợi: tin khớp MỘT trong số đó là được. Backend
+   * gộp skillCodes với skillCode đơn lẻ (từ khoá nóng ở trang chủ).
+   */
+  skillCodes?: string[] | null;
+  benefitCodes?: string[] | null;
+  /** Khoảng lương mong muốn; tin có lương giao với khoảng này là khớp. */
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  currency?: string | null;
+  salaryMode?: JobSalaryMode | null;
+  /** Có khoảng lương mà vẫn giữ tin "thoả thuận". */
+  includeNegotiable?: boolean | null;
+  /** Số năm kinh nghiệm của ứng viên; tin có khoảng yêu cầu chứa nó là khớp. */
+  experienceYears?: number | null;
+  postedWithinDays?: number | null;
+  featuredOnly?: boolean | null;
+  sort?: JobSort | null;
 }

@@ -6,6 +6,7 @@ import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
 import {ResumeContent} from '../Models/resume';
 import {buildHeaders} from './apiHeader';
+import {compactBody} from './searchBody';
 import {TokenService} from './tokenService';
 
 /** Thân yêu cầu của PUT resumes/{id}: nội dung CV kèm HTML đã dựng. */
@@ -25,15 +26,15 @@ export class ResumeService {
   searchTemplates(page: number, size: number, keyword: string): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'resume-templates/search';
     this.idToken = this.tokenService.getToken();
-
-    
+    // active ở đây chỉ để đọc cho rõ ý: với ứng viên backend luôn ép active =
+    // true (ResumeCatalogServiceImpl), nên mẫu đã tắt không bao giờ lọt ra.
     const filter = {
       page: page,
       size: size,
       keyword: keyword,
       active: true
     };
-    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
   }
 
   /**
@@ -82,14 +83,15 @@ export class ResumeService {
                 primary: boolean | null = null): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'resumes/search';
     this.idToken = this.tokenService.getToken();
+    // Không gửi templateCode: CV mỗi người có tối đa 20 cái và màn danh sách
+    // lấy hết một lượt rồi tự chia thẻ, nên lọc theo mẫu ở backend không đáng.
     const filter = {
       page: page,
       size: size,
       keyword: keyword,
-      primary: primary,
-      templateCode: null
+      primary: primary
     };
-    return this.http.post<ResponseBackend>(this.apiUrl, filter, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
   }
 
   deleteResume(id: number): Observable<ResponseBackend> {

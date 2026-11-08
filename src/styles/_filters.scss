@@ -1,0 +1,198 @@
+// Bộ lọc phụ dùng chung cho các màn danh sách: nút mở "Bộ lọc khác", vùng gập
+// lại, ô nhập, ô ngày, viên chọn nhiều.
+//
+// Vì sao nằm ở style toàn cục chứ không trong từng component: style của màn tìm
+// việc và màn lịch phỏng vấn đã sát trần 10 kB của mỗi component. Viết lại cùng
+// một bộ luật vào ba bốn màn là vừa vỡ ngân sách vừa để chúng lệch nhau dần.
+// Mọi class mang tiền tố flt- để không đụng tên của màn nào.
+
+@use 'tokens' as *;
+
+// Chữ phụ đậm hơn $muted: $muted chỉ đạt 4.32:1 trên nền giấy.
+$flt-label: #4A5A3C;
+
+// Nút mở vùng gập: hành động phụ nên mang dáng liên kết, kèm con số đang lọc.
+.flt-more {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $brand-deep;
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    transition: transform .16s;
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: $ink;
+  }
+}
+
+// Con số đứng trần, không viên nền: DESIGN.md chỉ cho nhuộm nền thứ đang chờ
+// người dùng làm, mà một bộ lọc đang bật thì không phải việc gì cả.
+.flt-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+// Vùng gập: không hộp, không nền — chỉ một đường kẻ phía trên tách nó khỏi dải
+// tìm kiếm, đúng như hệ thống chia mọi thứ bằng đường kẻ.
+.flt-panel {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  align-items: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid $rule;
+}
+
+.flt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.flt-wide {
+  flex: 1 0 100%;
+}
+
+.flt-label {
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $flt-label;
+}
+
+.flt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+
+  > span {
+    color: $flt-label;
+  }
+
+  input[type='number'] {
+    width: 140px;
+  }
+}
+
+.flt-input {
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  color: $ink;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 8px;
+  outline: none;
+
+  &:hover {
+    border-color: $line-hover;
+  }
+
+  &:focus {
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+}
+
+select.flt-input {
+  cursor: pointer;
+}
+
+.flt-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13.5px;
+  color: $ink;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: $brand-dark;
+  }
+}
+
+// Viên chọn nhiều, theo DESIGN.md: viền mảnh khi tắt, đảo hẳn màu khi bật.
+.flt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.flt-chip {
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 13px;
+  color: $flt-label;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid $rule;
+  border-radius: 999px;
+  transition: background-color .16s, border-color .16s;
+
+  &:hover {
+    border-color: $line-hover;
+  }
+
+  &.is-on {
+    color: #fff;
+    background-color: $brand-dark;
+    border-color: $brand-dark;
+  }
+}
+
+// Ô tìm nằm trong một bảng thả xuống (lịch sử trò chuyện của trợ lý): trải
+// hết bề ngang bảng, chừa lề bằng lề chữ của các hàng bên dưới.
+.flt-search {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 8px 12px 2px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+// Khoảng ngày: hai ô ngày nối bằng gạch, nằm ngay trong dải tìm kiếm.
+.flt-dates {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: $flt-label;
+
+  .flt-input {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 620px) {
+  .flt-row input[type='number'],
+  .flt-panel select.flt-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+}
