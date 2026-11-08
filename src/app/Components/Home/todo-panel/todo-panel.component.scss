@@ -1,0 +1,170 @@
+// Style bảng "Việc cần làm" ở trang chủ.
+//
+// Theo đúng hàng danh sách của mặt làm việc: dải bo 10px viền $rule, không
+// nền, không bóng; rê chuột mới nhuộm $tint. Thứ duy nhất mang màu nền là
+// không có gì — màu của "việc đang chờ bạn" nằm ở chấm hổ phách và chữ hạn
+// chót, đúng Luật Nhuộm Nền: trang chủ đã có nút tìm kiếm là thứ được nhuộm.
+
+@use '../../../../styles/tokens' as *;
+
+$label: #4A5A3C;
+$wait: #854D0E;
+$urgent: #9A3412;
+$stop: #991B1B;
+
+// Cùng bảng màu chấm trạng thái với màn hồ sơ đã nộp, để "Phỏng vấn" ở đây
+// và ở đó là cùng một màu.
+$states: (
+  'REVIEWING': #B45309,
+  'INTERVIEW': #1D4ED8,
+  'OFFER': #047857,
+  'HIRED': #3F6212,
+  'REJECTED': #991B1B
+);
+
+:host {
+  display: block;
+}
+
+// Khổ và lề khớp .section-inner của trang chủ, để bảng thẳng mép với mọi dải
+// bên dưới nó.
+.td {
+  padding: 36px 0 8px;
+  font-family: $sans;
+  color: $ink;
+}
+
+.td-inner {
+  max-width: 1240px;
+  padding: 0 24px;
+  margin: 0 auto;
+
+  h2 {
+    margin-bottom: 14px;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+}
+
+.td-list {
+  display: flex;
+  gap: 10px;
+  flex-direction: column;
+  list-style: none;
+}
+
+.td-row {
+  position: relative;
+  display: flex;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 13px 14px;
+  border: 1px solid $rule;
+  border-radius: 10px;
+  transition: background-color .14s, border-color .14s;
+
+  &:hover {
+    background-color: $tint;
+    border-color: $line-hover;
+
+    .td-name {
+      color: $brand-deep;
+    }
+
+    .td-point {
+      color: $brand-deep;
+      transform: translateX(2px);
+    }
+  }
+}
+
+// Chấm 7px: hổ phách cho việc chờ chính người dùng, màu trạng thái cho đơn
+// vừa đổi.
+.td-dot {
+  --fg: #{$wait};
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  background-color: var(--fg);
+  border-radius: 50%;
+
+  @each $code, $color in $states {
+    &[data-s='#{$code}'] {
+      --fg: #{$color};
+    }
+  }
+}
+
+.td-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.td-act {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+}
+
+.td-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  transition: color .14s;
+}
+
+.td-co {
+  font-size: 12.5px;
+  color: $label;
+}
+
+.td-when {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $label;
+  font-variant-numeric: tabular-nums;
+
+  &.is-urgent {
+    color: $urgent;
+  }
+
+  &.is-over {
+    color: $stop;
+  }
+}
+
+.td-point {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: $line-hover;
+  transition: color .14s, transform .14s;
+}
+
+.td-hit {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+@media (max-width: 620px) {
+  .td-row {
+    flex-wrap: wrap;
+  }
+
+  .td-when {
+    flex-basis: 100%;
+    padding-left: 19px;
+  }
+
+  .td-point {
+    display: none;
+  }
+}

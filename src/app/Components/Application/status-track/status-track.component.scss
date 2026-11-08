@@ -1,0 +1,182 @@
+// Style vạch tiến trình của đơn ứng tuyển, bản gọn và bản đủ.
+//
+// Bản đủ chuyển nguyên từ màn hồ sơ đã nộp sang đây, cùng bộ số: dây nối vẽ
+// bằng ::before của từng bước nên co giãn theo cột, không phải một đường kẻ
+// đặt cứng ở dưới.
+
+@use '../../../../styles/tokens' as *;
+
+$label: #4A5A3C;
+$stop: #991B1B;
+$stop-edge: #B91C1C;
+
+:host {
+  display: block;
+}
+
+// ---------- Bản gọn: năm chấm trên hàng danh sách ----------
+
+// Không có chữ, nên khác biệt phải nằm ở hình: đã qua là chấm đặc nhạt, đang
+// đứng là chấm đặc đậm, chưa tới là vòng rỗng. Năm chấm 7px — cùng cỡ chấm
+// trạng thái của cả hệ thống, không thêm một cỡ mới.
+.st-mini {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  vertical-align: middle;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid $rule;
+    border-radius: 50%;
+  }
+
+  i[data-state='done'] {
+    background-color: $brand-mid;
+    border-color: $brand-mid;
+  }
+
+  i[data-state='now'] {
+    background-color: $brand-dark;
+    border-color: $brand-dark;
+    box-shadow: 0 0 0 2px rgba(132, 204, 22, .26);
+  }
+
+  i[data-state='stop'] {
+    border-color: $stop-edge;
+  }
+
+  // Đơn đã dừng: phần chưa tới nhạt hẳn đi, vì nó sẽ không bao giờ tới nữa.
+  &.is-closed i[data-state='next'] {
+    opacity: .5;
+  }
+}
+
+// Dấu dừng khi không biết đơn dừng ở bước nào: một vạch đỏ đứng, đọc như
+// "hết đường", không giả làm một bước thứ sáu.
+.st-mini-stop {
+  width: 2px;
+  height: 11px;
+  margin-left: 2px;
+  background-color: $stop-edge;
+  border-radius: 1px;
+}
+
+// ---------- Bản đủ: năm bước có nhãn ở màn chi tiết ----------
+
+.st {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin-top: 22px;
+  padding: 18px 0 2px;
+  list-style: none;
+  border-top: 1px solid $line;
+
+  li {
+    --mark: #fff;
+    --edge: #{$line};
+    --name: #{$label};
+    --ring: 0 0 0 0 transparent;
+    --weight: 600;
+    position: relative;
+    padding-top: 22px;
+    text-align: center;
+  }
+
+  // Sợi dây nối sang bước trước. Bước đầu không có gì ở bên trái nên bỏ qua.
+  li + li::before {
+    position: absolute;
+    top: 6px;
+    right: 50%;
+    left: -50%;
+    height: 2px;
+    content: '';
+    background-color: var(--edge);
+  }
+
+  li[data-state='done'] {
+    --mark: #{$brand-mid};
+    --edge: #{$brand-mid};
+    --name: #{$brand-deep};
+  }
+
+  // Bước đang đứng: chấm đặc có quầng, là thứ đập vào mắt trước nhất của khung.
+  li[data-state='now'] {
+    --mark: #{$brand-dark};
+    --edge: #{$brand-dark};
+    --name: #{$brand-deep};
+    --ring: 0 0 0 4px rgba(132, 204, 22, .26);
+    --weight: 700;
+  }
+
+  // Điểm dừng của đơn bị từ chối hoặc tự rút: chấm viền đỏ rỗng, dây dừng ở đây.
+  li[data-state='stop'] {
+    --edge: #{$stop-edge};
+    --name: #{$stop};
+    --weight: 700;
+  }
+
+  &.is-closed li[data-state='next'] {
+    opacity: .55;
+  }
+}
+
+.st-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  background-color: var(--mark);
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  box-shadow: var(--ring);
+  transform: translateX(-50%);
+}
+
+.st-name,
+.st-stop {
+  display: block;
+  font-size: 11.5px;
+  font-weight: var(--weight);
+  line-height: 1.3;
+  color: var(--name);
+}
+
+// Tên trạng thái dừng nằm ngay dưới bước nó dừng, để "dừng ở đâu" và "vì sao
+// dừng" đọc thành một cụm.
+.st-stop {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  // Năm bước không đủ chỗ nằm ngang trên màn hẹp: xếp dọc, dây nối chạy dọc theo.
+  .st {
+    grid-auto-flow: row;
+    gap: 2px;
+
+    li {
+      padding: 0 0 14px 26px;
+      text-align: left;
+    }
+
+    li + li::before {
+      top: -14px;
+      right: auto;
+      bottom: auto;
+      left: 6px;
+      width: 2px;
+      height: 22px;
+    }
+  }
+
+  .st-mark {
+    top: 1px;
+    left: 0;
+    transform: none;
+  }
+}

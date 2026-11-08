@@ -56,7 +56,20 @@
       </button>
     </div>
 
-    <div class="ap-state" *ngIf="loading">{{ 'common.loading' | translate }}</div>
+    <!-- Dải giữ chỗ cùng khổ với hàng thật, thay cho dòng "Đang tải": dữ liệu về
+         thì hàng thật thế chỗ đúng vị trí đó và trang không giật. Chữ "Đang tải"
+         vẫn còn, nhưng chỉ cho trình đọc màn hình. -->
+    <div class="ap-body" *ngIf="loading">
+      <div class="ap-list">
+        <p class="ap-sr" role="status">{{ 'common.loading' | translate }}</p>
+        <ul aria-hidden="true">
+          <li class="ap-row ap-ghost" *ngFor="let ghost of ghosts">
+            <span class="ap-logo"></span>
+            <span class="ap-row-text"><i></i><i></i></span>
+          </li>
+        </ul>
+      </div>
+    </div>
 
     <div class="ap-state" *ngIf="failed && !loading">
       <span>{{ 'apps.loadFailed' | translate }}</span>
@@ -84,8 +97,12 @@
 
             <span class="ap-row-text">
               <b class="ap-row-title" [attr.id]="'app-title-' + row.id">{{ row.postTitle }}</b>
-              <span class="ap-row-co">{{ companyName(row) }}</span>
+              <span class="ap-row-co">{{ companyName(row) }}<ng-container *ngIf="roundOf(row)"> · {{ 'apps.recruitRound' | translate: {no: roundOf(row)} }}</ng-container></span>
             </span>
+
+            <!-- Năm chấm cho biết đơn đã đi xa tới đâu mà không phải mở ra.
+                 Danh sách không có lịch sử, nên đơn đã dừng chỉ hiện dấu dừng. -->
+            <app-status-track [status]="row.status" [compact]="true"></app-status-track>
 
             <span class="ap-pill" [attr.data-s]="row.status"><i aria-hidden="true"></i>{{ statusText(row.status) }}</span>
 
@@ -147,6 +164,7 @@
             </h1>
             <p class="ap-co">
               {{ companyName(row) }}
+              <span class="ap-round" *ngIf="row.recruitmentRound">· {{ 'apps.recruitRound' | translate: {no: row.recruitmentRound} }}</span>
               <span class="ap-verified" *ngIf="isVerified(row)">{{ 'jobs.verified' | translate }}</span>
             </p>
           </div>
@@ -157,14 +175,9 @@
         <!-- Vạch tiến trình: thứ duy nhất trả lời câu hỏi "đơn của tôi đang ở
              đâu". Đơn bị từ chối hoặc tự rút thì vạch dừng lại tại bước cuối
              cùng nó đi qua, không vẽ tiếp. -->
-        <ol class="ap-track" [class.is-closed]="isClosed(row)"
-            [attr.aria-label]="'apps.trackLabel' | translate">
-          <li *ngFor="let step of track; let i = index" [attr.data-state]="stepState(row, i)"
-              [attr.aria-current]="stepState(row, i) === 'now' ? 'step' : null">
-            <span class="ap-track-mark" aria-hidden="true"></span>
-            <span class="ap-track-name">{{ statusText(step) }}</span>
-          </li>
-        </ol>
+        <!-- Bản chi tiết luôn có lịch sử, nên đơn đã dừng biết dừng ở bước
+             nào; thiếu mảng thì coi như rỗng — ít nhất đơn đã qua bước nộp. -->
+        <app-status-track [status]="row.status" [histories]="row.histories ?? []"></app-status-track>
 
         <p class="ap-stop" *ngIf="isClosed(row)">
           {{ (row.status === 'WITHDRAWN' ? 'apps.stoppedByMe' : 'apps.stoppedByEmployer') | translate }}

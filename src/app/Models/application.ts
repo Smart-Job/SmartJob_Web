@@ -8,8 +8,14 @@ import {ResumeSummary} from './resume';
  */
 export interface ApplyEligibility {
   canApply: boolean;
-  /** POST_NOT_OPEN | ALREADY_APPLIED | ALREADY_HIRED | REAPPLY_COOLDOWN | NO_READY_RESUME */
+  /**
+   * POST_NOT_OPEN | POSITIONS_FILLED | ALREADY_APPLIED | ALREADY_HIRED
+   * | REAPPLY_COOLDOWN | NO_READY_RESUME
+   */
   reason: string | null;
+  /** Đợt tuyển hiện tại của tin. Chỉ để hiển thị, lúc nộp không gửi số này. */
+  recruitmentRound?: number;
+  /** Chỉ xét đơn của ĐỢT HIỆN TẠI; đơn đợt trước không tính. */
   existingApplicationId: number | null;
   reapplyAvailableAt: string | null;
   resumes: ResumeSummary[] | null;
@@ -131,6 +137,11 @@ export interface Application {
   version: number;
 
   postId: number;
+  /**
+   * Đợt tuyển của tin lúc đơn được nộp, đánh số từ 1. Cùng một tin có thể có
+   * nhiều đơn ở các đợt khác nhau. Khác hẳn số vòng phỏng vấn của đơn.
+   */
+  recruitmentRound?: number;
   postTitle: string;
   /** DRAFT | ACTIVE | CLOSED | EXPIRED */
   postStatus: string | null;

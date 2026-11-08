@@ -16,9 +16,7 @@ import {FormsModule} from '@angular/forms';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 
 import {ApplicationOffer} from '../../../Models/application';
-
-/** Dưới mức này thì hạn trả lời chuyển sang đếm ngược. */
-const SOON_MS = 24 * 60 * 60 * 1000;
+import {offerLeft, OfferLeft, offerLeftKey} from '../../../Services/offerCountdown';
 
 /**
  * Nhịp chạy lại của đồng hồ đếm ngược.
@@ -130,9 +128,20 @@ export class OfferCardComponent implements OnChanges, OnDestroy {
     return this.offer?.status === 'SENT';
   }
 
-  /** Hết hạn nhận. Vẫn từ chối được — chỉ nút "Chấp nhận" là mất. */
+  /**
+   * Hết hạn nhận. Vẫn từ chối được — chỉ nút "Chấp nhận" là mất.
+   *
+   * Xét cả cờ của backend lẫn đồng hồ: cờ chỉ đúng tại lúc tải đơn, còn trang
+   * thì có thể mở qua đêm. Hạn trôi qua trong lúc đang mở mà nút vẫn còn thì
+   * bấm vào chỉ nhận về một lỗi 400.
+   */
   get expired(): boolean {
-    return !!this.offer?.expired && this.pending;
+    return this.pending && !!this.left?.expired;
+  }
+
+  /** Nút "Chấp nhận": cờ của backend, trừ khi đồng hồ đã thấy hết hạn. */
+  get canAccept(): boolean {
+    return this.canRespond && !this.expired;
   }
 
   /**
@@ -151,28 +160,27 @@ export class OfferCardComponent implements OnChanges, OnDestroy {
     return this.expired ? 'EXPIRED' : (this.offer?.status ?? '');
   }
 
-  /** Còn dưới một ngày: đổi hạn trả lời thành đồng hồ đếm ngược. */
+  /**
+   * Còn bao lâu để trả lời, chỉ khi đề nghị còn chờ. Đề nghị đã nhận, đã từ
+   * chối hay đã huỷ thì hạn không còn nghĩa gì nữa.
+   */
+  get left(): OfferLeft | null {
+    return this.pending ? offerLeft(this.offer?.expiresAt, this.now, !!this.offer?.expired) : null;
+  }
+
+  /** Còn dưới một ngày hoặc đã hết: đổi sang giọng gấp. */
   get soon(): boolean {
-    const left = this.leftMs;
-    return left !== null && left > 0 && left < SOON_MS;
+    return !!this.left?.urgent;
   }
 
-  private get leftMs(): number | null {
-    const at = this.offer?.expiresAt;
-    if (!at || !this.pending) {
-      return null;
-    }
-    const until = Date.parse(at);
-    return Number.isNaN(until) ? null : until - this.now;
-  }
-
-  /** "Còn 7 giờ 20 phút" / "Còn 18 phút". Chỉ gọi khi soon là true. */
+  /** "Còn 2 ngày 5 giờ để trả lời" / "Còn 7 giờ 20 phút" / "Đã hết hạn". */
   get leftText(): string {
-    const minutes = Math.max(0, Math.floor((this.leftMs ?? 0) / 60000));
-    const hours = Math.floor(minutes / 60);
-    return hours
-      ? this.translate.instant('apps.offer.leftHours', {hours: hours, minutes: minutes % 60})
-      : this.translate.instant('apps.offer.leftMinutes', {minutes: minutes});
+    const left = this.left;
+    if (!left) {
+      return '';
+    }
+    const text = offerLeftKey(left);
+    return this.translate.instant(text.key, text.params);
   }
 
   openAccept(): void {

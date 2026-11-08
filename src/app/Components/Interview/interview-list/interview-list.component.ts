@@ -33,6 +33,7 @@ import {
   RescheduleRequest
 } from '../../../Models/interview';
 import {ResponseBackend} from '../../../Models/response';
+import {buildIcs, downloadIcs} from '../../../Services/calendarIcs';
 import {InterviewService} from '../../../Services/interviewService';
 import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
@@ -487,6 +488,67 @@ export class InterviewListComponent implements OnInit, OnDestroy {
   isOver(row: Interview | null): boolean {
     return !!row && (row.status === 'DECLINED' || row.status === 'CANCELLED'
       || row.status === 'COMPLETED' || row.status === 'NO_SHOW');
+  }
+
+  // ---------- Thêm vào lịch ----------
+
+  /** Chỉ buổi còn mở và chưa kết thúc mới đáng thêm vào lịch. */
+  canAddToCalendar(row: Interview): boolean {
+    const end = this.endTime(row);
+    return !this.isOver(row) && !!end && end.getTime() > this.now();
+  }
+
+  /** Giờ kết thúc: endsAt nếu backend có, không thì cộng thời lượng vào giờ hẹn. */
+  private endTime(row: Interview): Date | null {
+    const ends = this.parse(row.endsAt);
+    if (ends) {
+      return ends;
+    }
+    const at = this.parse(row.scheduledAt);
+    // Thiếu thời lượng thì giữ chỗ một giờ: một sự kiện dài 0 phút thì lịch
+    // của điện thoại vẽ thành một vạch mảnh, không ai nhìn thấy.
+    return at ? new Date(at.getTime() + (row.durationMinutes || 60) * 60000) : null;
+  }
+
+  /**
+   * Tải tệp .ics của buổi phỏng vấn. Dựng hết ở đây, không gọi API.
+   *
+   * Buổi trực tuyến không có đường dẫn họp riêng — phòng họp mở từ chính trang
+   * buổi phỏng vấn — nên nơi gặp ghi "trực tuyến" và đường dẫn trỏ về trang
+   * này, nơi có nút vào phòng.
+   */
+  addToCalendar(row: Interview): void {
+    const start = this.parse(row.scheduledAt);
+    const end = this.endTime(row);
+    if (!start || !end) {
+      return;
+    }
+    const page = window.location.origin + '/interviews/' + row.id;
+    const post = row.post?.title ?? '';
+    const company = this.companyName(row);
+    // Tên sự kiện nói phỏng vấn cho việc gì, ở đâu: trong lịch nó nằm giữa
+    // mọi việc khác của người ta, "Vòng 1" một mình thì không ai hiểu.
+    const title = this.translate.instant(company ? 'iv.icsTitle' : 'iv.icsTitleShort', {
+      post: post || this.roundName(row),
+      company: company
+    });
+    const notes = [
+      this.roundName(row) + ' · ' + this.typeText(row),
+      row.contactInfo ? this.translate.instant('iv.icsContact', {info: row.contactInfo}) : '',
+      row.noteForCandidate ?? '',
+      page
+    ].filter(Boolean).join('\n\n');
+
+    const content = buildIcs({
+      uid: 'interview-' + row.id + '@smartjob',
+      start: start,
+      end: end,
+      title: title,
+      location: row.type === 'ONLINE' ? this.translate.instant('iv.icsOnline') : this.addressText(row),
+      description: notes,
+      url: page
+    });
+    downloadIcs('phong-van-' + row.id + '.ics', content);
   }
 
   /** Một dòng nói vì sao không còn trả lời được nữa. */

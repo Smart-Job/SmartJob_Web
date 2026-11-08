@@ -30,28 +30,35 @@
 
     <p class="nb-note" *ngIf="!hub.loading() && !hub.items().length">{{ 'notif.empty' | translate }}</p>
 
+    <!-- Chia theo ngày: tên ngày là nhãn của một nhóm, nhóm là một danh sách
+         con, để trình đọc màn hình đọc "Hôm nay, danh sách 3 mục". -->
     <ul class="nb-list" *ngIf="hub.items().length">
-      <li *ngFor="let row of hub.items()">
+      <li class="nb-group" *ngFor="let group of groups(); trackBy: trackGroup">
+        <p class="nb-day" [attr.id]="'nb-day-' + group.key">{{ dayText(group) }}</p>
+        <ul [attr.aria-labelledby]="'nb-day-' + group.key">
+          <li *ngFor="let row of group.rows">
 
-        <!-- Cả hàng bấm được chứ không chỉ tiêu đề: đích bấm to hơn thì tay
-             không phải ngắm. -->
-        <button type="button" class="nb-row" [class.is-new]="!row.read" (click)="pick(row)">
-          <span class="nb-dot" *ngIf="!row.read" aria-hidden="true"></span>
+            <!-- Cả hàng bấm được chứ không chỉ tiêu đề: đích bấm to hơn thì tay
+                 không phải ngắm. -->
+            <button type="button" class="nb-row" [class.is-new]="!row.read" (click)="pick(row)">
+              <span class="nb-dot" *ngIf="!row.read" aria-hidden="true"></span>
 
-          <span class="nb-text">
-            <b class="nb-title">{{ row.title }}</b>
-            <span class="nb-body">{{ row.content }}</span>
-            <span class="nb-time">{{ timeText(row.createdAt) }}</span>
-          </span>
-        </button>
+              <span class="nb-text">
+                <b class="nb-title">{{ row.title }}</b>
+                <span class="nb-body">{{ row.content }}</span>
+                <span class="nb-time">{{ timeText(row.createdAt) }}</span>
+              </span>
+            </button>
 
-        <button type="button" class="nb-drop" (click)="drop($event, row)"
-                [attr.aria-label]="'notif.remove' | translate">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
-               stroke-linecap="round" aria-hidden="true">
-            <path d="m4.5 4.5 7 7m0-7-7 7"/>
-          </svg>
-        </button>
+            <button type="button" class="nb-drop" (click)="drop($event, row)"
+                    [attr.aria-label]="'notif.remove' | translate">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" aria-hidden="true">
+                <path d="m4.5 4.5 7 7m0-7-7 7"/>
+              </svg>
+            </button>
+          </li>
+        </ul>
       </li>
     </ul>
 

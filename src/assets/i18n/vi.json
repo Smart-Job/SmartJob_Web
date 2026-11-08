@@ -37,7 +37,9 @@
     "justNow": "Vừa xong",
     "minutes": "{{count}} phút trước",
     "hours": "{{count}} giờ trước",
-    "days": "{{count}} ngày trước"
+    "days": "{{count}} ngày trước",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua"
   },
   "language": {
     "vi": "Tiếng Việt",
@@ -110,7 +112,13 @@
     "viewAll": "Xem tất cả",
     "ctaTitle": "Chưa có tài khoản?",
     "ctaSub": "Tạo hồ sơ trong hai phút và nhận gợi ý việc làm ngay hôm nay.",
-    "ctaButton": "Đăng ký miễn phí"
+    "ctaButton": "Đăng ký miễn phí",
+    "todo": {
+      "title": "Việc cần làm",
+      "offer": "Trả lời lời đề nghị",
+      "interview": "Xác nhận lịch phỏng vấn",
+      "changed": "Đơn chuyển sang {{status}}"
+    }
   },
   "agent": {
     "title": "Trợ lý tìm việc",
@@ -595,6 +603,7 @@
     "loginToApply": "Đăng nhập để ứng tuyển",
     "sourceFileShared": "Tệp CV gốc sẽ được chia sẻ với nhà tuyển dụng của tin này khi bạn nộp đơn.",
     "chooseCv": "Chọn CV để nộp",
+    "seeExisting": "Xem đơn đã nộp",
     "makeCv": "Tạo CV ngay",
     "fullName": "Họ và tên",
     "email": "Email",
@@ -602,6 +611,7 @@
     "coverLetter": "Thư giới thiệu",
     "coverLetterHint": "Không bắt buộc. Vài dòng nói vì sao bạn hợp với vị trí này.",
     "block": {
+      "POSITIONS_FILLED": "Tin này đã tuyển đủ người.",
       "POST_NOT_OPEN": "Tin này không còn nhận hồ sơ.",
       "ALREADY_APPLIED": "Bạn đã nộp hồ sơ cho tin này rồi.",
       "ALREADY_HIRED": "Bạn đã được tuyển ở tin này.",
@@ -612,6 +622,7 @@
     "seeApplications": "Xem hồ sơ đã nộp"
   },
   "apps": {
+    "recruitRound": "Đợt {{no}}",
     "title": "Hồ sơ đã nộp",
     "found": "{{count}} đơn ứng tuyển",
     "guest": "Đăng nhập để xem những đơn bạn đã nộp.",
@@ -710,8 +721,8 @@
       "salary": "Lương",
       "startDate": "Ngày bắt đầu",
       "expiresAt": "Hạn trả lời",
-      "leftHours": "Còn {{hours}} giờ {{minutes}} phút",
-      "leftMinutes": "Còn {{minutes}} phút",
+      "leftHours": "Còn {{hours}} giờ {{minutes}} phút để trả lời",
+      "leftMinutes": "Còn {{minutes}} phút để trả lời",
       "coming": "Nhà tuyển dụng đang chuẩn bị đề nghị cho bạn. Nội dung sẽ hiện ở đây khi được gửi.",
       "accept": "Chấp nhận",
       "acceptSend": "Nhận việc",
@@ -731,8 +742,12 @@
         "ACCEPTED": "Bạn đã chấp nhận",
         "DECLINED": "Bạn đã từ chối",
         "CANCELLED": "Đã hủy"
-      }
-    }
+      },
+      "leftDays": "Còn {{days}} ngày {{hours}} giờ để trả lời",
+      "leftExpired": "Đã hết hạn"
+    },
+    "trackStep": "Bước {{n}}/{{total}}: {{status}}",
+    "trackStopped": "Đã dừng: {{status}}"
   },
   "iv": {
     "title": "Lịch phỏng vấn",
@@ -857,6 +872,11 @@
     "verdict": {
       "PASS": "Đạt",
       "FAIL": "Chưa đạt"
-    }
+    },
+    "addToCalendar": "Thêm vào lịch (.ics)",
+    "icsTitle": "Phỏng vấn: {{post}} — {{company}}",
+    "icsTitleShort": "Phỏng vấn: {{post}}",
+    "icsOnline": "Phỏng vấn trực tuyến trên SmartJob",
+    "icsContact": "Liên hệ: {{info}}"
   }
 }

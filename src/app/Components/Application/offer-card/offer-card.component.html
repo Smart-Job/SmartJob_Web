@@ -22,11 +22,12 @@
     </div>
     <div>
       <dt>{{ 'apps.offer.expiresAt' | translate }}</dt>
-      <!-- Còn dưới một ngày thì một mốc giờ không nói lên điều gì: đổi sang
-           đếm ngược, nhưng vẫn để nguyên mốc ở dòng dưới để người ta sắp được
-           lịch của mình. -->
+      <!-- Một mốc giờ bắt người ta tự trừ nhẩm: nói luôn còn bao lâu. Dưới một
+           ngày thì đổi sang giọng gấp. Mốc gốc vẫn ở dòng dưới để người ta sắp
+           được lịch của mình. Không gắn aria-live: đọc lên mỗi phút là quấy người
+           dùng trình đọc màn hình. -->
       <dd>
-        <b class="of-soon" *ngIf="soon">{{ leftText }}</b>
+        <b class="of-left" *ngIf="leftText" [class.of-soon]="soon" [class.is-over]="expired">{{ leftText }}</b>
         <span>{{ expiresText }}</span>
       </dd>
     </div>
@@ -45,7 +46,7 @@
   <p class="of-say" *ngIf="offer.status === 'CANCELLED'">{{ 'apps.offer.cancelled' | translate }}</p>
 
   <div class="of-acts" *ngIf="canDecline && !acceptOpen && !declineOpen">
-    <button type="button" class="btn btn--primary" *ngIf="canRespond"
+    <button type="button" class="btn btn--primary" *ngIf="canAccept"
             [disabled]="busy" (click)="openAccept()">
       {{ 'apps.offer.accept' | translate }}
     </button>

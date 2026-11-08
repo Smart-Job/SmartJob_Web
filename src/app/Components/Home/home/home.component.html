@@ -62,6 +62,11 @@
     </div>
   </section>
 
+  <!-- ---------- Việc cần làm ----------
+       Ngay dưới ô tìm kiếm: với người đã nộp hồ sơ, "ai đang chờ mình" quan
+       trọng hơn mọi con số của trang. Không có việc thì bảng tự ẩn. -->
+  <app-todo-panel *ngIf="loggedIn"></app-todo-panel>
+
   <!-- ---------- Bốn con số ---------- -->
   <section class="stats">
     <div class="stats-inner">

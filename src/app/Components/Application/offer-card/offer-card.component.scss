@@ -101,9 +101,18 @@ $label: #4A5A3C;
 }
 
 // Đếm ngược khi còn dưới một ngày: dòng riêng, đứng trên mốc giờ đầy đủ.
-.of-soon {
+// Câu đếm ngược: chữ mực lúc còn thong thả, hổ phách đậm khi còn dưới một
+// ngày, đỏ dừng khi đã hết — hết hạn là việc không lấy lại được.
+.of-left {
   display: block;
+}
+
+.of-soon {
   color: #9A3412;
+}
+
+.of-left.is-over {
+  color: #991B1B;
 }
 
 .of-note {

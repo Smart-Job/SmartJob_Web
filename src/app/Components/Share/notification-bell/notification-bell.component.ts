@@ -7,9 +7,10 @@
 // lần chuyển trang là mất hết và mở thêm một kết nối mới.
 
 import {CommonModule} from '@angular/common';
-import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {Component, computed, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NotificationItem} from '../../../Models/notification';
+import {DayGroup, groupByDay} from '../../../Services/notificationDays';
 import {NotificationHub} from '../../../Services/notificationHub';
 
 /** Quá số này thì huy hiệu thôi đếm chính xác, vì chỗ chỉ đủ hai chữ số. */
@@ -33,6 +34,34 @@ export class NotificationBellComponent implements OnInit {
   @ViewChild('box') box?: ElementRef<HTMLElement>;
 
   constructor(public hub: NotificationHub, private translate: TranslateService) {
+  }
+
+  /**
+   * Thông báo chia theo ngày. computed chỉ tính lại khi danh sách trong hub
+   * đổi, không tính lại mỗi vòng kiểm tra thay đổi của thanh menu.
+   */
+  readonly groups = computed(() => groupByDay(this.hub.items(), new Date()));
+
+  /** Tên nhóm: "Hôm nay", "Hôm qua", hoặc "Thứ Hai, 02/11". */
+  dayText(group: DayGroup<NotificationItem>): string {
+    if (group.kind === 'today') {
+      return this.translate.instant('notif.today');
+    }
+    if (group.kind === 'yesterday') {
+      return this.translate.instant('notif.yesterday');
+    }
+    const english = (this.translate.currentLang ?? '').startsWith('en');
+    // Năm chỉ ghi khi khác năm nay: "Thứ Hai, 02/11" đọc nhanh hơn khi ai
+    // cũng biết là năm nào.
+    const options: Intl.DateTimeFormatOptions = {weekday: 'long', day: '2-digit', month: '2-digit'};
+    if (group.date.getFullYear() !== new Date().getFullYear()) {
+      options.year = 'numeric';
+    }
+    return group.date.toLocaleDateString(english ? 'en-GB' : 'vi-VN', options);
+  }
+
+  trackGroup(_: number, group: DayGroup<NotificationItem>): string {
+    return group.key;
   }
 
   ngOnInit() {

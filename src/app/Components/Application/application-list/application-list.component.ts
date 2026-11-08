@@ -38,6 +38,7 @@ import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {OfferCardComponent} from '../offer-card/offer-card.component';
+import {StatusTrackComponent} from '../status-track/status-track.component';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -81,7 +82,7 @@ interface SubmittedResume extends ResumeVersion {
   selector: 'app-application-list',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, OfferCardComponent,
-    CvSourceFileComponent],
+    CvSourceFileComponent, StatusTrackComponent],
   templateUrl: './application-list.component.html',
   styleUrl: './application-list.component.scss'
 })
@@ -154,7 +155,8 @@ export class ApplicationListComponent implements OnInit {
 
   tokenService: TokenService = new TokenService();
 
-  readonly track: ApplicationStatus[] = STATUS_TRACK;
+  /** Số dải giữ chỗ lúc danh sách đang tải. */
+  readonly ghosts: number[] = [0, 1, 2, 3];
   /** Dải lọc: năm bước của vạch tiến trình cộng hai điểm dừng. */
   readonly tabs: ApplicationStatus[] = [...STATUS_TRACK, 'REJECTED', 'WITHDRAWN'];
 
@@ -785,6 +787,19 @@ export class ApplicationListComponent implements OnInit {
     return row.company?.tradeName || row.company?.name || '';
   }
 
+  /**
+   * Số đợt tuyển cần nêu trên hàng, 0 là khỏi nêu. Mọi đơn đều ở "Đợt 1" thì
+   * ghi ra chỉ thêm nhiễu; chỉ nêu khi tin đã mở lại hoặc danh sách có hai đơn
+   * cùng một tin, lúc đó người ta mới cần phân biệt đơn nào thuộc đợt nào.
+   */
+  roundOf(row: Application): number {
+    const round = row.recruitmentRound ?? 0;
+    if (round > 1) {
+      return round;
+    }
+    return round && this.items.some(other => other.id !== row.id && other.postId === row.postId) ? round : 0;
+  }
+
   isVerified(row: Application): boolean {
     return row.company?.verificationStatus === 'VERIFIED';
   }
@@ -835,38 +850,7 @@ export class ApplicationListComponent implements OnInit {
     return row?.status === 'REJECTED' || row?.status === 'WITHDRAWN';
   }
 
-  /**
-   * Bước hiện tại trên vạch tiến trình. Đơn bị từ chối hoặc tự rút thì không
-   * còn đứng ở bước nào — vạch dừng tại bước cuối cùng nó đã đi qua, lấy từ
-   * lịch sử; không có lịch sử thì coi như mới dừng ở bước nộp.
-   */
-  trackIndex(row: Application | null): number {
-    if (!row) {
-      return -1;
-    }
-    if (!this.isClosed(row)) {
-      return STATUS_TRACK.indexOf(row.status);
-    }
-    let reached = 0;
-    for (const step of row.histories ?? []) {
-      const at = step.toStatus ? STATUS_TRACK.indexOf(step.toStatus) : -1;
-      if (at > reached) {
-        reached = at;
-      }
-    }
-    return reached;
-  }
-
-  stepState(row: Application | null, index: number): string {
-    const now = this.trackIndex(row);
-    if (index < now) {
-      return 'done';
-    }
-    if (index === now) {
-      return this.isClosed(row) ? 'stop' : 'now';
-    }
-    return 'next';
-  }
+  // Vạch tiến trình tự tính bước của nó (app-status-track, applicationTrack.ts).
 
   /** Lý do từ chối: đổi mã sang chữ bằng danh mục, mã lạ thì hiện nguyên mã. */
   reasonText(code: string | null): string {

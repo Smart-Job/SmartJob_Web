@@ -303,6 +303,9 @@
                     (click)="goTemplates()">
               {{ 'jobs.makeCv' | translate }}
             </button>
+            <a class="jb-link" *ngIf="existingApplicationId" [routerLink]="['/applications', existingApplicationId]">
+              {{ 'jobs.seeExisting' | translate }}
+            </a>
           </div>
 
           <form class="jb-form" *ngIf="formOpen" (ngSubmit)="submitApply()">

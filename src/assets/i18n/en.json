@@ -37,7 +37,9 @@
     "justNow": "Just now",
     "minutes": "{{count}} minutes ago",
     "hours": "{{count}} hours ago",
-    "days": "{{count}} days ago"
+    "days": "{{count}} days ago",
+    "today": "Today",
+    "yesterday": "Yesterday"
   },
   "language": {
     "vi": "Tiếng Việt",
@@ -110,7 +112,13 @@
     "viewAll": "View all",
     "ctaTitle": "No account yet?",
     "ctaSub": "Create a profile in two minutes and start getting matches today.",
-    "ctaButton": "Sign up free"
+    "ctaButton": "Sign up free",
+    "todo": {
+      "title": "To do",
+      "offer": "Reply to the job offer",
+      "interview": "Confirm the interview",
+      "changed": "Moved to {{status}}"
+    }
   },
   "agent": {
     "title": "Job assistant",
@@ -595,6 +603,7 @@
     "loginToApply": "Sign in to apply",
     "sourceFileShared": "The original CV file will be shared with this job's employer when you apply.",
     "chooseCv": "Choose a CV",
+    "seeExisting": "View your application",
     "makeCv": "Create a CV now",
     "fullName": "Full name",
     "email": "Email",
@@ -602,6 +611,7 @@
     "coverLetter": "Cover letter",
     "coverLetterHint": "Optional. A few lines on why you fit this role.",
     "block": {
+      "POSITIONS_FILLED": "This job has filled all its positions.",
       "POST_NOT_OPEN": "This job is no longer accepting applications.",
       "ALREADY_APPLIED": "You have already applied to this job.",
       "ALREADY_HIRED": "You have already been hired for this job.",
@@ -612,6 +622,7 @@
     "seeApplications": "View my applications"
   },
   "apps": {
+    "recruitRound": "Round {{no}}",
     "title": "My applications",
     "found": "{{count}} applications",
     "guest": "Sign in to see the jobs you have applied to.",
@@ -710,8 +721,8 @@
       "salary": "Salary",
       "startDate": "Start date",
       "expiresAt": "Reply by",
-      "leftHours": "{{hours}}h {{minutes}}m left",
-      "leftMinutes": "{{minutes}} minutes left",
+      "leftHours": "{{hours}}h {{minutes}}m left to reply",
+      "leftMinutes": "{{minutes}} minutes left to reply",
       "coming": "The employer is preparing your offer. The details will appear here once sent.",
       "accept": "Accept",
       "acceptSend": "Accept the job",
@@ -731,8 +742,12 @@
         "ACCEPTED": "You accepted",
         "DECLINED": "You declined",
         "CANCELLED": "Cancelled"
-      }
-    }
+      },
+      "leftDays": "{{days}}d {{hours}}h left to reply",
+      "leftExpired": "Expired"
+    },
+    "trackStep": "Step {{n}} of {{total}}: {{status}}",
+    "trackStopped": "Stopped: {{status}}"
   },
   "iv": {
     "title": "Interviews",
@@ -857,6 +872,11 @@
     "verdict": {
       "PASS": "Passed",
       "FAIL": "Not passed"
-    }
+    },
+    "addToCalendar": "Add to calendar (.ics)",
+    "icsTitle": "Interview: {{post}} — {{company}}",
+    "icsTitleShort": "Interview: {{post}}",
+    "icsOnline": "Online interview on SmartJob",
+    "icsContact": "Contact: {{info}}"
   }
 }

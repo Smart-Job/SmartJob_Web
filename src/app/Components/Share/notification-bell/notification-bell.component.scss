@@ -144,10 +144,33 @@ $label: #4A5A3C;
   overscroll-behavior: contain;
   list-style: none;
 
+  ul {
+    list-style: none;
+  }
+
   li {
     position: relative;
     display: flex;
     align-items: flex-start;
+  }
+
+  // Nhóm theo ngày là một khối dọc, không phải một hàng thông báo.
+  .nb-group {
+    display: block;
+  }
+}
+
+// Tên ngày: chữ nhãn nhỏ màu mực nhạt, không viết hoa giãn chữ. Nó chia nhóm
+// bằng khoảng trống phía trên, không thêm một đường kẻ nữa vào bảng vốn đã
+// có viền đầu bảng.
+.nb-day {
+  padding: 10px 11px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $label;
+
+  .nb-group:first-child > & {
+    padding-top: 4px;
   }
 }
 

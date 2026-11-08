@@ -190,6 +190,14 @@
           </p>
         </section>
 
+        <!-- Thêm vào lịch riêng của ứng viên: một lối phụ nên ở hạng chữ, đặt
+             sát khối giờ vì nó chở chính khối giờ đó đi. -->
+        <p class="iv-hint" *ngIf="canAddToCalendar(row)">
+          <button type="button" class="iv-link" (click)="addToCalendar(row)">
+            {{ 'iv.addToCalendar' | translate }}
+          </button>
+        </p>
+
         <p class="iv-over" *ngIf="overWhy">{{ overWhy }}</p>
 
         <!-- Dải trả lời. Đặt ngay dưới khối giờ chứ không ở cuối trang: màn này

@@ -1,0 +1,21 @@
+<!-- Bản gọn cho hàng danh sách: năm chấm, không chữ. Cả dải là một hình có
+     nhãn, để trình đọc màn hình đọc một câu chứ không đọc năm mục rỗng. -->
+<span class="st-mini" *ngIf="compact" role="img" [attr.aria-label]="compactLabel"
+      [class.is-closed]="closed" [class.is-unknown]="unknownStop">
+  <i *ngFor="let step of steps; let i = index" [attr.data-state]="states[i]"></i>
+  <!-- Danh sách không có lịch sử nên không biết đơn dừng ở bước nào: không
+       đoán, chỉ đặt một dấu dừng ở cuối dải. -->
+  <b class="st-mini-stop" *ngIf="unknownStop" aria-hidden="true"></b>
+</span>
+
+<!-- Bản đủ cho màn chi tiết. Đơn bị từ chối hoặc tự rút thì vạch dừng lại tại
+     bước cuối cùng nó đi qua, kèm tên trạng thái dừng ngay dưới bước đó. -->
+<ol class="st" *ngIf="!compact" [class.is-closed]="closed"
+    [attr.aria-label]="'apps.trackLabel' | translate">
+  <li *ngFor="let step of steps; let i = index" [attr.data-state]="states[i]"
+      [attr.aria-current]="states[i] === 'now' ? 'step' : null">
+    <span class="st-mark" aria-hidden="true"></span>
+    <span class="st-name">{{ statusText(step) }}</span>
+    <span class="st-stop" *ngIf="states[i] === 'stop'">{{ statusText(status) }}</span>
+  </li>
+</ol>

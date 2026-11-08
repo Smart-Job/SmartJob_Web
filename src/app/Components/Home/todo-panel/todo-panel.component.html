@@ -1,0 +1,34 @@
+<!-- Chỉ dựng khi có việc. Khách thì ngOnInit không gọi gì, items rỗng, nên
+     cũng không dựng. -->
+<section class="td" *ngIf="items.length" aria-labelledby="td-title">
+  <div class="td-inner">
+    <h2 id="td-title">{{ 'home.todo.title' | translate }}</h2>
+
+    <ul class="td-list">
+      <li class="td-row" *ngFor="let item of items; trackBy: trackItem" [attr.data-kind]="item.kind">
+        <!-- Chấm: hổ phách là việc đang chờ chính người dùng, màu trạng thái là
+             đơn vừa đổi — chỉ cần đọc. -->
+        <i class="td-dot" aria-hidden="true" [attr.data-s]="item.kind === 'changed' ? item.status : null"></i>
+
+        <span class="td-text">
+          <span class="td-act" [attr.id]="'td-a-' + item.kind + '-' + item.id">{{ actionText(item) }}</span>
+          <b class="td-name" [attr.id]="'td-n-' + item.kind + '-' + item.id">{{ item.title }}</b>
+          <span class="td-co" *ngIf="item.company">{{ item.company }}</span>
+        </span>
+
+        <span class="td-when" *ngIf="whenText(item) as when" [class.is-urgent]="isUrgent(item)"
+              [class.is-over]="item.left?.expired">{{ when }}</span>
+
+        <svg class="td-point" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m8 5 5 5-5 5"/>
+        </svg>
+
+        <!-- Liên kết phủ cả dòng: dòng dẫn sang một trang khác, nên mở tab mới
+             và sao chép địa chỉ phải dùng được. -->
+        <a class="td-hit" [routerLink]="item.link"
+           [attr.aria-labelledby]="'td-a-' + item.kind + '-' + item.id + ' td-n-' + item.kind + '-' + item.id"></a>
+      </li>
+    </ul>
+  </div>
+</section>

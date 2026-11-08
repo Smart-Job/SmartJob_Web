@@ -474,8 +474,22 @@ export class JobSearchComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.applying = false;
         this.toast.error(error.error?.message ?? this.translate.instant('common.systemError'));
+        // Điều kiện có thể đổi giữa lúc hỏi và lúc nộp: người khác vừa nhận offer
+        // làm tin đủ người, tin vừa đóng, hay đã có đơn ở tab khác. Lỗi không có
+        // mã ổn định nên hỏi lại backend để nút và lời báo nói đúng tình trạng.
+        if (error.status === 400 || error.status === 404 || error.status === 409) {
+          this.loadEligibility(postId);
+        }
       }
     });
+  }
+
+  /** Đơn đang có ở đợt hiện tại, để mở thẳng thay vì chỉ báo "đã nộp". */
+  get existingApplicationId(): number | null {
+    const reason = this.eligibility?.reason;
+    return this.eligibleFor === this.selectedId && (reason === 'ALREADY_APPLIED' || reason === 'ALREADY_HIRED')
+      ? this.eligibility?.existingApplicationId ?? null
+      : null;
   }
 
   onSearch(): void {
