@@ -4,7 +4,7 @@ import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
-import {ResumeContent} from '../Models/resume';
+import {ResumeContent, ResumeSource} from '../Models/resume';
 import {buildHeaders} from './apiHeader';
 import {compactBody} from './searchBody';
 import {TokenService} from './tokenService';
@@ -13,6 +13,16 @@ import {TokenService} from './tokenService';
 export interface UpdateResumeRequest extends ResumeContent {
   templateRevisionId: number;
   html: string;
+}
+
+/**
+ * Bộ lọc thêm của resumes/search. createdFrom gồm đầu mút, createdTo LOẠI TRỪ
+ * đầu mút (Instant ISO-8601 có múi giờ) — dựng bằng createdRange() trong searchBody.
+ */
+export interface ResumeSearchExtra {
+  resumeSource?: ResumeSource | null;
+  createdFrom?: string | null;
+  createdTo?: string | null;
 }
 
 export class ResumeService {
@@ -78,9 +88,12 @@ export class ResumeService {
     return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
   }
 
-  // primary = true thì chỉ lấy CV chính; để null là lấy hết.
+  // primary = true thì chỉ lấy CV chính; để null là lấy hết. Các trường của
+  // extra để trống thì compactBody bỏ đi: backend trả 400 với resumeSource ""
+  // hay createdFrom "" chứ không hiểu là "không lọc".
   searchResumes(page: number, size: number, keyword: string,
-                primary: boolean | null = null): Observable<ResponseBackend> {
+                primary: boolean | null = null,
+                extra: ResumeSearchExtra = {}): Observable<ResponseBackend> {
     this.apiUrl = API_URL + 'resumes/search';
     this.idToken = this.tokenService.getToken();
     // Không gửi templateCode: CV mỗi người có tối đa 20 cái và màn danh sách
@@ -89,7 +102,10 @@ export class ResumeService {
       page: page,
       size: size,
       keyword: keyword,
-      primary: primary
+      primary: primary,
+      resumeSource: extra.resumeSource ?? null,
+      createdFrom: extra.createdFrom ?? null,
+      createdTo: extra.createdTo ?? null
     };
     return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
   }

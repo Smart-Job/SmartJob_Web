@@ -62,3 +62,39 @@ export function dayStartIso(value: string): string | null {
 export function dayEndIso(value: string): string | null {
   return localDay(value, 23, 59, 59, 999);
 }
+
+/** Viết một mốc giờ máy dạng 2026-11-01T00:00:00+07:00, giữ nguyên độ lệch múi giờ. */
+function offsetIso(date: Date): string {
+  const pad = (n: number) => String(Math.abs(n)).padStart(2, '0');
+  // getTimezoneOffset() trả số phút UTC trừ giờ máy, nên dấu ngược với cách viết ISO.
+  const offset = -date.getTimezoneOffset();
+  const sign = offset < 0 ? '-' : '+';
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+    + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
+    + sign + pad(Math.trunc(offset / 60)) + ':' + pad(offset % 60);
+}
+
+/**
+ * Khoảng createdFrom/createdTo của BaseFilter từ hai ô chọn ngày.
+ *
+ * Khác appliedFrom/appliedTo: đầu cuối của bộ lọc mới là LOẠI TRỪ, nên "đến
+ * 05/11" phải gửi 0 giờ ngày 06/11 chứ không phải 23:59:59.999 ngày 05/11 —
+ * gửi kiểu cũ là rơi mất những gì tạo trong mili giây cuối của ngày đó.
+ * Ngày kế tiếp dựng bằng new Date(y, m, d + 1) để ngày đổi giờ mùa hè vẫn ra
+ * đúng nửa đêm giờ máy. Ghi kèm độ lệch múi giờ đúng như tài liệu backend.
+ * Đầu nào trống hay sai dạng thì null (compactBody sẽ bỏ, không gửi).
+ */
+export function createdRange(from: string, to: string): {createdFrom: string | null; createdTo: string | null} {
+  const start = dayStartIso(from) ? parseDay(from) : null;
+  const end = dayStartIso(to) ? parseDay(to) : null;
+  return {
+    createdFrom: start ? offsetIso(start) : null,
+    createdTo: end ? offsetIso(new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)) : null
+  };
+}
+
+/** Nửa đêm giờ máy của một ngày YYYY-MM-DD đã kiểm là hợp lệ. */
+function parseDay(value: string): Date {
+  const [year, month, day] = value.trim().split('-').map(Number);
+  return new Date(year, month - 1, day);
+}

@@ -325,6 +325,11 @@ $label: #4A5A3C;
 }
 
 // Thẻ chia theo nguồn gốc: gạch chân chứ không nhuộm nền (Luật Nhuộm Nền).
+// Khoảng ngày tạo: cách thẻ bên dưới đúng như ô tìm cách nó.
+.cl-dates {
+  margin: -4px 0 16px;
+}
+
 .cl-tabs {
   display: flex;
   gap: 22px;

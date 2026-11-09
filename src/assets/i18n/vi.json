@@ -462,7 +462,7 @@
     "importTooBig": "Tệp quá lớn. Tối đa {{size}}.",
     "importWrongType": "Chỉ nhận tệp {{types}}.",
     "empty": "Bạn chưa có CV nào.",
-    "noMatch": "Không có CV nào khớp với từ khoá này.",
+    "noMatch": "Không có CV nào khớp với bộ lọc này.",
     "loadFailed": "Không tải được danh sách CV.",
     "oneFailed": "Không tải được CV này.",
     "back": "Tất cả CV của tôi",
@@ -490,7 +490,10 @@
     "emptyBuilt": "Bạn chưa tạo CV nào trên web.",
     "emptyUploaded": "Bạn chưa tải lên CV nào.",
     "railLabel": "Danh sách CV của bạn",
-    "pagesLabel": "Phân trang danh sách CV"
+    "pagesLabel": "Phân trang danh sách CV",
+    "createdRange": "Khoảng ngày tạo CV",
+    "createdFrom": "Tạo từ",
+    "clearFilters": "Bỏ lọc"
   },
   "cvFile": {
     "fallback": "Bản dưới đây do hệ thống đọc từ tệp, có thể khác tệp gốc.",

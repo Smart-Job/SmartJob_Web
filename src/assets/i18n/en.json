@@ -462,7 +462,7 @@
     "importTooBig": "That file is too large. The limit is {{size}}.",
     "importWrongType": "Only {{types}} files are accepted.",
     "empty": "You do not have any CV yet.",
-    "noMatch": "No CV matches that search.",
+    "noMatch": "No CV matches these filters.",
     "loadFailed": "Could not load your CVs.",
     "oneFailed": "Could not load this CV.",
     "back": "All my CVs",
@@ -490,7 +490,10 @@
     "emptyBuilt": "You have not built a CV on the web yet.",
     "emptyUploaded": "You have not uploaded a CV yet.",
     "railLabel": "Your CVs",
-    "pagesLabel": "CV list pages"
+    "pagesLabel": "CV list pages",
+    "createdRange": "CV creation date range",
+    "createdFrom": "Created from",
+    "clearFilters": "Clear filters"
   },
   "cvFile": {
     "fallback": "The version below was read from the file by the system and may differ from the original.",

@@ -25,14 +25,18 @@ import {FileLimits, FileService} from '../../../Services/fileService';
 import {renderResume} from '../../../Services/resumeRenderer';
 import {ResumeService} from '../../../Services/resumeService';
 import {isFilled} from '../../../Services/resumeValidator';
+import {createdRange, dayStartIso} from '../../../Services/searchBody';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {CvSourceFileComponent} from '../cv-source-file/cv-source-file.component';
 
 const PAGE_SIZE = 12;
 /**
- * API tìm CV không lọc được theo nguồn gốc, nên lấy hết rồi chia thẻ và chia trang
- * tại FE. Mỗi người có tối đa 20 CV nên mức tối đa 100 của API luôn đủ.
+ * Lấy hết rồi chia thẻ và chia trang tại FE. API đã lọc được resumeSource,
+ * nhưng thẻ nào cũng phải hiện số CV của CẢ HAI thẻ và tự nhảy sang thẻ kia khi
+ * thẻ đang mở trống — lọc ở backend thì mất nửa con số đó, phải gọi thêm lệnh.
+ * Mỗi người có tối đa 20 CV nên mức tối đa 100 của API luôn đủ; còn khoảng ngày
+ * tạo thì gửi lên backend để hai thẻ cùng đếm trên một tập đã lọc.
  */
 const FETCH_ALL_SIZE = 100;
 /** Nhớ ô tìm và trang của danh sách, để đường về từ màn chi tiết trả đúng chỗ. */
@@ -90,6 +94,9 @@ export class CvListComponent implements OnInit {
   keyword: string = '';
   /** Từ khoá của lần tải gần nhất, không phải chữ đang gõ trong ô tìm. */
   searched: string = '';
+  /** Khoảng ngày tạo CV, dạng YYYY-MM-DD của ô chọn ngày; đổi là tải lại ngay. */
+  dateFrom: string = '';
+  dateTo: string = '';
 
   page: number = 0;
   totalPages: number = 0;
@@ -415,6 +422,11 @@ export class CvListComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     this.keyword = query.get('q') ?? '';
     this.page = Math.max(0, Number(query.get('page') ?? 1) - 1);
+    // Ngày hỏng trong đường dẫn thì bỏ, đừng gửi lên cho backend trả 400.
+    this.dateFrom = dayStartIso(query.get('from') ?? '') ? query.get('from')! : '';
+    this.dateTo = dayStartIso(query.get('to') ?? '') ? query.get('to')! : '';
+    // Đường dẫn gõ tay có thể ngược chiều; backend trả 400 nếu from không trước to.
+    this.orderDates();
     const tab = query.get('tab');
     this.tabChosen = tab === 'uploaded' || tab === 'built';
     this.tab = tab === 'uploaded' ? 'UPLOADED' : 'BUILDER';
@@ -424,6 +436,12 @@ export class CvListComponent implements OnInit {
     const params: Params = {};
     if (this.searched) {
       params['q'] = this.searched;
+    }
+    if (this.dateFrom) {
+      params['from'] = this.dateFrom;
+    }
+    if (this.dateTo) {
+      params['to'] = this.dateTo;
     }
     if (this.page) {
       params['page'] = this.page + 1;
@@ -459,7 +477,8 @@ export class CvListComponent implements OnInit {
     this.confirmId = 0;
     this.searched = this.keyword.trim();
 
-    this.resumeService.searchResumes(0, FETCH_ALL_SIZE, this.searched).subscribe({
+    this.resumeService.searchResumes(0, FETCH_ALL_SIZE, this.searched, null,
+      createdRange(this.dateFrom, this.dateTo)).subscribe({
       next: (response: ResponseBackend) => {
         this.loading = false;
         if (!response.success) {
@@ -763,6 +782,33 @@ export class CvListComponent implements OnInit {
   onSearch(): void {
     this.page = 0;
     this.load();
+  }
+
+  /** Có lọc gì không: trống mà đang lọc thì là "không khớp", chứ không phải "chưa có CV". */
+  get hasFilter(): boolean {
+    return !!this.searched || !!this.dateFrom || !!this.dateTo;
+  }
+
+  /**
+   * Đổi một đầu của khoảng ngày. Chọn ngược (từ sau đến) thì đổi chỗ hai đầu
+   * thay vì gửi một khoảng mà backend trả 400.
+   */
+  onDates(): void {
+    this.orderDates();
+    this.onSearch();
+  }
+
+  private orderDates(): void {
+    if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+      [this.dateFrom, this.dateTo] = [this.dateTo, this.dateFrom];
+    }
+  }
+
+  clearFilters(): void {
+    this.keyword = '';
+    this.dateFrom = '';
+    this.dateTo = '';
+    this.onSearch();
   }
 
   goPage(page: number): void {

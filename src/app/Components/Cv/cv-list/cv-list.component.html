@@ -53,7 +53,7 @@
       <button type="button" class="btn btn--ghost" (click)="load()">{{ 'cvList.retry' | translate }}</button>
     </div>
 
-    <div class="cl-empty" *ngIf="!loading && !failed && !allItems.length && !searched">
+    <div class="cl-empty" *ngIf="!loading && !failed && !allItems.length && !hasFilter">
       <p>{{ 'cvList.empty' | translate }}</p>
 
       <!-- Người chưa có CV nào chính là người cần import nhất: họ thường đã có
@@ -72,7 +72,7 @@
       </p>
     </div>
 
-    <div class="cl-body" *ngIf="!loading && !failed && (allItems.length || searched)">
+    <div class="cl-body" *ngIf="!loading && !failed && (allItems.length || hasFilter)">
 
       <!-- Thanh chọn: dính lại khi tờ CV bên phải dài hơn màn hình. -->
       <nav class="cl-rail" [attr.aria-label]="'cvList.railLabel' | translate">
@@ -85,6 +85,21 @@
           <input type="text" [(ngModel)]="keyword" name="keyword"
                  [placeholder]="'cvList.searchPlaceholder' | translate"/>
         </form>
+
+        <!-- Khoảng ngày tạo lọc ở backend, trước khi chia thẻ: số trên hai thẻ
+             bên dưới đếm trên cùng một tập đã lọc. Ô ngày gốc của trình duyệt,
+             giống màn đơn ứng tuyển. -->
+        <div class="flt-dates cl-dates" role="group" [attr.aria-label]="'cvList.createdRange' | translate">
+          <span>{{ 'cvList.createdFrom' | translate }}</span>
+          <input class="flt-input" type="date" [(ngModel)]="dateFrom" name="dateFrom" [attr.max]="dateTo || null"
+                 (change)="onDates()" [attr.aria-label]="'filters.fromDate' | translate"/>
+          <span>{{ 'filters.to' | translate }}</span>
+          <input class="flt-input" type="date" [(ngModel)]="dateTo" name="dateTo" [attr.min]="dateFrom || null"
+                 (change)="onDates()" [attr.aria-label]="'filters.toDate' | translate"/>
+          <button type="button" class="cl-link" *ngIf="hasFilter" (click)="clearFilters()">
+            {{ 'cvList.clearFilters' | translate }}
+          </button>
+        </div>
 
         <!-- Nút bật/tắt chứ không dùng role="tab": đổi thẻ chỉ lọc lại danh sách bên dưới. -->
         <div class="cl-tabs" role="group" [attr.aria-label]="'cvList.tabsLabel' | translate">
@@ -99,8 +114,8 @@
         </div>
 
         <div class="cl-empty" *ngIf="!items.length">
-          <p *ngIf="searched">{{ 'cvList.noMatch' | translate }}</p>
-          <ng-container *ngIf="!searched">
+          <p *ngIf="hasFilter">{{ 'cvList.noMatch' | translate }}</p>
+          <ng-container *ngIf="!hasFilter">
             <p>{{ (tab === 'UPLOADED' ? 'cvList.emptyUploaded' : 'cvList.emptyBuilt') | translate }}</p>
             <button type="button" class="btn btn--primary" *ngIf="tab === 'BUILDER'" (click)="goTemplates()">
               {{ 'cvList.create' | translate }}

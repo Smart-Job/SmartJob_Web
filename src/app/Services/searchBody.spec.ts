@@ -10,7 +10,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {AgentService} from './agentService';
 import {NotificationHub} from './notificationHub';
 import {ResumeService} from './resumeService';
-import {compactBody, dayEndIso, dayStartIso} from './searchBody';
+import {compactBody, createdRange, dayEndIso, dayStartIso} from './searchBody';
 
 describe('compactBody', () => {
   it('bỏ null, undefined, chuỗi trắng và mảng rỗng; giữ 0 và false', () => {
@@ -35,6 +35,35 @@ describe('dayStartIso / dayEndIso', () => {
   });
 });
 
+describe('createdRange', () => {
+  // Độ lệch múi giờ của máy chạy test, viết như +07:00, để test không gắn với một múi giờ.
+  const offsetOf = (date: Date) => {
+    const minutes = -date.getTimezoneOffset();
+    const pad = (n: number) => String(Math.abs(n)).padStart(2, '0');
+    return (minutes < 0 ? '-' : '+') + pad(Math.trunc(minutes / 60)) + ':' + pad(minutes % 60);
+  };
+
+  it('đầu ngày "từ" và đầu ngày SAU ngày "đến", kèm độ lệch giờ máy', () => {
+    const range = createdRange('2026-11-01', '2026-11-08');
+    expect(range.createdFrom).toBe('2026-11-01T00:00:00' + offsetOf(new Date(2026, 10, 1)));
+    expect(range.createdTo).toBe('2026-11-09T00:00:00' + offsetOf(new Date(2026, 10, 9)));
+    // Cùng một Instant với nửa đêm giờ máy, đúng thứ backend so sánh.
+    expect(new Date(range.createdTo!).getTime()).toBe(new Date(2026, 10, 9).getTime());
+  });
+
+  it('cùng một ngày vẫn là khoảng hợp lệ (from trước to); qua cuối tháng, cuối năm', () => {
+    const one = createdRange('2026-12-31', '2026-12-31');
+    expect(new Date(one.createdFrom!).getTime()).toBeLessThan(new Date(one.createdTo!).getTime());
+    expect(one.createdTo!.startsWith('2027-01-01T00:00:00')).toBeTrue();
+  });
+
+  it('đầu trống hay sai dạng thì null', () => {
+    expect(createdRange('', '')).toEqual({createdFrom: null, createdTo: null});
+    expect(createdRange('2026-02-30', 'abc')).toEqual({createdFrom: null, createdTo: null});
+    expect(createdRange('', '2026-11-05').createdFrom).toBeNull();
+  });
+});
+
 describe('Các lệnh tìm phụ — không gửi trường rỗng', () => {
 
   let http: HttpTestingController;
@@ -56,6 +85,19 @@ describe('Các lệnh tìm phụ — không gửi trường rỗng', () => {
     new ResumeService(client).searchResumes(0, 1, 'java', true).subscribe();
     expect(http.expectOne(r => r.url.endsWith('resumes/search')).request.body)
       .toEqual({page: 0, size: 1, keyword: 'java', primary: true});
+  });
+
+  it('resumes/search: gửi resumeSource và khoảng ngày tạo khi có, bỏ khi rỗng', () => {
+    const service = new ResumeService(client);
+    service.searchResumes(0, 100, '', null, {resumeSource: 'UPLOADED',
+      createdFrom: '2026-11-01T00:00:00+07:00', createdTo: '2026-11-09T00:00:00+07:00'}).subscribe();
+    expect(http.expectOne(r => r.url.endsWith('resumes/search')).request.body).toEqual({
+      page: 0, size: 100, resumeSource: 'UPLOADED',
+      createdFrom: '2026-11-01T00:00:00+07:00', createdTo: '2026-11-09T00:00:00+07:00'
+    });
+
+    service.searchResumes(0, 100, '', null, {resumeSource: null, createdFrom: null, createdTo: ''}).subscribe();
+    expect(http.expectOne(r => r.url.endsWith('resumes/search')).request.body).toEqual({page: 0, size: 100});
   });
 
   it('agent/conversations/search: gửi keyword khi có, bỏ khi rỗng', () => {
