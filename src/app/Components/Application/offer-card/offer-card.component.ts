@@ -17,6 +17,7 @@ import {TranslateModule, TranslateService} from '@ngx-translate/core';
 
 import {ApplicationOffer} from '../../../Models/application';
 import {offerLeft, OfferLeft, offerLeftKey} from '../../../Services/offerCountdown';
+import {formatDate, formatDateTime} from '../../../Services/dateFormat';
 
 /**
  * Nhịp chạy lại của đồng hồ đếm ngược.
@@ -226,24 +227,12 @@ export class OfferCardComponent implements OnChanges, OnDestroy {
    */
   get startText(): string {
     const value = this.offer?.startDate ?? '';
-    const parts = value.split('-');
-    if (parts.length !== 3) {
-      return value;
-    }
-    const time = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    return Number.isNaN(time.getTime())
-      ? value
-      : time.toLocaleDateString(this.locale(), {day: '2-digit', month: '2-digit', year: 'numeric'});
+    return formatDate(value) || value;
   }
 
   /** Hạn trả lời: mốc này CÓ giờ và múi giờ, nên hiện theo giờ máy người dùng. */
   get expiresText(): string {
-    const time = new Date(this.offer?.expiresAt ?? '');
-    return Number.isNaN(time.getTime())
-      ? ''
-      : time.toLocaleString(this.locale(), {
-        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-      });
+    return formatDateTime(this.offer?.expiresAt);
   }
 
   private locale(): string {

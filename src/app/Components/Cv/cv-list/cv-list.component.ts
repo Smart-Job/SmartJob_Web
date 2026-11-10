@@ -29,6 +29,8 @@ import {createdRange, dayStartIso} from '../../../Services/searchBody';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {CvSourceFileComponent} from '../cv-source-file/cv-source-file.component';
+import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
+import {formatDateTime} from '../../../Services/dateFormat';
 
 const PAGE_SIZE = 12;
 /**
@@ -64,7 +66,7 @@ type ShotState = 'loading' | 'ready' | 'none';
 @Component({
   selector: 'app-cv-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, CvSourceFileComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, CvSourceFileComponent, DatePickerComponent],
   templateUrl: './cv-list.component.html',
   styleUrl: './cv-list.component.scss'
 })
@@ -945,20 +947,9 @@ export class CvListComponent implements OnInit {
     });
   }
 
-  /** Mốc lưu gần nhất, dạng ngắn theo ngôn ngữ đang hiển thị. */
+  /** Mốc lưu gần nhất: dd/MM/yyyy HH:mm. */
   savedAt(value: string): string {
-    if (!value) {
-      return '';
-    }
-    const time = new Date(value);
-    if (Number.isNaN(time.getTime())) {
-      return '';
-    }
-    const locale = (this.translate.currentLang ?? '').startsWith('en') ? 'en-GB' : 'vi-VN';
-    return time.toLocaleString(locale, {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit'
-    });
+    return formatDateTime(value);
   }
 }
 

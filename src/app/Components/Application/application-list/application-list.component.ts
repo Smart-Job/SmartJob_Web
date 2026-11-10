@@ -37,9 +37,12 @@ import {ResumeService} from '../../../Services/resumeService';
 import {dayEndIso, dayStartIso} from '../../../Services/searchBody';
 import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
+import {ComboboxComponent, ComboOption} from '../../Share/combobox/combobox.component';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {OfferCardComponent} from '../offer-card/offer-card.component';
 import {StatusTrackComponent} from '../status-track/status-track.component';
+import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
+import {formatDate, formatDateTime} from '../../../Services/dateFormat';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -83,7 +86,7 @@ interface SubmittedResume extends ResumeVersion {
   selector: 'app-application-list',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, OfferCardComponent,
-    CvSourceFileComponent, StatusTrackComponent],
+    CvSourceFileComponent, StatusTrackComponent, DatePickerComponent, ComboboxComponent],
   templateUrl: './application-list.component.html',
   styleUrl: './application-list.component.scss'
 })
@@ -577,6 +580,12 @@ export class ApplicationListComponent implements OnInit {
 
   // ---------- Đổi CV ----------
 
+  /** Lựa chọn cho ô đổi CV: giá trị là id dạng SỐ, như [ngValue] của ô chọn cũ. */
+  get resumeOptions(): ComboOption[] {
+    const primary = this.translate.instant('cvList.primary');
+    return this.myResumes.map(cv => ({value: cv.id, label: cv.title + (cv.primary ? ' · ' + primary : '')}));
+  }
+
   /** CV đang chọn là CV tải lên: đổi sang nó thì tệp gốc được chia sẻ, phải nói trước. */
   get changeIsUploaded(): boolean {
     return this.myResumes.find(row => row.id === this.changeResumeId)?.resumeSource === 'UPLOADED';
@@ -910,31 +919,13 @@ export class ApplicationListComponent implements OnInit {
     return text === key ? '' : text;
   }
 
+  /** dd/MM/yyyy, ghép tay nên không đổi theo ngôn ngữ trình duyệt. */
   dateText(value: string | null): string {
-    if (!value) {
-      return '';
-    }
-    const time = new Date(value);
-    if (Number.isNaN(time.getTime())) {
-      return '';
-    }
-    return time.toLocaleDateString(this.locale(), {day: '2-digit', month: '2-digit', year: 'numeric'});
+    return formatDate(value);
   }
 
+  /** dd/MM/yyyy HH:mm. */
   timeText(value: string | null): string {
-    if (!value) {
-      return '';
-    }
-    const time = new Date(value);
-    if (Number.isNaN(time.getTime())) {
-      return '';
-    }
-    return time.toLocaleString(this.locale(), {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
-  }
-
-  private locale(): string {
-    return (this.translate.currentLang ?? '').startsWith('en') ? 'en-GB' : 'vi-VN';
+    return formatDateTime(value);
   }
 }

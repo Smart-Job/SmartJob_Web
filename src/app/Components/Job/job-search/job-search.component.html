@@ -35,62 +35,48 @@
 
       <label class="jb-pick" *ngIf="categories.length">
         <span class="jb-hidden">{{ 'jobs.category' | translate }}</span>
-        <select [(ngModel)]="categoryCode" name="categoryCode" (change)="onSearch()">
-          <option value="">{{ 'jobs.allCategories' | translate }}</option>
-          <option *ngFor="let row of categories" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="categoryCode" name="categoryCode" [options]="categoryOptions" (changed)="onSearch()"
+                      [ariaLabel]="'jobs.category' | translate"></app-combobox>
       </label>
 
       <label class="jb-pick" *ngIf="provinces.length">
         <span class="jb-hidden">{{ 'jobs.province' | translate }}</span>
-        <select [(ngModel)]="provinceCode" name="provinceCode" (change)="onProvince()">
-          <option value="">{{ 'jobs.allProvinces' | translate }}</option>
-          <option *ngFor="let row of provinces" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="provinceCode" name="provinceCode" [options]="provinceOptions" (changed)="onProvince()"
+                      [ariaLabel]="'jobs.province' | translate"></app-combobox>
       </label>
 
       <!-- Phường/xã đứng ngay cạnh tỉnh vì nó là bước kế của cùng một câu hỏi
            "làm ở đâu"; chưa chọn tỉnh thì không có danh sách nào để chọn. -->
       <label class="jb-pick" *ngIf="provinceCode && wards.length">
         <span class="jb-hidden">{{ 'jobs.ward' | translate }}</span>
-        <select [(ngModel)]="wardCode" name="wardCode" (change)="onSearch()">
-          <option value="">{{ 'jobs.allWards' | translate }}</option>
-          <option *ngFor="let row of wards" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="wardCode" name="wardCode" [options]="wardOptions" (changed)="onSearch()"
+                      [ariaLabel]="'jobs.ward' | translate"></app-combobox>
       </label>
 
       <label class="jb-pick">
         <span class="jb-hidden">{{ 'jobs.position' | translate }}</span>
-        <select [(ngModel)]="positionCode" name="positionCode" (change)="onSearch()">
-          <option value="">{{ 'jobs.allPositions' | translate }}</option>
-          <option *ngFor="let row of positions" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="positionCode" name="positionCode" [options]="positionOptions" (changed)="onSearch()"
+                      [ariaLabel]="'jobs.position' | translate"></app-combobox>
       </label>
 
       <label class="jb-pick">
         <span class="jb-hidden">{{ 'jobs.level' | translate }}</span>
-        <select [(ngModel)]="levelCode" name="levelCode" (change)="onSearch()">
-          <option value="">{{ 'jobs.allLevels' | translate }}</option>
-          <option *ngFor="let row of levels" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="levelCode" name="levelCode" [options]="levelOptions" (changed)="onSearch()"
+                      [ariaLabel]="'jobs.level' | translate"></app-combobox>
       </label>
 
       <!-- Hai bộ lọc này chỉ hiện khi danh mục tương ứng có dữ liệu. Backend chưa
            định nghĩa bộ giá trị nào cho chúng nên hiện chúng tự ẩn. -->
       <label class="jb-pick" *ngIf="workTypes.length">
         <span class="jb-hidden">{{ 'jobs.workType' | translate }}</span>
-        <select [(ngModel)]="workType" name="workType" (change)="onSearch()">
-          <option value="">{{ 'jobs.allWorkTypes' | translate }}</option>
-          <option *ngFor="let row of workTypes" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="workType" name="workType" [options]="workTypeOptions" (changed)="onSearch()"
+                      [ariaLabel]="'jobs.workType' | translate"></app-combobox>
       </label>
 
       <label class="jb-pick" *ngIf="jobTypes.length">
         <span class="jb-hidden">{{ 'jobs.jobType' | translate }}</span>
-        <select [(ngModel)]="jobType" name="jobType" (change)="onSearch()">
-          <option value="">{{ 'jobs.allJobTypes' | translate }}</option>
-          <option *ngFor="let row of jobTypes" [value]="row.code">{{ row.name }}</option>
-        </select>
+        <app-combobox [(ngModel)]="jobType" name="jobType" [options]="jobTypeOptions" (changed)="onSearch()"
+                      [ariaLabel]="'jobs.jobType' | translate"></app-combobox>
       </label>
 
       <button type="button" class="jb-chip" *ngIf="skillCode" (click)="clearSkill()">
@@ -119,23 +105,17 @@
       </button>
 
       <div class="flt-panel" id="jb-more" *ngIf="moreOpen">
-        <label class="flt-group">
-          <span class="flt-label">{{ 'jobs.sort' | translate }}</span>
-          <select class="flt-input" [(ngModel)]="sort" name="sort" (change)="onSearch()">
-            <option value="">{{ 'jobs.sortBy.DEFAULT' | translate }}</option>
-            <option *ngFor="let row of sorts" [value]="row">{{ 'jobs.sortBy.' + row | translate }}</option>
-          </select>
-        </label>
+        <div class="flt-group">
+          <label class="flt-label" for="jb-sort">{{ 'jobs.sort' | translate }}</label>
+          <app-combobox class="compact flt-combo" [(ngModel)]="sort" name="sort" [options]="sortOptions"
+                          (changed)="onSearch()" inputId="jb-sort"></app-combobox>
+        </div>
 
-        <label class="flt-group">
-          <span class="flt-label">{{ 'jobs.postedWithin' | translate }}</span>
-          <select class="flt-input" [(ngModel)]="postedWithinDays" name="postedWithinDays" (change)="onSearch()">
-            <option value="">{{ 'jobs.anyTime' | translate }}</option>
-            <option *ngFor="let days of postedWithin" [value]="days">
-              {{ 'jobs.withinDays' | translate: {days: days} }}
-            </option>
-          </select>
-        </label>
+        <div class="flt-group">
+          <label class="flt-label" for="jb-postedWithinDays">{{ 'jobs.postedWithin' | translate }}</label>
+          <app-combobox class="compact flt-combo" [(ngModel)]="postedWithinDays" name="postedWithinDays" [options]="postedWithinOptions"
+                          (changed)="onSearch()" inputId="jb-postedWithinDays"></app-combobox>
+        </div>
 
         <label class="flt-group">
           <span class="flt-label">{{ 'jobs.myExperience' | translate }}</span>
@@ -155,16 +135,12 @@
             <input class="flt-input" type="number" min="0" step="1" inputmode="numeric"
                    [(ngModel)]="salaryMax" name="salaryMax" (change)="onSearch()"
                    [placeholder]="'jobs.salaryMax' | translate" [attr.aria-label]="'jobs.salaryMax' | translate"/>
-            <select class="flt-input" [(ngModel)]="currency" name="currency" (change)="onSearch()"
-                    [attr.aria-label]="'jobs.currency' | translate">
-              <option value="">{{ 'jobs.anyCurrency' | translate }}</option>
-              <option *ngFor="let row of currencies" [value]="row">{{ row }}</option>
-            </select>
-            <select class="flt-input" [(ngModel)]="salaryMode" name="salaryMode" (change)="onSearch()"
-                    [attr.aria-label]="'jobs.salaryMode' | translate">
-              <option value="">{{ 'jobs.anySalaryMode' | translate }}</option>
-              <option *ngFor="let row of salaryModes" [value]="row">{{ 'jobs.salaryModes.' + row | translate }}</option>
-            </select>
+            <app-combobox class="compact flt-combo" [(ngModel)]="currency" name="currency" [options]="currencyOptions"
+                          (changed)="onSearch()"
+                          [ariaLabel]="'jobs.currency' | translate"></app-combobox>
+            <app-combobox class="compact flt-combo" [(ngModel)]="salaryMode" name="salaryMode" [options]="salaryModeOptions"
+                          (changed)="onSearch()"
+                          [ariaLabel]="'jobs.salaryMode' | translate"></app-combobox>
           </div>
           <label class="flt-check" *ngIf="salaryGiven">
             <input type="checkbox" [(ngModel)]="includeNegotiable" name="includeNegotiable" (change)="onSearch()"/>
@@ -418,11 +394,8 @@
 
             <label class="jb-f">
               <span>{{ 'jobs.chooseCv' | translate }}</span>
-              <select [(ngModel)]="applyResumeId" name="applyResumeId" required>
-                <option *ngFor="let cv of myResumes" [ngValue]="cv.id">
-                  {{ cv.title }}{{ cv.primary ? ' · ' + ('cvList.primary' | translate) : '' }}
-                </option>
-              </select>
+              <app-combobox [(ngModel)]="applyResumeId" name="applyResumeId" required
+                            [options]="resumeOptions"></app-combobox>
               <small class="jb-share" *ngIf="applyIsUploaded">{{ 'jobs.sourceFileShared' | translate }}</small>
             </label>
 

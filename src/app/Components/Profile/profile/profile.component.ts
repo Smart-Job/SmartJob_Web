@@ -11,6 +11,8 @@ import {FileService, toFileUrl} from '../../../Services/fileService';
 import {ToastService} from '../../../Services/toastService';
 import {ProfilePatch, UserService} from '../../../Services/userService';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {formatDate, toDateKey} from '../../../Services/dateFormat';
+import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
 
 const MIN_PASSWORD = 8;
 const MAX_NAME = 100;
@@ -24,7 +26,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MenuComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, MenuComponent, DatePickerComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })
@@ -57,7 +59,14 @@ export class ProfileComponent implements OnInit {
   pickedAvatarUrl: string = '';
 
   /** Hôm nay, chặn trên của ô ngày sinh — backend từ chối ngày ở tương lai. */
-  readonly today: string = new Date().toISOString().slice(0, 10);
+  // Theo lịch MÁY: toISOString là giờ UTC, ở Việt Nam trước 7 giờ sáng nó còn là hôm qua.
+  readonly today: string = toDateKey(new Date());
+
+  /** Ngày sinh hiện cho người đọc: dd/MM/yyyy. */
+  get birthText(): string {
+    const value = this.profile?.dateOfBirth ?? '';
+    return formatDate(value) || value;
+  }
 
   currentPassword: string = '';
   newPassword: string = '';

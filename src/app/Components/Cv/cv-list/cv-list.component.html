@@ -87,15 +87,15 @@
         </form>
 
         <!-- Khoảng ngày tạo lọc ở backend, trước khi chia thẻ: số trên hai thẻ
-             bên dưới đếm trên cùng một tập đã lọc. Ô ngày gốc của trình duyệt,
+             bên dưới đếm trên cùng một tập đã lọc. Ô chọn ngày dùng chung,
              giống màn đơn ứng tuyển. -->
         <div class="flt-dates cl-dates" role="group" [attr.aria-label]="'cvList.createdRange' | translate">
           <span>{{ 'cvList.createdFrom' | translate }}</span>
-          <input class="flt-input" type="date" [(ngModel)]="dateFrom" name="dateFrom" [attr.max]="dateTo || null"
-                 (change)="onDates()" [attr.aria-label]="'filters.fromDate' | translate"/>
+          <app-date-picker class="dp-compact" [(ngModel)]="dateFrom" name="dateFrom" [max]="dateTo"
+                           (ngModelChange)="onDates()" [ariaLabel]="'filters.fromDate' | translate"></app-date-picker>
           <span>{{ 'filters.to' | translate }}</span>
-          <input class="flt-input" type="date" [(ngModel)]="dateTo" name="dateTo" [attr.min]="dateFrom || null"
-                 (change)="onDates()" [attr.aria-label]="'filters.toDate' | translate"/>
+          <app-date-picker class="dp-compact" [(ngModel)]="dateTo" name="dateTo" [min]="dateFrom"
+                           (ngModelChange)="onDates()" [ariaLabel]="'filters.toDate' | translate"></app-date-picker>
           <button type="button" class="cl-link" *ngIf="hasFilter" (click)="clearFilters()">
             {{ 'cvList.clearFilters' | translate }}
           </button>

@@ -10,6 +10,7 @@ import {CommonModule} from '@angular/common';
 import {Component, computed, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {NotificationItem, NotificationTargetType} from '../../../Models/notification';
+import {formatDate, weekdayName} from '../../../Services/dateFormat';
 import {DayGroup, groupByDay} from '../../../Services/notificationDays';
 import {NotificationHub} from '../../../Services/notificationHub';
 
@@ -53,14 +54,9 @@ export class NotificationBellComponent implements OnInit {
     if (group.kind === 'yesterday') {
       return this.translate.instant('notif.yesterday');
     }
-    const english = (this.translate.currentLang ?? '').startsWith('en');
-    // Năm chỉ ghi khi khác năm nay: "Thứ Hai, 02/11" đọc nhanh hơn khi ai
-    // cũng biết là năm nào.
-    const options: Intl.DateTimeFormatOptions = {weekday: 'long', day: '2-digit', month: '2-digit'};
-    if (group.date.getFullYear() !== new Date().getFullYear()) {
-      options.year = 'numeric';
-    }
-    return group.date.toLocaleDateString(english ? 'en-GB' : 'vi-VN', options);
+    // "Thứ Hai, 02/11/2026": tên thứ theo ngôn ngữ, phần ngày luôn dd/MM/yyyy
+    // như mọi chỗ khác trong ứng dụng.
+    return weekdayName(group.date, this.translate.currentLang) + ', ' + formatDate(group.date);
   }
 
   trackGroup(_: number, group: DayGroup<NotificationItem>): string {
@@ -154,8 +150,6 @@ export class NotificationBellComponent implements OnInit {
     }
     // Quá một tuần thì khoảng cách thành vô nghĩa ("37 ngày trước"), lúc đó
     // ngày tháng mới là thứ đọc được.
-    return new Date(time).toLocaleDateString(
-      (this.translate.currentLang ?? '').startsWith('en') ? 'en-GB' : 'vi-VN',
-      {day: '2-digit', month: '2-digit', year: 'numeric'});
+    return formatDate(new Date(time));
   }
 }

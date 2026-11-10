@@ -243,38 +243,11 @@
             </label>
 
             <div class="field">
-              <span>{{ 'cv.experienceLevel' | translate }}</span>
-
-              <div class="combo" [class.open]="levelOpen">
-                <button type="button" class="combo-value" (click)="toggleLevel($event)">
-                  <span [class.placeholder]="!cv.basics.experienceLevel">
-                    {{ cv.basics.experienceLevel || ('cv.chooseOption' | translate) }}
-                  </span>
-                  <svg class="combo-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
-                  </svg>
-                </button>
-
-                <div class="combo-list" *ngIf="levelOpen">
-                  <button type="button" class="combo-item"
-                          [class.active]="!cv.basics.experienceLevel"
-                          (click)="pickLevel('')">
-                    <span>{{ 'cv.chooseOption' | translate }}</span>
-                  </button>
-
-                  <button type="button" class="combo-item" *ngFor="let item of experienceLevels"
-                          [class.active]="item.name === cv.basics.experienceLevel"
-                          (click)="pickLevel(item.name)">
-                    <span>{{ item.name }}</span>
-                    <svg class="combo-tick" *ngIf="item.name === cv.basics.experienceLevel"
-                         viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="m3.5 8.4 3 3 6-6.8"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
+              <label for="cv-experience-level">{{ 'cv.experienceLevel' | translate }}</label>
+              <app-combobox inputId="cv-experience-level" class="cv-combo"
+                            [(ngModel)]="cv.basics.experienceLevel"
+                            [options]="experienceLevelOptions"
+                            [placeholder]="'cv.chooseOption' | translate"></app-combobox>
             </div>
             <label class="field">
               <span>{{ 'cv.email' | translate }}</span>
@@ -340,14 +313,16 @@
                 <span>{{ 'cv.company' | translate }}</span>
                 <input type="text" [(ngModel)]="item.company"/>
               </label>
-              <label class="field">
+              <div class="field">
                 <span>{{ 'cv.startDate' | translate }}</span>
-                <input type="month" [(ngModel)]="item.startDate"/>
-              </label>
-              <label class="field">
+                <app-date-picker mode="month" [(ngModel)]="item.startDate"
+                                 [ariaLabel]="'cv.startDate' | translate"></app-date-picker>
+              </div>
+              <div class="field">
                 <span>{{ 'cv.endDate' | translate }}</span>
-                <input type="month" [(ngModel)]="item.endDate" [disabled]="item.isCurrent"/>
-              </label>
+                <app-date-picker mode="month" [(ngModel)]="item.endDate" [disabled]="item.isCurrent"
+                                 [ariaLabel]="'cv.endDate' | translate"></app-date-picker>
+              </div>
             </div>
 
             <label class="check">
@@ -416,14 +391,16 @@
                 <span>GPA</span>
                 <input type="text" [(ngModel)]="item.gpa" placeholder="3.4/4.0"/>
               </label>
-              <label class="field">
+              <div class="field">
                 <span>{{ 'cv.startDate' | translate }}</span>
-                <input type="month" [(ngModel)]="item.startDate"/>
-              </label>
-              <label class="field">
+                <app-date-picker mode="month" [(ngModel)]="item.startDate"
+                                 [ariaLabel]="'cv.startDate' | translate"></app-date-picker>
+              </div>
+              <div class="field">
                 <span>{{ 'cv.endDate' | translate }}</span>
-                <input type="month" [(ngModel)]="item.endDate"/>
-              </label>
+                <app-date-picker mode="month" [(ngModel)]="item.endDate"
+                                 [ariaLabel]="'cv.endDate' | translate"></app-date-picker>
+              </div>
             </div>
           </div>
 

@@ -1,0 +1,256 @@
+@use '../../../../styles/tokens' as *;
+
+// Ô chọn gõ-để-lọc. Dáng ô lấy đúng các ô nhập sẵn có của ứng dụng (viền
+// $line, góc 9px, vòng lime khi có tiêu điểm). Chỗ nào cần dáng khác thì đặt
+// lại các biến --cb-* trên thẻ <app-combobox> từ style của màn đó.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// Dải lọc: thấp hơn một nhịp, chữ nhỏ hơn. Các biến --cb-* đặt từ màn ngoài
+// vẫn thắng vì ở đây chỉ là giá trị dự phòng.
+:host(.compact) {
+  .cb-box {
+    border-radius: var(--cb-radius, 8px);
+  }
+
+  .cb-input {
+    padding: var(--cb-pad-y, 8px) 0 var(--cb-pad-y, 8px) var(--cb-pad-x, 10px);
+    font-size: var(--cb-font-size, 13px);
+  }
+
+  .cb-btn {
+    width: 24px;
+    margin-right: 3px;
+  }
+}
+
+.cb {
+  position: relative;
+}
+
+.cb-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: var(--cb-bg, #fff);
+  border: 1px solid var(--cb-border, #{$line});
+  border-radius: var(--cb-radius, 9px);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+
+  &:hover {
+    border-color: $line-hover;
+  }
+
+  &:focus-within {
+    background-color: #fff;
+    border-color: $brand;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
+  }
+}
+
+// Nằm trong một khối đã có viền riêng (ô tìm trên trang chủ): không viền,
+// không nền; vẫn giữ vòng sáng khi có tiêu điểm.
+:host(.bare) .cb-box,
+:host(.bare) .cb-box:hover,
+:host(.bare) .cb-box:focus-within {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.cb--invalid .cb-box {
+  border-color: #DC2626;
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, .16);
+  }
+}
+
+.cb-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: var(--cb-pad-y, 9px) 0 var(--cb-pad-y, 9px) var(--cb-pad-x, 12px);
+  font: inherit;
+  font-size: var(--cb-font-size, 13.5px);
+  color: $ink;
+  text-overflow: ellipsis;
+  background: none;
+  border: 0;
+  outline: none;
+
+  &::placeholder {
+    color: #8A9879;
+  }
+}
+
+.cb--static .cb-input {
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.cb-btn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0;
+  color: $muted;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    transition: transform .16s;
+  }
+
+  &:hover {
+    color: $ink;
+  }
+}
+
+.cb-clear {
+  margin-right: 0;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.cb--open .cb-toggle svg {
+  transform: rotate(180deg);
+}
+
+.cb--disabled {
+  .cb-box,
+  .cb-box:hover {
+    background-color: #F2F4EF;
+    border-color: $line;
+  }
+
+  .cb-input {
+    color: #9AA795;
+    cursor: not-allowed;
+  }
+
+  .cb-btn {
+    color: #B4BEA8;
+    cursor: not-allowed;
+  }
+}
+
+// Bảng xổ: fixed để thoát khỏi hộp thoại và vùng cuộn; toạ độ do mã đặt.
+.cb-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1100;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background-color: #fff;
+  border: 1px solid $line;
+  border-radius: 11px;
+  box-shadow: 0 12px 28px rgba(18, 25, 11, .14);
+  animation: cb-drop .14s cubic-bezier(.22, 1, .36, 1);
+}
+
+.cb-panel--up {
+  box-shadow: 0 -10px 26px rgba(18, 25, 11, .12);
+  animation-name: cb-rise;
+}
+
+@keyframes cb-drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes cb-rise {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-panel {
+    animation: none;
+  }
+}
+
+.cb-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: $ink;
+  cursor: pointer;
+  border-radius: 7px;
+
+  &.is-grouped {
+    padding-left: 18px;
+  }
+
+  &.is-active {
+    color: $brand-deep;
+    background-color: $tint;
+  }
+
+  &.is-selected {
+    font-weight: 600;
+    color: $brand-deep;
+  }
+
+  &.is-disabled {
+    color: #A3AE97;
+    cursor: not-allowed;
+    background: none;
+  }
+}
+
+.cb-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cb-tick {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: $brand-dark;
+}
+
+.cb-group {
+  padding: 9px 10px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: $muted;
+  text-transform: uppercase;
+
+  &:first-child {
+    padding-top: 4px;
+  }
+}
+
+.cb-empty {
+  padding: 10px;
+  font-size: 13px;
+  color: $muted;
+}

@@ -28,6 +28,7 @@ import {LookupService} from '../../../Services/lookupService';
 import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {ComboboxComponent, ComboOption} from '../../Share/combobox/combobox.component';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -61,7 +62,7 @@ function codeList(value: string | null): string[] {
 @Component({
   selector: 'app-job-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, ComboboxComponent],
   templateUrl: './job-search.component.html',
   styleUrl: './job-search.component.scss'
 })
@@ -323,6 +324,70 @@ export class JobSearchComponent implements OnInit {
     this.wardCode = '';
     this.loadWards();
     this.onSearch();
+  }
+
+  // ---------- Lựa chọn cho các ô chọn ----------
+  // Getter chứ không phải mảng dựng sẵn: nhãn dịch theo ngôn ngữ đang dùng nên
+  // đổi ngôn ngữ là đổi theo. Combobox so nội dung, mảng mới mà giống cũ thì bỏ qua.
+  // Giá trị là CHỮ như ô select gốc cũ trả về (mã tỉnh, số ngày đều là chuỗi).
+
+  private codeOptions(allKey: string, rows: { code: string | number; name: string }[]): ComboOption[] {
+    return [{value: '', label: this.translate.instant(allKey)},
+      ...rows.map(row => ({value: String(row.code), label: row.name}))];
+  }
+
+  get categoryOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allCategories', this.categories);
+  }
+
+  get provinceOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allProvinces', this.provinces);
+  }
+
+  get wardOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allWards', this.wards);
+  }
+
+  get positionOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allPositions', this.positions);
+  }
+
+  get levelOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allLevels', this.levels);
+  }
+
+  get workTypeOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allWorkTypes', this.workTypes);
+  }
+
+  get jobTypeOptions(): ComboOption[] {
+    return this.codeOptions('jobs.allJobTypes', this.jobTypes);
+  }
+
+  get sortOptions(): ComboOption[] {
+    return [{value: '', label: this.translate.instant('jobs.sortBy.DEFAULT')},
+      ...this.sorts.map(row => ({value: row, label: this.translate.instant('jobs.sortBy.' + row)}))];
+  }
+
+  get postedWithinOptions(): ComboOption[] {
+    return [{value: '', label: this.translate.instant('jobs.anyTime')},
+      ...this.postedWithin.map(days => ({value: String(days), label: this.translate.instant('jobs.withinDays', {days})}))];
+  }
+
+  get currencyOptions(): ComboOption[] {
+    return [{value: '', label: this.translate.instant('jobs.anyCurrency')},
+      ...this.currencies.map(row => ({value: row, label: row}))];
+  }
+
+  get salaryModeOptions(): ComboOption[] {
+    return [{value: '', label: this.translate.instant('jobs.anySalaryMode')},
+      ...this.salaryModes.map(row => ({value: row, label: this.translate.instant('jobs.salaryModes.' + row)}))];
+  }
+
+  /** CV để nộp: giá trị là id dạng SỐ, như [ngValue] của ô chọn cũ. */
+  get resumeOptions(): ComboOption[] {
+    const primary = this.translate.instant('cvList.primary');
+    return this.myResumes.map(cv => ({value: cv.id, label: cv.title + (cv.primary ? ' · ' + primary : '')}));
   }
 
   /** Đã nhập khoảng lương hay tiền tệ chưa — khi đó mới hỏi có giữ tin thoả thuận không. */

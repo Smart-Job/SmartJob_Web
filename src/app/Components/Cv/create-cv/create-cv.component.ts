@@ -19,7 +19,7 @@ import {
 } from '@angular/cdk/drag-drop';
 import {CommonModule} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {Component, HostListener, NgZone, OnInit} from '@angular/core';
+import {Component, NgZone, OnInit} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {
@@ -52,6 +52,8 @@ import {MenuComponent} from '../../Share/menu/menu.component';
 import {CvCreativeComponent} from '../Templates/creative/cv-creative.component';
 import {CvMinimalComponent} from '../Templates/minimal/cv-minimal.component';
 import {CvProfessionalComponent} from '../Templates/professional/cv-professional.component';
+import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
+import {ComboboxComponent, ComboOption} from '../../Share/combobox/combobox.component';
 
 const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
@@ -63,7 +65,7 @@ const AVATAR_MAX_PX = 400;
   standalone: true,
   imports: [
     CommonModule, FormsModule, TranslateModule, DragDropModule, MenuComponent,
-    CvMinimalComponent, CvProfessionalComponent, CvCreativeComponent
+    CvMinimalComponent, CvProfessionalComponent, CvCreativeComponent, DatePickerComponent, ComboboxComponent
   ],
   templateUrl: './create-cv.component.html',
   styleUrl: './create-cv.component.scss'
@@ -91,7 +93,6 @@ export class CreateCvComponent implements OnInit {
   arrangeOpen: boolean = true;
 
   experienceLevels: Lookup[] = [];
-  levelOpen: boolean = false;
   uploadingAvatar: boolean = false;
   tokenService: TokenService = new TokenService();
 
@@ -212,20 +213,19 @@ export class CreateCvComponent implements OnInit {
     });
   }
 
-  toggleLevel(event: MouseEvent): void {
-    event.stopPropagation();
-    this.levelOpen = !this.levelOpen;
-  }
-
-  pickLevel(name: string): void {
-    this.cv.basics.experienceLevel = name;
-    this.levelOpen = false;
-  }
-
-  @HostListener('document:click')
-  @HostListener('document:keydown.escape')
-  closeLevel(): void {
-    this.levelOpen = false;
+  /**
+   * Lựa chọn cho ô cấp bậc. Giá trị là TÊN cấp bậc (CV lưu chữ chứ không lưu
+   * mã); '' là chưa chọn. CV cũ mang một tên không còn trong danh mục thì vẫn
+   * giữ tên đó làm một lựa chọn, để ô không bỗng hiện trống.
+   */
+  get experienceLevelOptions(): ComboOption[] {
+    const options: ComboOption[] = [{value: '', label: this.translate.instant('cv.chooseOption')},
+      ...this.experienceLevels.map(item => ({value: item.name, label: item.name}))];
+    const current = this.cv.basics.experienceLevel;
+    if (current && !options.some(option => option.value === current)) {
+      options.push({value: current, label: current});
+    }
+    return options;
   }
 
   toggleSection(key: string): void {

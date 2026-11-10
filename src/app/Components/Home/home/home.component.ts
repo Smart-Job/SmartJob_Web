@@ -32,6 +32,7 @@ import {JobText} from '../../../Services/jobText';
 import {ResumeService} from '../../../Services/resumeService';
 import {TokenService} from '../../../Services/tokenService';
 import {EndPageComponent} from '../../Share/end-page/end-page.component';
+import {ComboboxComponent, ComboOption} from '../../Share/combobox/combobox.component';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {TodoPanelComponent} from '../todo-panel/todo-panel.component';
 import {EmployerBandComponent} from '../employer-band/employer-band.component';
@@ -72,7 +73,7 @@ const DEFAULT_ICON = 'M3.5 8.5h17v10.2h-17zM9 8.5V6.2a1.6 1.6 0 0 1 1.6-1.6h2.8A
   selector: 'app-home',
   standalone: true,
   imports: [ReactiveFormsModule, FormsModule, CommonModule, TranslateModule, MenuComponent, EndPageComponent, RouterLink,
-    TodoPanelComponent, EmployerBandComponent],
+    TodoPanelComponent, EmployerBandComponent, ComboboxComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
@@ -214,6 +215,12 @@ export class HomeComponent implements OnInit {
       }
     }
     return kept;
+  }
+
+  /** Lựa chọn cho ô nơi làm. Mã tỉnh để dạng chữ, như ô chọn cũ trả về. */
+  get locationOptions(): ComboOption[] {
+    return [{value: '', label: this.translate.instant('home.searchLocation')},
+      ...this.provinces.map(province => ({value: String(province.code), label: province.name}))];
   }
 
   /** Hỏng thì ô nơi làm tự ẩn, không chặn phần còn lại của trang. */

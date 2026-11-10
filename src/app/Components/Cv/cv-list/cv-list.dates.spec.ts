@@ -7,6 +7,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, provideRouter, Router} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
 
+import {By} from '@angular/platform-browser';
+
+import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
 import {CvListComponent} from './cv-list.component';
 
 const ok = (data: unknown) => ({success: true, statusCode: 200, message: '', data});
@@ -84,6 +87,24 @@ describe('CvListComponent — khoảng ngày tạo', () => {
     expect(instant(sent.createdTo)).toBe(new Date(2026, 10, 9).getTime());
     const params = navigate.calls.mostRecent().args[1].queryParams;
     expect(params).toEqual({from: '2026-11-03', to: '2026-11-08'});
+  });
+
+  it('dùng ô chọn ngày dùng chung (dd/MM/yyyy), không còn <input type="date">; hai đầu chặn nhau', async () => {
+    setup({from: '2026-11-01', to: '2026-11-08'});
+    body();
+    // ngModel ghi giá trị vào ô sau một nhịp.
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('input[type="date"]')).toBeNull();
+    const triggers = root.querySelectorAll('.flt-dates app-date-picker .dp-trigger');
+    expect(triggers.length).toBe(2);
+    expect(triggers[0].textContent!.trim()).toBe('01/11/2026');
+    expect(triggers[1].textContent!.trim()).toBe('08/11/2026');
+    const pickers = fixture.debugElement.queryAll(By.directive(DatePickerComponent))
+      .map(item => item.componentInstance as DatePickerComponent);
+    expect(pickers[0].max).toBe('2026-11-08');
+    expect(pickers[1].min).toBe('2026-11-01');
   });
 
   it('lọc ngày mà không có CV nào thì báo "không khớp" kèm nút bỏ lọc, không phải "chưa có CV"', () => {

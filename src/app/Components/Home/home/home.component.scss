@@ -147,8 +147,7 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
     pointer-events: none;
   }
 
-  input,
-  select {
+  input {
     width: 100%;
     padding: 12px 12px 12px 41px;
     font: inherit;
@@ -167,27 +166,13 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
   }
 }
 
-// Ô chọn tỉnh: bỏ mũi tên mặc định của hệ điều hành và tự vẽ lại, để hai ô
-// trong cùng một viên thuốc trông là một khối chứ không phải hai thứ ghép vào.
-.hero-field--pick {
-  select {
-    padding-right: 34px;
-    cursor: pointer;
-    appearance: none;
-  }
-
-  &::after {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    width: 9px;
-    height: 9px;
-    border-right: 1.7px solid $muted;
-    border-bottom: 1.7px solid $muted;
-    content: '';
-    transform: translateY(-70%) rotate(45deg);
-    pointer-events: none;
-  }
+// Ô chọn tỉnh: combobox không viền, chừa chỗ cho biểu tượng bên trái, để hai
+// ô trong cùng một viên thuốc trông là một khối chứ không phải hai thứ ghép vào.
+.hero-field--pick app-combobox {
+  --cb-pad-y: 11px;
+  --cb-pad-x: 41px;
+  --cb-font-size: 15px;
+  --cb-radius: 999px;
 }
 
 .hero-split {

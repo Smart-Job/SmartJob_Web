@@ -30,6 +30,7 @@ import {ResponseBackend} from '../../../Models/response';
 import {ApplicationService} from '../../../Services/applicationService';
 import {InterviewService} from '../../../Services/interviewService';
 import {offerLeftKey} from '../../../Services/offerCountdown';
+import {formatDateTime, weekdayName} from '../../../Services/dateFormat';
 import {buildTodo, TodoItem} from '../../../Services/todoItems';
 import {TokenService} from '../../../Services/tokenService';
 
@@ -150,14 +151,12 @@ export class TodoPanelComponent implements OnInit, OnDestroy {
       const text = offerLeftKey(item.left);
       return this.translate.instant(text.key, text.params);
     }
-    const at = new Date(item.at ?? '');
-    if (Number.isNaN(at.getTime())) {
-      return '';
+    const when = formatDateTime(item.at);
+    if (!when || item.kind !== 'interview') {
+      return when;
     }
-    return at.toLocaleString(this.locale(), {
-      weekday: item.kind === 'interview' ? 'short' : undefined,
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-    });
+    // Lịch phỏng vấn thêm tên thứ cho dễ hình dung: "T3, 21/10/2026 09:00".
+    return weekdayName(item.at, this.translate.currentLang, 'short') + ', ' + when;
   }
 
   /** Hạn trả lời còn dưới một ngày hoặc đã hết: giọng gấp. */
@@ -176,9 +175,5 @@ export class TodoPanelComponent implements OnInit, OnDestroy {
 
   trackItem(_: number, item: TodoItem): string {
     return item.kind + '-' + item.id;
-  }
-
-  private locale(): string {
-    return (this.translate.currentLang ?? '').startsWith('en') ? 'en-GB' : 'vi-VN';
   }
 }

@@ -932,5 +932,36 @@
     "to": "đến",
     "fromDate": "Từ ngày",
     "toDate": "Đến ngày"
+  },
+  "datePicker": {
+    "choose": {
+      "date": "Chọn ngày",
+      "datetime": "Chọn ngày giờ",
+      "month": "Chọn tháng"
+    },
+    "pattern": {
+      "date": "dd/mm/yyyy",
+      "datetime": "dd/mm/yyyy --:--",
+      "month": "mm/yyyy"
+    },
+    "empty": "chưa chọn",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "prevYear": "Năm trước",
+    "nextYear": "Năm sau",
+    "month": "Tháng",
+    "year": "Năm",
+    "time": "Giờ",
+    "hour": "Giờ",
+    "minute": "Phút",
+    "today": "Hôm nay",
+    "thisMonth": "Tháng này",
+    "clear": "Xóa",
+    "done": "Xong"
+  },
+  "combobox": {
+    "noResults": "Không có lựa chọn nào khớp",
+    "toggle": "Mở danh sách lựa chọn",
+    "clear": "Bỏ chọn"
   }
 }

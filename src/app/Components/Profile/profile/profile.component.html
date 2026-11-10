@@ -44,7 +44,7 @@
 
           <div class="info-row">
             <dt>{{ 'profile.dateOfBirth' | translate }}</dt>
-            <dd>{{ profile.dateOfBirth || ('profile.empty' | translate) }}</dd>
+            <dd>{{ birthText || ('profile.empty' | translate) }}</dd>
           </div>
 
           <div class="info-row">
@@ -101,12 +101,14 @@
             <small class="field-hint" *ngIf="!phoneError">{{ 'profile.phoneHint' | translate }}</small>
           </label>
 
-          <label class="field">
+          <div class="field">
             <span>{{ 'profile.dateOfBirth' | translate }}</span>
-            <!-- max chặn ngay tại ô: backend từ chối ngày ở tương lai. -->
-            <input type="date" name="dateOfBirth" [max]="today" [(ngModel)]="formBirth"/>
+            <!-- max chặn ngay tại ô: backend từ chối ngày ở tương lai. Ô chọn năm
+                 trong bảng lịch nhảy thẳng tới năm sinh. -->
+            <app-date-picker name="dateOfBirth" [max]="today" [(ngModel)]="formBirth"
+                             [ariaLabel]="'profile.dateOfBirth' | translate"></app-date-picker>
             <small class="field-hint field-hint--error" *ngIf="birthError">{{ birthError | translate }}</small>
-          </label>
+          </div>
 
           <div class="edit-acts">
             <button type="button" class="btn" [disabled]="!canSaveProfile" (click)="onSaveProfile()">

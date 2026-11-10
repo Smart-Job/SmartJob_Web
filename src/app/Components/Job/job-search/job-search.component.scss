@@ -103,25 +103,12 @@ $label: #4A5A3C;
   min-width: 220px;
 }
 
-.jb-pick select {
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 13.5px;
-  color: $ink;
-  cursor: pointer;
-  background-color: #fff;
-  border: 1px solid $line;
-  border-radius: 8px;
-  outline: none;
+// Ô chọn của dải lọc: combobox, góc 8px như các ô cạnh nó.
+.jb-pick app-combobox {
+  --cb-pad-y: 10px;
+  --cb-radius: 8px;
 
-  &:hover {
-    border-color: $line-hover;
-  }
-
-  &:focus {
-    border-color: $brand;
-    box-shadow: 0 0 0 3px rgba(132, 204, 22, .18);
-  }
+  width: 184px;
 }
 
 // Viên kỹ năng đang lọc. Không có ô chọn kỹ năng nên viên này vừa là lời khai
@@ -627,7 +614,7 @@ $label: #4A5A3C;
   }
 
   .jb-pick,
-  .jb-pick select {
+  .jb-pick app-combobox {
     width: 100%;
   }
 
@@ -721,8 +708,11 @@ $label: #4A5A3C;
     }
   }
 
+  app-combobox {
+    margin-top: 5px;
+  }
+
   input,
-  select,
   textarea {
     display: block;
     width: 100%;

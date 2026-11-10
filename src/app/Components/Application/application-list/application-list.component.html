@@ -39,15 +39,15 @@
                [attr.aria-label]="'apps.searchPlaceholder' | translate"/>
       </div>
 
-      <!-- Ô ngày gốc của trình duyệt: tự có lịch chọn, bàn phím và trình đọc
-           màn hình dùng được, không phải dựng thêm gì. -->
+      <!-- Ô chọn ngày dùng chung (app-date-picker): luôn hiện dd/MM/yyyy, giá
+           trị vẫn là yyyy-MM-dd như ô ngày gốc. -->
       <div class="flt-dates" role="group" [attr.aria-label]="'apps.appliedRange' | translate">
         <span>{{ 'apps.appliedFrom' | translate }}</span>
-        <input class="flt-input" type="date" [(ngModel)]="dateFrom" name="dateFrom" [attr.max]="dateTo || null"
-               (change)="onDates()" [attr.aria-label]="'filters.fromDate' | translate"/>
+        <app-date-picker class="dp-compact" [(ngModel)]="dateFrom" name="dateFrom" [max]="dateTo"
+                         (ngModelChange)="onDates()" [ariaLabel]="'filters.fromDate' | translate"></app-date-picker>
         <span>{{ 'filters.to' | translate }}</span>
-        <input class="flt-input" type="date" [(ngModel)]="dateTo" name="dateTo" [attr.min]="dateFrom || null"
-               (change)="onDates()" [attr.aria-label]="'filters.toDate' | translate"/>
+        <app-date-picker class="dp-compact" [(ngModel)]="dateTo" name="dateTo" [min]="dateFrom"
+                         (ngModelChange)="onDates()" [ariaLabel]="'filters.toDate' | translate"></app-date-picker>
       </div>
 
       <button type="submit" class="btn btn--primary">{{ 'apps.search' | translate }}</button>
@@ -294,11 +294,8 @@
           <form class="ap-panel" *ngIf="changeOpen" (ngSubmit)="submitChange()">
             <label class="ap-f">
               <span>{{ 'apps.pickCv' | translate }}</span>
-              <select [(ngModel)]="changeResumeId" name="changeResumeId" [disabled]="busy">
-                <option *ngFor="let cv of myResumes" [ngValue]="cv.id">
-                  {{ cv.title }}{{ cv.primary ? ' · ' + ('cvList.primary' | translate) : '' }}
-                </option>
-              </select>
+              <app-combobox [(ngModel)]="changeResumeId" name="changeResumeId" [disabled]="busy"
+                            [options]="resumeOptions"></app-combobox>
             </label>
             <p class="ap-hint" *ngIf="resumesLoaded && !myResumes.length">{{ 'apps.noCv' | translate }}</p>
             <p class="ap-hint" *ngIf="changeIsUploaded">{{ 'jobs.sourceFileShared' | translate }}</p>

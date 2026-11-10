@@ -932,5 +932,36 @@
     "to": "to",
     "fromDate": "From date",
     "toDate": "To date"
+  },
+  "datePicker": {
+    "choose": {
+      "date": "Choose date",
+      "datetime": "Choose date and time",
+      "month": "Choose month"
+    },
+    "pattern": {
+      "date": "dd/mm/yyyy",
+      "datetime": "dd/mm/yyyy --:--",
+      "month": "mm/yyyy"
+    },
+    "empty": "not set",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "month": "Month",
+    "year": "Year",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "today": "Today",
+    "thisMonth": "This month",
+    "clear": "Clear",
+    "done": "Done"
+  },
+  "combobox": {
+    "noResults": "No matching options",
+    "toggle": "Show options",
+    "clear": "Clear selection"
   }
 }

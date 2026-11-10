@@ -1,0 +1,105 @@
+<div class="dp" [class.is-disabled]="isDisabled">
+
+  <button #trigger type="button" class="dp-trigger" (click)="toggle()"
+          [attr.id]="inputId"
+          [attr.name]="name || null"
+          [disabled]="isDisabled"
+          [class.is-open]="open"
+          [class.is-empty]="!value"
+          [attr.aria-label]="triggerLabel"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="open">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4.5" width="14" height="13" rx="2.5"/>
+      <path d="M3 8.5h14M7 4.5v-2M13 4.5v-2"/>
+    </svg>
+    <span class="dp-label">{{ label }}</span>
+  </button>
+
+  <div class="dp-panel" *ngIf="open" role="dialog" [attr.aria-label]="'datePicker.choose.' + mode | translate">
+
+    <header class="dp-head">
+      <button type="button" class="dp-nav" (click)="shift(-1)"
+              [attr.aria-label]="(mode === 'month' ? 'datePicker.prevYear' : 'datePicker.prevMonth') | translate">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.5 5.5 8l4.5 4.5"/>
+        </svg>
+      </button>
+
+      <!-- Hai ô chọn tháng/năm: nhảy thẳng tới năm sinh thay vì lật từng tháng. -->
+      <div class="dp-jump">
+        <app-combobox *ngIf="mode !== 'month'" class="dp-select dp-select--month compact"
+                      [options]="monthOptions" [value]="viewMonth" (changed)="setMonth($event)"
+                      [ariaLabel]="'datePicker.month' | translate"></app-combobox>
+        <app-combobox class="dp-select dp-select--year compact"
+                      [options]="yearOptions" [value]="viewYear" (changed)="setYear($event)"
+                      [ariaLabel]="'datePicker.year' | translate"></app-combobox>
+      </div>
+
+      <button type="button" class="dp-nav" (click)="shift(1)"
+              [attr.aria-label]="(mode === 'month' ? 'datePicker.nextYear' : 'datePicker.nextMonth') | translate">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 3.5 4.5 4.5L6 12.5"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="dp-months" *ngIf="mode === 'month'; else dayGrid">
+      <button *ngFor="let cell of months; trackBy: trackCell" type="button" class="dp-cell"
+              [class.is-picked]="cell.key === pickedMonth"
+              [class.is-today]="cell.current"
+              [disabled]="cell.disabled"
+              [attr.aria-pressed]="cell.key === pickedMonth"
+              (click)="chooseMonth(cell)">
+        {{ cell.name }}
+      </button>
+    </div>
+
+    <ng-template #dayGrid>
+      <div class="dp-days">
+        <span class="dp-weekday" *ngFor="let name of weekdays" aria-hidden="true">{{ name }}</span>
+        <ng-container *ngFor="let cell of cells; trackBy: trackCell">
+          <span *ngIf="!cell.key"></span>
+          <button *ngIf="cell.key" type="button" class="dp-cell"
+                  [class.is-picked]="cell.key === pickedDay"
+                  [class.is-today]="cell.today"
+                  [disabled]="cell.disabled"
+                  [attr.aria-pressed]="cell.key === pickedDay"
+                  [attr.aria-current]="cell.today ? 'date' : null"
+                  (click)="chooseDay(cell)">
+            {{ cell.day }}
+          </button>
+        </ng-container>
+      </div>
+
+      <div class="dp-time" *ngIf="mode === 'datetime'">
+        <span>{{ 'datePicker.time' | translate }}</span>
+        <app-combobox class="dp-select dp-select--time compact" [searchable]="false"
+                      [options]="hourOptions" [value]="hour" (changed)="setHour($event)"
+                      [ariaLabel]="'datePicker.hour' | translate"></app-combobox>
+        <b aria-hidden="true">:</b>
+        <app-combobox class="dp-select dp-select--time compact" [searchable]="false"
+                      [options]="minuteOptions" [value]="minute" (changed)="setMinute($event)"
+                      [ariaLabel]="'datePicker.minute' | translate"></app-combobox>
+      </div>
+    </ng-template>
+
+    <footer class="dp-foot">
+      <button type="button" class="dp-link" (click)="goToday()">
+        {{ (mode === 'month' ? 'datePicker.thisMonth' : 'datePicker.today') | translate }}
+      </button>
+      <span class="dp-foot-end">
+        <button type="button" class="dp-link" (click)="clear()" *ngIf="value">
+          {{ 'datePicker.clear' | translate }}
+        </button>
+        <button type="button" class="dp-link dp-link--strong" (click)="close(true)" *ngIf="mode === 'datetime'">
+          {{ 'datePicker.done' | translate }}
+        </button>
+      </span>
+    </footer>
+
+  </div>
+</div>

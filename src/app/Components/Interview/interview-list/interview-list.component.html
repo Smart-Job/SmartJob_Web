@@ -39,15 +39,14 @@
                [attr.aria-label]="'iv.searchPlaceholder' | translate"/>
       </div>
 
-      <!-- Khoảng ngày hẹn. Ô ngày gốc của trình duyệt: tự có lịch chọn, bàn
-           phím và trình đọc màn hình dùng được. -->
+      <!-- Khoảng ngày hẹn, chọn bằng ô ngày dùng chung (hiện dd/MM/yyyy). -->
       <div class="flt-dates" role="group" [attr.aria-label]="'iv.dateRange' | translate">
         <span>{{ 'iv.dateFrom' | translate }}</span>
-        <input class="flt-input" type="date" [(ngModel)]="dateFrom" name="dateFrom" [attr.max]="dateTo || null"
-               (change)="onDates()" [attr.aria-label]="'filters.fromDate' | translate"/>
+        <app-date-picker class="dp-compact" [(ngModel)]="dateFrom" name="dateFrom" [max]="dateTo"
+                         (ngModelChange)="onDates()" [ariaLabel]="'filters.fromDate' | translate"></app-date-picker>
         <span>{{ 'filters.to' | translate }}</span>
-        <input class="flt-input" type="date" [(ngModel)]="dateTo" name="dateTo" [attr.min]="dateFrom || null"
-               (change)="onDates()" [attr.aria-label]="'filters.toDate' | translate"/>
+        <app-date-picker class="dp-compact" [(ngModel)]="dateTo" name="dateTo" [min]="dateFrom"
+                         (ngModelChange)="onDates()" [ariaLabel]="'filters.toDate' | translate"></app-date-picker>
       </div>
 
       <button type="submit" class="btn btn--primary">{{ 'iv.search' | translate }}</button>
@@ -277,11 +276,12 @@
 
             <div class="iv-slots">
               <div class="iv-slot" *ngFor="let slot of times; let i = index; trackBy: trackByIndex">
-                <label class="iv-f">
+                <div class="iv-f">
                   <span>{{ 'iv.slot' | translate: {n: i + 1} }}</span>
-                  <input type="datetime-local" [(ngModel)]="times[i]" [name]="'slot' + i"
-                         [min]="minTime" [disabled]="busy"/>
-                </label>
+                  <app-date-picker mode="datetime" [(ngModel)]="times[i]" [name]="'slot' + i"
+                                   [min]="minTime" [disabled]="busy"
+                                   [ariaLabel]="'iv.slot' | translate: {n: i + 1}"></app-date-picker>
+                </div>
                 <button type="button" class="iv-link" *ngIf="times.length > 1"
                         [disabled]="busy" (click)="dropTime(i)"
                         [attr.aria-label]="'iv.dropSlot' | translate: {n: i + 1}">{{ 'iv.drop' | translate }}</button>

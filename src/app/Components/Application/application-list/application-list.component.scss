@@ -95,7 +95,6 @@ $states: (
 
 // Mọi ô nhập của màn dùng chung một bộ khai báo, chỉ khác chỗ chừa cho biểu tượng.
 .ap-field input,
-.ap-f select,
 .ap-f textarea {
   display: block;
   width: 100%;
@@ -698,7 +697,12 @@ $states: (
     }
   }
 
-  select,
+  app-combobox {
+    --cb-pad-y: 10px;
+    --cb-pad-x: 14px;
+  }
+
+  app-combobox,
   textarea {
     margin-top: 5px;
   }

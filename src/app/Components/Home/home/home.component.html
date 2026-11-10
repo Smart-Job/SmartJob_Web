@@ -39,11 +39,9 @@
                 <path d="M10 17.5s6-5.1 6-9.2a6 6 0 0 0-12 0c0 4.1 6 9.2 6 9.2Z"/>
                 <circle cx="10" cy="8.2" r="2.3"/>
               </svg>
-              <select id="location" name="location" [(ngModel)]="location"
-                      [attr.aria-label]="'home.searchLocation' | translate">
-                <option value="">{{ 'home.searchLocation' | translate }}</option>
-                <option *ngFor="let province of provinces" [value]="province.code">{{ province.name }}</option>
-              </select>
+              <app-combobox class="bare" inputId="location" name="location" [(ngModel)]="location"
+                            [options]="locationOptions"
+                            [ariaLabel]="'home.searchLocation' | translate"></app-combobox>
             </div>
           </ng-container>
 

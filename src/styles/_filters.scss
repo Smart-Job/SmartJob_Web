@@ -115,8 +115,9 @@ $flt-label: #4A5A3C;
   }
 }
 
-select.flt-input {
-  cursor: pointer;
+// Ô chọn (app-combobox) trong vùng lọc: đủ rộng cho nhãn dài nhất.
+.flt-combo {
+  width: 168px;
 }
 
 .flt-check {
@@ -190,7 +191,7 @@ select.flt-input {
 
 @media (max-width: 620px) {
   .flt-row input[type='number'],
-  .flt-panel select.flt-input {
+  .flt-panel .flt-combo {
     flex: 1;
     width: auto;
     min-width: 0;

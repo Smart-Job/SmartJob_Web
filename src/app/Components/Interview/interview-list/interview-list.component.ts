@@ -40,6 +40,8 @@ import {ToastService} from '../../../Services/toastService';
 import {dayEndIso, dayStartIso} from '../../../Services/searchBody';
 import {roomUrl} from '../../../Services/videoRoom';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
+import {formatDate, formatDateTime, formatTime, toDateTimeKey, weekdayName} from '../../../Services/dateFormat';
 
 const PAGE_SIZE = 20;
 /** Số khung giờ nhiều nhất được chào trong một lần xin đổi giờ. */
@@ -56,7 +58,7 @@ type Panel = '' | 'decline' | 'time' | 'pull';
 @Component({
   selector: 'app-interview-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, DatePickerComponent],
   templateUrl: './interview-list.component.html',
   styleUrl: './interview-list.component.scss'
 })
@@ -666,12 +668,9 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     return index;
   }
 
-  /** Giờ sớm nhất ô datetime-local nhận, ở dạng chuỗi mà ô ấy hiểu. */
+  /** Giờ sớm nhất chọn được cho một khung, dạng 'yyyy-MM-ddTHH:mm' theo giờ máy. */
   get minTime(): string {
-    const at = new Date(this.now() + LEAD_MS);
-    const pad = (value: number) => String(value).padStart(2, '0');
-    return at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate())
-      + 'T' + pad(at.getHours()) + ':' + pad(at.getMinutes());
+    return toDateTimeKey(new Date(this.now() + LEAD_MS));
   }
 
   /**
@@ -970,24 +969,20 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString(this.locale(), {month: 'short'});
   }
 
-  /** Ngày đầy đủ, có thứ: "Thứ Ba, 21 tháng 10, 2026". */
+  /** Ngày đầy đủ, có thứ: "Thứ Ba, 21/10/2026". Phần ngày luôn dd/MM/yyyy. */
   fullDate(value: string | null): string {
     const at = this.parse(value);
-    return at ? at.toLocaleDateString(this.locale(), {
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-    }) : '';
+    return at ? weekdayName(at, this.translate.currentLang) + ', ' + formatDate(at) : '';
   }
 
+  /** HH:mm. */
   clock(value: string | null): string {
-    const at = this.parse(value);
-    return at ? at.toLocaleTimeString(this.locale(), {hour: '2-digit', minute: '2-digit'}) : '';
+    return formatTime(this.parse(value));
   }
 
+  /** dd/MM/yyyy HH:mm. */
   dateTime(value: string | null): string {
-    const at = this.parse(value);
-    return at ? at.toLocaleString(this.locale(), {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-    }) : '';
+    return formatDateTime(this.parse(value));
   }
 
   /** Giờ kết thúc: lấy endsAt nếu có, không thì cộng thời lượng vào giờ hẹn. */

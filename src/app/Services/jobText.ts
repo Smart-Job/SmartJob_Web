@@ -11,6 +11,7 @@
 
 import {TranslateService} from '@ngx-translate/core';
 import {Job} from '../Models/job';
+import {formatDate} from './dateFormat';
 
 const MS_PER_DAY = 86400000;
 
@@ -213,14 +214,7 @@ export class JobText {
   }
 
   dateText(value: string | null): string {
-    if (!value) {
-      return '';
-    }
-    const time = new Date(value);
-    if (Number.isNaN(time.getTime())) {
-      return '';
-    }
-    return time.toLocaleDateString(this.locale(), {day: '2-digit', month: '2-digit', year: 'numeric'});
+    return formatDate(value);
   }
 
   /** Số đếm viết theo cách của ngôn ngữ đang chọn. */
