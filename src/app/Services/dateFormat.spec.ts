@@ -1,5 +1,6 @@
 import {
-  formatDate, formatDateTime, formatMonthYear, formatTime, toDate, toDateKey, toDateTimeKey, toMonthKey, weekdayName
+  formatDate, formatDateTime, formatMonthYear, formatTime, toDate, toDateKey, toDateTimeKey, toMonthKey, weekdayName,
+  dateKeyInZone, formatDateTimeInZone, formatTimeInZone
 } from './dateFormat';
 
 describe('dateFormat — ngày hiện dd/MM/yyyy', () => {
@@ -49,5 +50,23 @@ describe('dateFormat — ngày hiện dd/MM/yyyy', () => {
     // 10/11/2026 là thứ Ba.
     expect(weekdayName('2026-11-10', 'en')).toBe('Tuesday');
     expect(weekdayName('', 'vi')).toBe('');
+  });
+});
+
+describe('dateFormat — giờ Việt Nam cố định cho chat', () => {
+
+  it('UTC đổi sang Asia/Ho_Chi_Minh (+7) bất kể giờ máy', () => {
+    expect(formatDateTimeInZone('2026-11-10T03:01:00Z')).toBe('10/11/2026 10:01');
+    expect(formatTimeInZone('2026-11-10T03:01:00Z')).toBe('10:01');
+  });
+
+  it('qua nửa đêm thì sang ngày hôm sau', () => {
+    expect(formatDateTimeInZone('2026-11-10T17:30:00Z')).toBe('11/11/2026 00:30');
+    expect(dateKeyInZone('2026-11-10T17:30:00Z')).toBe('2026-11-11');
+  });
+
+  it('giá trị hỏng thì trả chuỗi rỗng', () => {
+    expect(formatDateTimeInZone(null)).toBe('');
+    expect(formatDateTimeInZone('không phải ngày')).toBe('');
   });
 });

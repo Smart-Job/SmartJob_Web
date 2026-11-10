@@ -114,7 +114,7 @@
 
             <span class="iv-row-text">
               <b class="iv-row-title" [attr.id]="'iv-title-' + row.id">{{ roundName(row) }}</b>
-              <span class="iv-row-sub">{{ companyName(row) }} · {{ clock(row.scheduledAt) }} · {{ typeText(row) }}</span>
+              <span class="iv-row-sub">{{ companyName(row) }}<ng-container *ngIf="recruitRoundText(row) as batch"> · <span class="iv-batch">{{ batch }}</span></ng-container> · {{ clock(row.scheduledAt) }} · {{ typeText(row) }}</span>
             </span>
 
             <span class="iv-marks">
@@ -175,7 +175,9 @@
 
           <div class="iv-head-text">
             <h1>{{ roundName(row) }}</h1>
-            <p class="iv-co">{{ companyName(row) }}</p>
+            <!-- Đợt tuyển (recruitmentRound) đi cạnh tên công ty, tách khỏi tiêu
+                 đề — tiêu đề là vòng phỏng vấn (roundNo / roundTitle). -->
+            <p class="iv-co">{{ companyName(row) }}<ng-container *ngIf="recruitRoundText(row) as batch"> · <span class="iv-batch">{{ batch }}</span></ng-container></p>
             <p class="iv-links">
               <a *ngIf="row.post" [routerLink]="['/jobs', row.post.id]">{{ 'iv.seePost' | translate }}</a>
               <span aria-hidden="true" *ngIf="row.post"> · </span>

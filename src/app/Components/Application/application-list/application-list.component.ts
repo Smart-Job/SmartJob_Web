@@ -12,12 +12,14 @@
 
 import {CommonModule} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {Component, effect, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {Component, effect, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {map, Observable} from 'rxjs';
 import {
+  AiAssessment,
   Application,
   ApplicationFilter,
   ApplicationHistory,
@@ -30,6 +32,8 @@ import {ResponseBackend} from '../../../Models/response';
 import {ResumeSource, ResumeSourceFile, ResumeSummary, ResumeVersion, toResumeContent} from '../../../Models/resume';
 import {CvSourceFileComponent, isPdfFile} from '../../Cv/cv-source-file/cv-source-file.component';
 import {ApplicationService} from '../../../Services/applicationService';
+import {ChatService} from '../../../Services/chatService';
+import {ChatConversation} from '../../../Models/chat';
 import {LookupService} from '../../../Services/lookupService';
 import {NotificationHub} from '../../../Services/notificationHub';
 import {renderResume} from '../../../Services/resumeRenderer';
@@ -43,6 +47,9 @@ import {OfferCardComponent} from '../offer-card/offer-card.component';
 import {StatusTrackComponent} from '../status-track/status-track.component';
 import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
 import {formatDate, formatDateTime} from '../../../Services/dateFormat';
+import {isAiPending, PendingPoller} from '../../../Services/aiAssessment';
+import {AiBadgeComponent} from '../ai-badge/ai-badge.component';
+import {AiReviewComponent} from '../ai-review/ai-review.component';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -52,6 +59,14 @@ const PAGE_W = 794;
 const PAGE_H = 1123;
 /** Số CV tối đa nạp vào ô đổi CV — nhiều hơn thế thì ô chọn cũng không đọc nổi. */
 const RESUME_LIMIT = 50;
+/**
+ * Sau khi đổi CV, response có thể chưa kịp có aiAssessment (lượt chấm được xếp
+ * khi giao dịch lưu đơn xong). Chờ thêm chừng ấy lượt tải lại cho PENDING hiện
+ * ra; quá thì thôi — đơn không có lượt chấm nào thì không polling mãi.
+ */
+const AWAIT_AI_TICKS = 5;
+/** Một tham chiếu cố định, để ô AI không thấy "đầu vào mới" ở mỗi vòng kiểm tra. */
+const AI_PENDING: AiAssessment = {status: 'PENDING'};
 
 type SheetState = 'loading' | 'ready' | 'none';
 
@@ -86,11 +101,12 @@ interface SubmittedResume extends ResumeVersion {
   selector: 'app-application-list',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, RouterLink, MenuComponent, OfferCardComponent,
-    CvSourceFileComponent, StatusTrackComponent, DatePickerComponent, ComboboxComponent],
+    CvSourceFileComponent, StatusTrackComponent, DatePickerComponent, ComboboxComponent,
+    AiBadgeComponent, AiReviewComponent],
   templateUrl: './application-list.component.html',
   styleUrl: './application-list.component.scss'
 })
-export class ApplicationListComponent implements OnInit {
+export class ApplicationListComponent implements OnInit, OnDestroy {
 
   items: Application[] = [];
   selectedId: number = 0;
@@ -133,6 +149,11 @@ export class ApplicationListComponent implements OnInit {
   /** Tệp gốc của đơn nộp bằng CV tải lên. Đơn khác, kể cả đơn nộp trước đây, là null. */
   cvFile: ResumeSourceFile | null = null;
   cvFileFailed: boolean = false;
+  /**
+   * Snapshot CV của đơn đang mở, đúng bản AI đã chấm. Dùng để biết mỗi nhận
+   * xét (reviews[].key) nói về mục nào; KHÔNG dùng CV hiện tại trong tài khoản.
+   */
+  cvSnapshot: ResumeVersion | null = null;
   /** Tỉ lệ thu tờ A4 cho vừa bề ngang khung, đo bằng mã chứ không đặt cứng. */
   cvScale: number = 1;
   sheetHeight: number = 0;
@@ -176,7 +197,8 @@ export class ApplicationListComponent implements OnInit {
               private sanitizer: DomSanitizer,
               private toast: ToastService,
               private translate: TranslateService,
-              private hub: NotificationHub) {
+              private hub: NotificationHub,
+              private chat: ChatService) {
     // Nhà tuyển dụng gửi hoặc sửa đề nghị ở phía họ. Không nghe dòng realtime
     // thì người dùng ngồi trước một trang nói "đang chuẩn bị đề nghị" trong
     // lúc lời đề nghị đã nằm sẵn ở backend. Thông báo nào trỏ đúng đơn đang mở
@@ -195,6 +217,14 @@ export class ApplicationListComponent implements OnInit {
       this.refresh(this.selectedId);
     });
   }
+
+  // ---------- Chấm CV bằng AI ----------
+
+  /** Tải lại khi còn đơn đang chấm; xem PendingPoller. */
+  readonly aiPoller: PendingPoller = new PendingPoller(() => this.aiTick());
+  /** Vừa đổi CV: chờ lượt chấm mới hiện ra dù response chưa có aiAssessment. */
+  private awaitingAi: boolean = false;
+  private awaitTicks: number = 0;
 
   applicationService: ApplicationService = new ApplicationService(this.http);
   resumeService: ResumeService = new ResumeService(this.http);
@@ -225,6 +255,8 @@ export class ApplicationListComponent implements OnInit {
           return;
         }
         const first = this.selectedId === 0;
+        // Đơn khác: chuyện "vừa đổi CV" của đơn trước không còn liên quan.
+        this.awaitingAi = false;
         this.pick(next);
         if (!first) {
           window.scrollTo({top: 0, behavior: 'smooth'});
@@ -235,6 +267,10 @@ export class ApplicationListComponent implements OnInit {
 
     this.readFilters();
     this.search();
+  }
+
+  ngOnDestroy(): void {
+    this.aiPoller.stop();
   }
 
   /** Bộ lọc nằm trong đường dẫn: chia được cho người khác, quay lại được. */
@@ -328,19 +364,10 @@ export class ApplicationListComponent implements OnInit {
     this.failed = false;
     this.searched = this.keyword.trim();
     this.writeFilters();
+    // Danh sách mới: lượt tải lại của danh sách cũ (nếu đang bay) bỏ đi.
+    this.aiPoller.reset();
 
-    const filter: ApplicationFilter = {
-      page: this.page,
-      size: PAGE_SIZE,
-      keyword: this.searched,
-      // Mảng rỗng và null khác nhau với backend, nên không lọc thì gửi null
-      // (ApplicationService gọt hẳn trường null khỏi thân lệnh).
-      statuses: this.picked.length ? this.picked : null,
-      appliedFrom: dayStartIso(this.dateFrom),
-      appliedTo: dayEndIso(this.dateTo)
-    };
-
-    this.applicationService.searchApplications(filter).subscribe({
+    this.applicationService.searchApplications(this.listFilter()).subscribe({
       next: (response: ResponseBackend) => {
         if (token !== this.loadToken) {
           return;
@@ -354,6 +381,7 @@ export class ApplicationListComponent implements OnInit {
         this.items = page.items ?? [];
         this.totalPages = page.totalPages ?? 0;
         this.totalItems = page.totalItems ?? 0;
+        this.watchAi();
       },
       error: (error: HttpErrorResponse) => {
         if (token !== this.loadToken) {
@@ -363,6 +391,20 @@ export class ApplicationListComponent implements OnInit {
         this.fail(error.error?.message ?? this.translate.instant('common.systemError'));
       }
     });
+  }
+
+  /** Bộ lọc của lần tìm gần nhất (searched, không phải chữ đang gõ). */
+  private listFilter(): ApplicationFilter {
+    return {
+      page: this.page,
+      size: PAGE_SIZE,
+      keyword: this.searched,
+      // Mảng rỗng và null khác nhau với backend, nên không lọc thì gửi null
+      // (ApplicationService gọt hẳn trường null khỏi thân lệnh).
+      statuses: this.picked.length ? this.picked : null,
+      appliedFrom: dayStartIso(this.dateFrom),
+      appliedTo: dayEndIso(this.dateTo)
+    };
   }
 
   private fail(message: string): void {
@@ -433,6 +475,7 @@ export class ApplicationListComponent implements OnInit {
     this.loading = true;
     this.failed = false;
     this.closePanels();
+    this.aiPoller.reset();
 
     this.applicationService.getApplication(id).subscribe({
       next: (response: ResponseBackend) => {
@@ -448,6 +491,7 @@ export class ApplicationListComponent implements OnInit {
         this.detail = response.data as Application;
         this.detailFor = id;
         this.scheduleFit();
+        this.watchAi();
       },
       error: (error: HttpErrorResponse) => {
         if (id !== this.selectedId) {
@@ -460,6 +504,42 @@ export class ApplicationListComponent implements OnInit {
     });
 
     this.loadResume(id);
+  }
+
+  // ---------- Nhắn tin nhà tuyển dụng ----------
+
+  /** Đang mở hội thoại: khoá nút để không gửi hai lệnh. */
+  chatOpening: boolean = false;
+
+  /**
+   * Mở (hoặc lấy lại) hội thoại với nhà tuyển dụng từ CHÍNH đơn này, rồi sang
+   * màn Tin nhắn. Mỗi cặp ứng viên – nhà tuyển dụng chỉ có một hội thoại, nên
+   * bấm từ đơn khác của cùng công ty vẫn về đúng cuộc cũ.
+   */
+  openChat(): void {
+    const row = this.detail;
+    if (!row || this.chatOpening) {
+      return;
+    }
+    this.chatOpening = true;
+    this.chat.openFromApplication(row.id).subscribe({
+      next: (response: ResponseBackend) => {
+        this.chatOpening = false;
+        const conversation = response?.data as ChatConversation | undefined;
+        if (!response?.success || !conversation?.id) {
+          this.toast.error(response?.message || this.translate.instant('chat.openFailed'));
+          return;
+        }
+        this.chat.upsertConversation(conversation);
+        this.router.navigate(['/messages'], {queryParams: {c: conversation.id}});
+      },
+      error: (error: HttpErrorResponse) => {
+        this.chatOpening = false;
+        this.toast.error(error.status === 404
+          ? this.translate.instant('chat.openNotFound')
+          : (error.error?.message || this.translate.instant('chat.openFailed')));
+      }
+    });
   }
 
   /** Tải hỏng thì thử lại đúng thứ đang xem, chứ không quay về danh sách. */
@@ -481,6 +561,7 @@ export class ApplicationListComponent implements OnInit {
    */
   private loadResume(id: number): void {
     this.cvHtml = null;
+    this.cvSnapshot = null;
     this.cvState = 'loading';
     this.cvFile = null;
     this.cvFileFailed = false;
@@ -491,6 +572,7 @@ export class ApplicationListComponent implements OnInit {
           return;
         }
         const content = response.data as SubmittedResume;
+        this.cvSnapshot = response.success && content ? content : null;
         this.cvFile = response.success && content?.resumeSource === 'UPLOADED' && content.sourceFile?.filePath
           ? content.sourceFile
           : null;
@@ -629,6 +711,11 @@ export class ApplicationListComponent implements OnInit {
         }
         this.closePanels();
         this.toast.success(response.message);
+        // Backend xoá đánh giá cũ và chấm lại từ PENDING. pick() bỏ ngay bản
+        // đơn cũ (cùng reviews của nó) rồi đọc lại cả đơn lẫn snapshot CV, nên
+        // nhận xét của CV cũ không bao giờ bị ghép vào CV mới.
+        this.awaitingAi = true;
+        this.awaitTicks = 0;
         // Đổi CV làm version của đơn tăng lên, nên phải đọc lại cả đơn lẫn tờ CV.
         this.pick(row.id);
       },
@@ -728,10 +815,84 @@ export class ApplicationListComponent implements OnInit {
         this.withdrawOpen = this.withdrawOpen && row.canWithdraw;
         this.changeOpen = this.changeOpen && row.canChangeResume;
         this.scheduleFit();
+        this.watchAi();
       },
       error: () => {
       }
     });
+  }
+
+  // ---------- Chấm CV bằng AI: tải lại khi đang chấm ----------
+
+  /**
+   * Còn thứ đang chấm trên màn đang mở không. Danh sách: một hàng PENDING là
+   * đủ. Chi tiết: đơn PENDING, hoặc vừa đổi CV mà lượt chấm chưa kịp hiện ra.
+   */
+  get aiPending(): boolean {
+    if (!this.isDetail) {
+      return this.items.some(row => isAiPending(row.aiAssessment));
+    }
+    const ai = this.detail?.aiAssessment;
+    return !!this.detail && (isAiPending(ai) || (this.awaitingAi && !ai?.status));
+  }
+
+  /** Vừa đổi CV và lượt chấm mới chưa hiện ra: màn chi tiết nói "đang đánh giá". */
+  get aiShown(): AiAssessment | null {
+    const ai = this.detail?.aiAssessment;
+    if (ai?.status) {
+      return ai;
+    }
+    return this.awaitingAi ? AI_PENDING : null;
+  }
+
+  private watchAi(): void {
+    if (this.detail?.aiAssessment?.status) {
+      this.awaitingAi = false;
+    }
+    this.aiPoller.watch(this.aiPending);
+  }
+
+  /**
+   * Một lượt tải lại. Chỉ cập nhật phần chấm AI tại chỗ, không dựng lại màn:
+   * khung đang mở, chữ đang gõ và vị trí cuộn đều giữ nguyên.
+   */
+  private aiTick(): Observable<boolean> {
+    if (this.isDetail) {
+      const id = this.selectedId;
+      return this.applicationService.getApplication(id).pipe(map((response: ResponseBackend) => {
+        const fresh = response?.data as Application | undefined;
+        if (id === this.selectedId && this.detail?.id === id && response?.success && fresh) {
+          if (fresh.version !== this.detail.version) {
+            // Đơn đã đổi ở nơi khác trong lúc chờ: lấy cả bản mới như refresh().
+            this.detail = fresh;
+            this.withdrawOpen = this.withdrawOpen && fresh.canWithdraw;
+            this.changeOpen = this.changeOpen && fresh.canChangeResume;
+          } else {
+            this.detail.aiAssessment = fresh.aiAssessment;
+          }
+        }
+        if (this.detail?.aiAssessment?.status || ++this.awaitTicks >= AWAIT_AI_TICKS) {
+          this.awaitingAi = false;
+        }
+        return this.aiPending;
+      }));
+    }
+    const token = this.loadToken;
+    return this.applicationService.searchApplications(this.listFilter()).pipe(map((response: ResponseBackend) => {
+      if (token === this.loadToken && response?.success) {
+        const fresh = new Map<number, Application>();
+        for (const row of (response.data?.items ?? []) as Application[]) {
+          fresh.set(row.id, row);
+        }
+        for (const row of this.items) {
+          const next = fresh.get(row.id);
+          if (next) {
+            row.aiAssessment = next.aiAssessment;
+          }
+        }
+      }
+      return this.aiPending;
+    }));
   }
 
   // ---------- Lời đề nghị làm việc ----------
@@ -829,16 +990,13 @@ export class ApplicationListComponent implements OnInit {
   }
 
   /**
-   * Số đợt tuyển cần nêu trên hàng, 0 là khỏi nêu. Mọi đơn đều ở "Đợt 1" thì
-   * ghi ra chỉ thêm nhiễu; chỉ nêu khi tin đã mở lại hoặc danh sách có hai đơn
-   * cùng một tin, lúc đó người ta mới cần phân biệt đơn nào thuộc đợt nào.
+   * Số đợt tuyển nêu trên hàng ("Đợt 2"), 0 là khỏi nêu. Lấy thẳng
+   * recruitmentRound của đơn — có thì nêu, kể cả Đợt 1, để hàng danh sách khớp
+   * với màn chi tiết và màn lịch phỏng vấn. Không có thì không đoán.
    */
   roundOf(row: Application): number {
     const round = row.recruitmentRound ?? 0;
-    if (round > 1) {
-      return round;
-    }
-    return round && this.items.some(other => other.id !== row.id && other.postId === row.postId) ? round : 0;
+    return Number.isInteger(round) && round > 0 ? round : 0;
   }
 
   isVerified(row: Application): boolean {

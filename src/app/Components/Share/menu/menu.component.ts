@@ -9,6 +9,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {AGENT_CHAT_STORE_KEY} from '../../../app.constants';
 import {MenuItem} from '../../../Models/menu';
 import {User} from '../../../Models/user';
+import {ChatService} from '../../../Services/chatService';
 import {NotificationHub} from '../../../Services/notificationHub';
 import {TokenService} from '../../../Services/tokenService';
 import {toFileUrl} from '../../../Services/fileService';
@@ -38,6 +39,12 @@ export class MenuComponent {
       labelKey: 'menu.applications',
       link: '/applications',
       icon: 'M4 4.5h12v12H4Z M7 8.5h6 M7 11.5h6 M7 14.5h3'
+    },
+    {
+      labelKey: 'menu.messages',
+      link: '/messages',
+      icon: 'M3.5 4.5h13v9h-7l-4 3v-3h-2Z M7 8h6 M7 10.8h4',
+      badge: 'chat'
     },
     {
       labelKey: 'menu.interviews',
@@ -73,7 +80,17 @@ export class MenuComponent {
   // localStorage.
   user: User | null = this.tokenService.getUser();
 
-  constructor(private router: Router, private http: HttpClient, private hub: NotificationHub) {
+  constructor(private router: Router, private http: HttpClient, private hub: NotificationHub,
+              public chat: ChatService) {
+  }
+
+  /**
+   * Huy hiệu tin nhắn: số TIN chưa đọc (unreadMessages) của cả hộp thư, dùng
+   * thống nhất ở mọi chỗ. Quá 99 thì gọn lại.
+   */
+  get chatBadge(): string {
+    const count = this.chat.unreadMessages();
+    return count > 99 ? '99+' : String(count);
   }
 
   userService: UserService = new UserService(this.http);
@@ -160,6 +177,8 @@ export class MenuComponent {
     // Dong dong realtime va quen sach hop thu: trang se nap lai ngay sau day,
     // nhung ket noi dang mo thi phai tu bao no thoi di.
     this.hub.stop();
+    // Đóng socket chat và quên hộp thư của người vừa thoát.
+    this.chat.stop();
     // Hội thoại với trợ lý cũng là chuyện riêng: để lại trên một máy dùng chung
     // là người sau mở khung ra đọc được.
     try {

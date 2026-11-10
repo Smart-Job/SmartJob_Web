@@ -412,6 +412,12 @@ $states: (
   border-radius: 12px;
 }
 
+// Một dòng nhắc chung cho cả danh sách, thay vì lặp chữ "tham khảo" trên từng hàng.
+.ap-ai-ref {
+  padding: 0 12px;
+  margin-top: 12px;
+}
+
 .ap-pages {
   display: flex;
   gap: 10px;
@@ -471,6 +477,10 @@ $states: (
     width: 15px;
     height: 15px;
   }
+}
+
+.ap-chat {
+  margin-top: 14px;
 }
 
 .ap-head-text {

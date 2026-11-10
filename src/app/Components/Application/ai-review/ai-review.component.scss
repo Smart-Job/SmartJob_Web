@@ -1,0 +1,241 @@
+// Panel đánh giá CV bằng AI trên màn chi tiết đơn. Cùng khổ chữ và đường kẻ
+// với các khối .ap-block của màn đơn, để nó đọc như một phần của đơn chứ
+// không như một quảng cáo dán vào.
+
+@use '../../../../styles/tokens' as *;
+
+$label: #4A5A3C;
+
+:host {
+  display: block;
+  margin-top: 22px;
+}
+
+.ai-panel {
+  padding: 16px 18px 18px;
+  border: 1px solid $rule;
+  border-radius: 12px;
+}
+
+.ai-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  justify-content: space-between;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.ai-ref {
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: $label;
+  border: 1px solid $line-hover;
+  border-radius: 999px;
+}
+
+.ai-sum {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+
+.ai-score {
+  flex: 0 0 auto;
+  line-height: 1;
+  color: $brand-deep;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  span {
+    margin-left: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: $label;
+  }
+}
+
+.ai-sum-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-state {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-ai='PENDING'] .ai-state {
+  color: #B45309;
+}
+
+[data-ai='FAILED'] .ai-state {
+  color: #991B1B;
+}
+
+[data-ai='NONE'] .ai-state,
+[data-ai='UNAVAILABLE'] .ai-state {
+  color: $label;
+}
+
+.ai-pulse {
+  width: 7px;
+  height: 7px;
+  background-color: currentColor;
+  border-radius: 50%;
+  animation: ai-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ai-pulse {
+  50% {
+    opacity: .3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-pulse {
+    animation: none;
+  }
+}
+
+.ai-hint,
+.ai-when {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: $label;
+}
+
+.ai-when {
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-note {
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.ai-disclaimer {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: $label;
+}
+
+.ai-groups {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid $rule;
+
+  h4 {
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+.ai-group {
+  margin-top: 14px;
+
+  h5 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    color: $brand-deep;
+    text-transform: uppercase;
+
+    span {
+      margin-left: 4px;
+      font-weight: 600;
+      color: $label;
+    }
+  }
+
+  ul {
+    display: flex;
+    gap: 8px;
+    flex-direction: column;
+    margin-top: 8px;
+    list-style: none;
+  }
+}
+
+.ai-review {
+  padding: 11px 13px;
+  background-color: $paper;
+  border: 1px solid $line;
+  border-radius: 9px;
+
+  dl {
+    display: flex;
+    gap: 6px;
+    flex-direction: column;
+    margin-top: 6px;
+  }
+
+  dt {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: $label;
+  }
+
+  dd {
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: break-word;
+  }
+}
+
+.ai-review-head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+
+  b {
+    min-width: 0;
+    font-size: 13.5px;
+    overflow-wrap: break-word;
+  }
+}
+
+.ai-review-score {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: $brand-deep;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-target {
+  margin-top: 2px;
+  font-size: 12px;
+  color: $label;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 620px) {
+  .ai-panel {
+    padding: 14px 14px 16px;
+  }
+
+  .ai-score b {
+    font-size: 28px;
+  }
+}

@@ -1,0 +1,72 @@
+// Nhãn chấm CV trên hàng danh sách. Viền mảnh, không tô nền: nền màu là đặc
+// quyền của việc đang chờ người dùng làm, mà chấm CV thì người dùng không phải
+// làm gì cả.
+
+@use '../../../../styles/tokens' as *;
+
+$label: #4A5A3C;
+
+:host {
+  display: block;
+  min-width: 0;
+  margin-top: 6px;
+}
+
+.ai-badge {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: $label;
+}
+
+.ai-tag {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: $brand-deep;
+  border: 1px solid $line-hover;
+  border-radius: 4px;
+}
+
+.ai-label {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: $ink;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-ai='PENDING'] .ai-label {
+  color: #B45309;
+}
+
+[data-ai='FAILED'] .ai-label {
+  color: #991B1B;
+}
+
+[data-ai='NONE'] .ai-label,
+[data-ai='UNAVAILABLE'] .ai-label {
+  font-weight: 500;
+  color: $label;
+}
+
+.ai-note {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -122,6 +122,48 @@ export interface InterviewSummary {
 }
 
 /**
+ * Tiến trình CHẤM CV bằng AI. Độc lập với ApplicationStatus (tiến trình tuyển
+ * dụng): đơn FAILED vẫn là đơn hợp lệ, backend không từ chối hay chuyển trạng
+ * thái đơn theo điểm.
+ */
+export type AiStatus = 'PENDING' | 'COMPLETED' | 'UNAVAILABLE' | 'FAILED';
+
+/**
+ * Nhận xét một mục của CV đã nộp. key trỏ vào snapshot của
+ * GET /applications/{id}/resume (chỉ số mảng từ 0), ví dụ 'skills:0',
+ * 'profile:summary', 'sectionItems:0:1'.
+ *
+ * section là PROFILE | SKILL | EXPERIENCE | EDUCATION | PROJECT | CERTIFICATE
+ * | LANGUAGE | LINK, hoặc sectionCode của nhóm CV bổ sung.
+ */
+export interface CvReview {
+  key: string;
+  section: string;
+  title: string;
+  score?: number;
+  strengths?: string;
+  gaps?: string;
+  /**
+   * Gợi ý cải thiện. Kết quả chấm cũ có thể viết theo góc nhìn nhà tuyển dụng
+   * ("Hỏi ứng viên…"), nên nhãn hiển thị là "Điểm cần làm rõ / Gợi ý cải thiện".
+   */
+  suggestion?: string;
+}
+
+/**
+ * Kết quả chấm. Backend bỏ mọi trường null, nên đọc status trước rồi mới đọc
+ * phần còn lại. reviews CHỈ có ở applications/{id} và chỉ khi đã chấm xong.
+ */
+export interface AiAssessment {
+  status: AiStatus;
+  score?: number;
+  note?: string;
+  /** ISO-8601 UTC. */
+  scoredAt?: string;
+  reviews?: CvReview[];
+}
+
+/**
  * Một đơn ứng tuyển. applications/search và applications/{id} trả cùng kiểu này;
  * bản chi tiết có thêm histories và previousApplications.
  *
@@ -182,6 +224,12 @@ export interface Application {
 
   /** true khi đơn OFFER, offer đang SENT và chưa hết hạn. Chỉ ở API chi tiết. */
   canRespondOffer?: boolean;
+
+  /**
+   * Đánh giá CV bằng AI. Vắng mặt với đơn cũ chưa có lượt chấm, và có thể vắng
+   * ngay trong response của lệnh nộp/đổi CV (lượt chấm được xếp sau khi lưu).
+   */
+  aiAssessment?: AiAssessment;
 }
 
 /** Bộ lọc gửi lên applications/search. Trường nào không lọc thì để null. */

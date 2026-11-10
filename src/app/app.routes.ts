@@ -44,6 +44,12 @@ export const routes: Routes = [
       .then(m => m.ApplicationListComponent)
   },
   {
+    // Tin nhắn với nhà tuyển dụng. ?c=<mã hội thoại> mở thẳng một cuộc.
+    path: 'messages',
+    loadComponent: () => import('./Components/Chat/messages/messages.component')
+      .then(m => m.MessagesComponent)
+  },
+  {
     path: 'interviews',
     loadComponent: () => import('./Components/Interview/interview-list/interview-list.component')
       .then(m => m.InterviewListComponent)

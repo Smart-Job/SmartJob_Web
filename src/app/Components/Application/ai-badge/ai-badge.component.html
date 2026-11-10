@@ -1,0 +1,10 @@
+<span class="ai-badge" [attr.data-ai]="view">
+  <span class="ai-sr">{{ 'apps.ai.title' | translate }}:</span>
+  <b class="ai-tag" aria-hidden="true">AI</b>
+  <span class="ai-label">
+    <ng-container *ngIf="score !== null; else stateText">{{ 'apps.ai.scoreOf' | translate: {score: score} }}</ng-container>
+    <ng-template #stateText>{{ stateKey | translate }}</ng-template>
+  </span>
+  <!-- Chữ của AI chỉ đi qua nội suy: không bao giờ đổ vào innerHTML. -->
+  <span class="ai-note" *ngIf="note" [attr.title]="note">{{ note }}</span>
+</span>

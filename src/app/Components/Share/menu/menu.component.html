@@ -22,6 +22,8 @@
             <path [attr.d]="item.icon"/>
           </svg>
           <span>{{ item.labelKey | translate }}</span>
+          <span class="nav-badge" *ngIf="item.badge === 'chat' && loggedIn && chat.unreadMessages()"
+                [attr.aria-label]="'chat.unreadBadge' | translate: {count: chat.unreadMessages()}">{{ chatBadge }}</span>
         </a>
       </div>
     </div>
@@ -54,6 +56,19 @@
 
       <!-- Chuông chỉ có khi đã đăng nhập: hộp thư là của một người cụ thể. -->
       <app-notification-bell *ngIf="loggedIn"></app-notification-bell>
+
+      <!-- Tin nhắn với nhà tuyển dụng. Huy hiệu là số tin chưa đọc. -->
+      <a *ngIf="loggedIn" routerLink="/messages" class="header-chat"
+         [attr.aria-label]="chat.unreadMessages()
+           ? ('chat.openUnread' | translate: {count: chat.unreadMessages()})
+           : ('menu.messages' | translate)">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.5 4.5h13v9h-7l-4 3v-3h-2Z"/>
+          <path d="M7 8h6M7 10.8h4"/>
+        </svg>
+        <span class="nav-badge nav-badge--float" *ngIf="chat.unreadMessages()" aria-hidden="true">{{ chatBadge }}</span>
+      </a>
 
       <div class="user-menu" *ngIf="loggedIn">
         <button type="button" class="user-button" [class.open]="userOpen"

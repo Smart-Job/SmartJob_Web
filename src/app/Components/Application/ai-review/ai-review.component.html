@@ -1,0 +1,54 @@
+<section class="ai-panel" [attr.data-ai]="view" aria-labelledby="ai-review-title">
+  <header class="ai-head">
+    <h3 id="ai-review-title">{{ 'apps.ai.title' | translate }}</h3>
+    <span class="ai-ref">{{ 'apps.ai.reference' | translate }}</span>
+  </header>
+
+  <div class="ai-sum" aria-live="polite">
+    <p class="ai-score" *ngIf="score !== null">
+      <b>{{ score }}</b><span>/100</span>
+    </p>
+    <div class="ai-sum-text">
+      <p class="ai-state" *ngIf="score === null">
+        <i class="ai-pulse" *ngIf="view === 'PENDING'" aria-hidden="true"></i>{{ stateKey | translate }}
+      </p>
+      <p class="ai-hint" *ngIf="view === 'PENDING'">{{ 'apps.ai.pendingHint' | translate }}</p>
+      <p class="ai-hint" *ngIf="view === 'FAILED'">{{ 'apps.ai.failedHint' | translate }}</p>
+      <p class="ai-hint" *ngIf="view === 'UNAVAILABLE'">{{ 'apps.ai.unavailableHint' | translate }}</p>
+      <p class="ai-note" *ngIf="note">{{ note }}</p>
+      <p class="ai-when" *ngIf="scoredAt">{{ 'apps.ai.scoredAt' | translate: {at: scoredAt} }}</p>
+    </div>
+  </div>
+
+  <p class="ai-disclaimer">{{ 'apps.ai.disclaimer' | translate }}</p>
+
+  <div class="ai-groups" *ngIf="groups.length">
+    <h4>{{ 'apps.ai.reviewsTitle' | translate }}</h4>
+    <section class="ai-group" *ngFor="let group of groups">
+      <h5>{{ sectionText(group.section) }} <span>{{ group.rows.length }}</span></h5>
+      <ul>
+        <li class="ai-review" *ngFor="let row of group.rows">
+          <div class="ai-review-head">
+            <b>{{ row.review.title || sectionText(group.section) }}</b>
+            <span class="ai-review-score" *ngIf="row.score !== null">{{ 'apps.ai.scoreOf' | translate: {score: row.score} }}</span>
+          </div>
+          <p class="ai-target" *ngIf="row.target">{{ 'apps.ai.inCv' | translate: {item: row.target} }}</p>
+          <dl>
+            <div *ngIf="row.review.strengths">
+              <dt>{{ 'apps.ai.strengths' | translate }}</dt>
+              <dd>{{ row.review.strengths }}</dd>
+            </div>
+            <div *ngIf="row.review.gaps">
+              <dt>{{ 'apps.ai.gaps' | translate }}</dt>
+              <dd>{{ row.review.gaps }}</dd>
+            </div>
+            <div *ngIf="row.review.suggestion">
+              <dt>{{ 'apps.ai.suggestion' | translate }}</dt>
+              <dd>{{ row.review.suggestion }}</dd>
+            </div>
+          </dl>
+        </li>
+      </ul>
+    </section>
+  </div>
+</section>

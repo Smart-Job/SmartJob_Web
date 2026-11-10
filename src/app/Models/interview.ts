@@ -121,6 +121,13 @@ export interface InterviewFeedback {
 export interface Interview {
   id: number;
   applicationId: number;
+  /**
+   * Đợt tuyển của tin mà đơn thuộc về ("Đợt 2"), đánh số từ 1. KHÁC roundNo:
+   * roundNo là vòng phỏng vấn của hồ sơ. Vắng với dữ liệu cũ; không bao giờ
+   * suy đợt từ ngày phỏng vấn.
+   */
+  recruitmentRound?: number;
+  /** Vòng phỏng vấn thứ mấy của hồ sơ này, không phải đợt tuyển. */
   roundNo: number;
   roundTitle: string | null;
   type: InterviewType;

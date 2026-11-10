@@ -412,6 +412,13 @@ $stop-fg: #991B1B;
   font-variant-numeric: tabular-nums;
 }
 
+// Đợt tuyển của tin (recruitmentRound): đậm hơn chữ phụ một nhịp để không lẫn
+// với giờ hẹn, nhưng không thành viên màu — viên màu là trạng thái buổi.
+.iv-batch {
+  font-weight: 600;
+  color: $ink;
+}
+
 .iv-marks {
   display: flex;
   flex: 0 0 auto;

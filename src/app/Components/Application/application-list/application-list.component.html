@@ -109,6 +109,8 @@
             <span class="ap-row-text">
               <b class="ap-row-title" [attr.id]="'app-title-' + row.id">{{ row.postTitle }}</b>
               <span class="ap-row-co">{{ companyName(row) }}<ng-container *ngIf="roundOf(row)"> · {{ 'apps.recruitRound' | translate: {no: roundOf(row)} }}</ng-container></span>
+              <!-- Chấm CV bằng AI: một dòng riêng, khác hẳn viên trạng thái tuyển dụng bên phải. -->
+              <app-ai-badge [assessment]="row.aiAssessment"></app-ai-badge>
             </span>
 
             <!-- Năm chấm cho biết đơn đã đi xa tới đâu mà không phải mở ra.
@@ -131,6 +133,8 @@
                [attr.aria-labelledby]="'app-title-' + row.id"></a>
           </li>
         </ul>
+
+        <p class="ap-hint ap-ai-ref">{{ 'apps.ai.listDisclaimer' | translate }}</p>
 
         <nav class="ap-pages" *ngIf="totalPages > 1" [attr.aria-label]="'apps.pagesLabel' | translate">
           <button type="button" class="ap-step" [disabled]="page === 0" (click)="goPage(page - 1)">
@@ -182,6 +186,13 @@
 
           <span class="ap-pill" [attr.data-s]="row.status"><i aria-hidden="true"></i>{{ statusText(row.status) }}</span>
         </header>
+
+        <!-- Nhắn tin nhà tuyển dụng: mở hoặc lấy lại hội thoại từ chính đơn này. -->
+        <div class="ap-chat">
+          <button type="button" class="btn btn--primary" [disabled]="chatOpening" (click)="openChat()">
+            {{ (chatOpening ? 'chat.opening' : 'chat.openEmployer') | translate }}
+          </button>
+        </div>
 
         <!-- Vạch tiến trình: thứ duy nhất trả lời câu hỏi "đơn của tôi đang ở
              đâu". Đơn bị từ chối hoặc tự rút thì vạch dừng lại tại bước cuối
@@ -279,6 +290,11 @@
             </div>
           </dl>
         </section>
+
+        <!-- Đánh giá CV bằng AI, đứng ngay trên tờ CV mà nó chấm. Tờ CV nằm
+             trong iframe sandbox nên không gắn được nhận xét vào bên trong;
+             panel gom theo nhóm và ghi rõ mục nào của bản đã nộp. -->
+        <app-ai-review [assessment]="aiShown" [snapshot]="cvSnapshot"></app-ai-review>
 
         <!-- CV đã nộp. Đây là bản chụp lúc nộp, sửa CV sau đó không đổi bản này. -->
         <section class="ap-block ap-cv">

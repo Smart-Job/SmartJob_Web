@@ -79,7 +79,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   );
 };
 
-function refreshAccessToken(http: HttpClient): Observable<string> {
+/**
+ * Làm mới access token, gộp mọi lời gọi đồng thời vào một lệnh duy nhất.
+ * Xuất ra để ChatService dùng chung đúng luồng này khi socket chat báo
+ * TOKEN_EXPIRED — không tự gọi refresh-token lần thứ hai song song.
+ */
+export function refreshAccessToken(http: HttpClient): Observable<string> {
   if (refreshInFlight) {
     return refreshInFlight;
   }

@@ -1,0 +1,211 @@
+<app-menu></app-menu>
+
+<main class="ms-page work">
+
+  <div class="ms-guest" *ngIf="isGuest">
+    <p>{{ 'chat.guest' | translate }}</p>
+    <button type="button" class="ms-btn ms-btn--primary" (click)="goLogin()">{{ 'menu.login' | translate }}</button>
+  </div>
+
+  <div class="ms-shell" *ngIf="!isGuest" [class.has-active]="activeId()">
+
+    <!-- ---------- Danh sách cuộc trò chuyện ---------- -->
+    <aside class="ms-list" [attr.aria-label]="'chat.listLabel' | translate">
+      <header class="ms-list-head">
+        <h1>{{ 'chat.title' | translate }}</h1>
+        <span class="ms-count" *ngIf="chat.unreadMessages()">
+          {{ 'chat.unreadBadge' | translate: {count: chat.unreadMessages()} }}
+        </span>
+      </header>
+
+      <!-- Mất kết nối thì nói khẽ, không che nội dung. -->
+      <div class="ms-conn" role="status"
+           *ngIf="chat.connection() === 'reconnecting' || chat.connection() === 'stopped'"
+           [class.ms-conn--stop]="chat.connection() === 'stopped'">
+        <i aria-hidden="true"></i>
+        <span>
+          {{ (chat.connection() === 'stopped' && chat.stopReason()
+               ? 'chat.conn.' + chat.stopReason()
+               : 'chat.conn.reconnecting') | translate }}
+        </span>
+        <button type="button" class="ms-link"
+                *ngIf="chat.connection() === 'stopped' && chat.stopReason() === 'tooMany'"
+                (click)="chat.reconnectNow()">{{ 'chat.reconnect' | translate }}</button>
+        <button type="button" class="ms-link"
+                *ngIf="chat.connection() === 'stopped' && (chat.stopReason() === 'auth' || chat.stopReason() === 'session')"
+                (click)="goLogin()">{{ 'menu.login' | translate }}</button>
+      </div>
+
+      <div class="ms-note ms-note--warn" role="alert" *ngIf="chat.inboxError() && chat.conversations().length">
+        <span>{{ 'chat.inboxStale' | translate }}</span>
+        <button type="button" class="ms-link" (click)="chat.reloadInbox()">{{ 'chat.retry' | translate }}</button>
+      </div>
+
+      <div class="ms-state" *ngIf="chat.inboxState() === 'loading' && !chat.conversations().length">
+        <span class="ms-ghost" *ngFor="let g of [0, 1, 2, 3]" aria-hidden="true"></span>
+        <span class="ms-sr">{{ 'common.loading' | translate }}</span>
+      </div>
+
+      <div class="ms-state ms-state--text" role="alert"
+           *ngIf="chat.inboxState() === 'error' && !chat.conversations().length">
+        <p>{{ 'chat.inboxError' | translate }}</p>
+        <button type="button" class="ms-btn ms-btn--primary" (click)="chat.reloadInbox()">{{ 'chat.retry' | translate }}</button>
+      </div>
+
+      <div class="ms-state ms-state--text"
+           *ngIf="chat.inboxState() === 'ready' && !chat.conversations().length">
+        <p>{{ 'chat.empty' | translate }}</p>
+        <a class="ms-btn ms-btn--primary" routerLink="/applications">{{ 'chat.toApplications' | translate }}</a>
+      </div>
+
+      <ul class="ms-rows" *ngIf="chat.conversations().length">
+        <li *ngFor="let row of chat.conversations(); trackBy: trackRow">
+          <button type="button" class="ms-row" [attr.data-conv]="row.id"
+                  [class.active]="row.id === activeId()"
+                  [class.unread]="row.unreadCount > 0"
+                  [attr.aria-current]="row.id === activeId() ? 'true' : null"
+                  (click)="select(row)">
+            <span class="ms-avatar" aria-hidden="true">
+              {{ initials(row) }}
+              <i class="ms-dot" *ngIf="chat.isOnline(row)"></i>
+            </span>
+            <span class="ms-row-main">
+              <span class="ms-row-top">
+                <b class="ms-row-name">{{ title(row) }}</b>
+                <time class="ms-row-time" [attr.datetime]="row.updatedAt"
+                      [attr.title]="timeText(row.updatedAt)">{{ rowTime(row.updatedAt) }}</time>
+              </span>
+              <span class="ms-row-peer" *ngIf="subtitle(row)">
+                {{ subtitle(row) }}
+                <span class="ms-sr">· {{ (chat.isOnline(row) ? 'chat.online' : 'chat.offline') | translate }}</span>
+              </span>
+              <span class="ms-row-bottom">
+                <span class="ms-row-last">
+                  <ng-container *ngIf="row.lastMessage as last; else noLast">
+                    <ng-container *ngIf="isMine(last)">{{ 'chat.you' | translate }} </ng-container>{{ lastText(row) }}
+                  </ng-container>
+                  <ng-template #noLast><em>{{ 'chat.noLastMessage' | translate }}</em></ng-template>
+                </span>
+                <span class="ms-badge" *ngIf="row.unreadCount"
+                      [attr.aria-label]="'chat.unreadRow' | translate: {count: row.unreadCount}">{{ unreadText(row.unreadCount) }}</span>
+              </span>
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <button type="button" class="ms-more" *ngIf="chat.inboxHasMore()" (click)="chat.loadMoreInbox()">
+        {{ 'chat.loadMoreInbox' | translate }}
+      </button>
+    </aside>
+
+    <!-- ---------- Khung tin ---------- -->
+    <section class="ms-thread" *ngIf="activeId(); else pickOne"
+             [attr.aria-label]="'chat.threadLabel' | translate: {name: title(active)}">
+      <header class="ms-thread-head">
+        <button type="button" class="ms-back" (click)="back()" [attr.aria-label]="'chat.back' | translate">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 5-5 5 5 5"/>
+          </svg>
+        </button>
+        <div class="ms-thread-id">
+          <h2 #threadTitle tabindex="-1">{{ title(active) }}</h2>
+          <p>
+            <ng-container *ngIf="subtitle(active)">{{ subtitle(active) }} · </ng-container>
+            <span class="ms-presence" [class.on]="chat.isOnline(active)">
+              <i aria-hidden="true"></i>{{ (chat.isOnline(active) ? 'chat.online' : 'chat.offline') | translate }}
+            </span>
+          </p>
+        </div>
+      </header>
+
+      <ng-container *ngIf="chat.thread(activeId()) as thread">
+
+        <div class="ms-note ms-note--warn" role="alert" *ngIf="thread.syncError">
+          <span>{{ 'chat.syncError' | translate }}</span>
+          <button type="button" class="ms-link" (click)="retrySync()">{{ 'chat.retry' | translate }}</button>
+        </div>
+
+        <div class="ms-scroll" #scroller (scroll)="onScroll()" tabindex="0"
+             [attr.aria-label]="'chat.threadLabel' | translate: {name: title(active)}">
+
+          <div class="ms-state ms-state--text" *ngIf="thread.state === 'loading' || thread.state === 'idle'">
+            <p>{{ 'chat.loading' | translate }}</p>
+          </div>
+
+          <div class="ms-state ms-state--text" role="alert" *ngIf="thread.state === 'error'">
+            <p>{{ 'chat.historyError' | translate }}</p>
+            <button type="button" class="ms-btn ms-btn--primary" (click)="retryThread()">{{ 'chat.retry' | translate }}</button>
+          </div>
+
+          <ng-container *ngIf="thread.state === 'ready'">
+            <div class="ms-older" *ngIf="thread.hasMoreBefore || thread.olderError">
+              <span *ngIf="thread.loadingOlder">{{ 'chat.olderLoading' | translate }}</span>
+              <ng-container *ngIf="!thread.loadingOlder">
+                <span *ngIf="thread.olderError">{{ 'chat.olderError' | translate }}</span>
+                <button type="button" class="ms-link" (click)="loadOlder()">
+                  {{ (thread.olderError ? 'chat.retry' : 'chat.older') | translate }}
+                </button>
+              </ng-container>
+            </div>
+
+            <p class="ms-state ms-state--text" *ngIf="!thread.messages.length">{{ 'chat.noMessages' | translate }}</p>
+
+            <ol class="ms-messages">
+              <li *ngFor="let m of thread.messages; let i = index; trackBy: trackMessage"
+                  class="ms-msg" [class.mine]="isMine(m)" [attr.data-status]="m.status">
+                <!-- Nội dung luôn đi qua text binding: tin nhắn là chữ, không bao giờ là HTML. -->
+                <div class="ms-bubble">{{ m.content }}</div>
+                <div class="ms-meta">
+                  <time [attr.datetime]="m.createdAt">{{ timeText(m.createdAt) }}</time>
+                  <ng-container *ngIf="isMine(m)">
+                    <span *ngIf="m.status === 'pending'">· {{ 'chat.sending' | translate }}</span>
+                    <span class="ms-seen" *ngIf="m.status === 'sent' && isLastMine(i)">
+                      · {{ (isSeen(m) ? 'chat.read' : 'chat.sent') | translate }}
+                    </span>
+                  </ng-container>
+                </div>
+                <div class="ms-fail" *ngIf="m.status === 'failed' || m.status === 'rejected'" role="alert">
+                  <span>{{ m.status === 'failed' ? ('chat.failed' | translate) : m.error }}</span>
+                  <button type="button" class="ms-link" *ngIf="m.status === 'failed'" (click)="retry(m)">
+                    {{ 'chat.retrySend' | translate }}
+                  </button>
+                  <button type="button" class="ms-link" (click)="discard(m)">{{ 'chat.discard' | translate }}</button>
+                </div>
+              </li>
+            </ol>
+          </ng-container>
+        </div>
+
+        <!-- Tin mới của đối tác được đọc lên, không cướp focus. -->
+        <div class="ms-sr" aria-live="polite" aria-atomic="true">{{ announce }}</div>
+
+        <form class="ms-composer" (ngSubmit)="submit()">
+          <label class="ms-sr" for="ms-input">{{ 'chat.composerLabel' | translate }}</label>
+          <textarea id="ms-input" #composer name="draft" rows="2"
+                    [(ngModel)]="draft" [attr.maxlength]="max"
+                    [placeholder]="'chat.placeholder' | translate"
+                    [attr.aria-describedby]="'ms-counter'"
+                    [attr.aria-invalid]="tooLong"
+                    [disabled]="thread.state !== 'ready'"
+                    (keydown)="onComposerKey($event)"></textarea>
+          <div class="ms-compose-foot">
+            <span id="ms-counter" class="ms-counter" [class.over]="tooLong">
+              {{ tooLong ? ('chat.tooLong' | translate: {max: max}) : ('chat.counter' | translate: {count: draft.length, max: max}) }}
+            </span>
+            <button type="submit" class="ms-btn ms-btn--primary" [disabled]="!canSend">
+              {{ 'chat.send' | translate }}
+            </button>
+          </div>
+        </form>
+      </ng-container>
+    </section>
+
+    <ng-template #pickOne>
+      <section class="ms-thread ms-thread--empty">
+        <p>{{ 'chat.pick' | translate }}</p>
+      </section>
+    </ng-template>
+  </div>
+</main>

@@ -239,6 +239,55 @@ $sans: "Be Vietnam Pro", "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans
   align-items: center;
 }
 
+.header-chat {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: $ink;
+  border-radius: 50%;
+  transition: background-color .15s;
+
+  svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  &:hover {
+    background-color: $tint;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 3px;
+  }
+}
+
+// Số tin chưa đọc, cùng dáng huy hiệu của chuông thông báo.
+.nav-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 17px;
+  color: #fff;
+  text-align: center;
+  background-color: $brand-dark;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-badge--float {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  margin: 0;
+  box-shadow: 0 0 0 2px #fff;
+}
+
 .header-login {
   padding: 9px 18px;
   font-size: 14px;

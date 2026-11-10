@@ -94,3 +94,74 @@ export function weekdayName(value: string | Date | null | undefined, lang: strin
 export function appLocale(lang: string | undefined): string {
   return (lang ?? '').startsWith('en') ? 'en-GB' : 'vi-VN';
 }
+
+// ---------- Theo một múi giờ cố định ----------
+//
+// Mấy hàm trên đọc giờ theo MÁY người dùng. Chat cần giờ Việt Nam bất kể máy
+// đặt múi giờ nào: hai bên nói chuyện phải thấy cùng một mốc "09:15".
+
+/** Múi giờ hiển thị của chat. */
+export const APP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+interface ZoneParts {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+}
+
+const zoneFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function zoneParts(value: string | Date | null | undefined, timeZone: string): ZoneParts | null {
+  const at = toDate(value);
+  if (!at) {
+    return null;
+  }
+  let formatter = zoneFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    });
+    zoneFormatters.set(timeZone, formatter);
+  }
+  const parts: Record<string, string> = {};
+  for (const part of formatter.formatToParts(at)) {
+    parts[part.type] = part.value;
+  }
+  return {
+    year: parts['year'],
+    month: parts['month'],
+    day: parts['day'],
+    // Vài trình duyệt cũ in nửa đêm là "24".
+    hour: parts['hour'] === '24' ? '00' : parts['hour'],
+    minute: parts['minute']
+  };
+}
+
+/** dd/MM/yyyy HH:mm theo múi giờ cho trước (mặc định giờ Việt Nam). */
+export function formatDateTimeInZone(value: string | Date | null | undefined,
+                                     timeZone: string = APP_TIME_ZONE): string {
+  const p = zoneParts(value, timeZone);
+  return p ? `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}` : '';
+}
+
+/** HH:mm theo múi giờ cho trước. */
+export function formatTimeInZone(value: string | Date | null | undefined,
+                                 timeZone: string = APP_TIME_ZONE): string {
+  const p = zoneParts(value, timeZone);
+  return p ? `${p.hour}:${p.minute}` : '';
+}
+
+/** Khoá 'yyyy-MM-dd' theo múi giờ cho trước, để so "cùng ngày". */
+export function dateKeyInZone(value: string | Date | null | undefined,
+                              timeZone: string = APP_TIME_ZONE): string {
+  const p = zoneParts(value, timeZone);
+  return p ? `${p.year}-${p.month}-${p.day}` : '';
+}

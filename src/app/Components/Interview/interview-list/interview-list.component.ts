@@ -949,6 +949,19 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     return row.roundTitle || this.translate.instant('iv.round', {round: row.roundNo || 1});
   }
 
+  /**
+   * Nhãn đợt tuyển ("Đợt 2") lấy thẳng từ recruitmentRound của buổi, rỗng khi
+   * backend không trả. KHÁC roundNo (vòng phỏng vấn của hồ sơ), và không bao
+   * giờ suy ra từ ngày phỏng vấn. Ứng viên không có API liệt kê đợt của một
+   * tin, nên ở đây chỉ có nhãn, không có ô lọc theo đợt.
+   */
+  recruitRoundText(row: Interview): string {
+    const round = row.recruitmentRound;
+    return typeof round === 'number' && Number.isInteger(round) && round > 0
+      ? this.translate.instant('iv.recruitRound', {no: round})
+      : '';
+  }
+
   statusText(status: string | null): string {
     return status ? this.text('iv.status.' + status, status) : '';
   }
