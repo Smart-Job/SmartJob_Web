@@ -106,4 +106,8 @@ export const routes: Routes = [
   },
 
   {path: '', redirectTo: '/home', pathMatch: 'full'},
+
+  // Địa chỉ lạ (kể cả /index.html, bookmark cũ, link gõ sai): đưa về trang
+  // đầu thay vì để Angular báo NG04002 và bỏ trang trắng.
+  {path: '**', redirectTo: '/home'},
 ];
