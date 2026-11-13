@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "SmartJob — Tìm việc làm",
+  "short_name": "SmartJob",
+  "description": "Tìm việc, quản lý CV, hồ sơ ứng tuyển và lịch phỏng vấn.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#4D7C0F",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {"src": "assets/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
