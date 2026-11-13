@@ -1,0 +1,26 @@
+<aside class="ib" role="region" [attr.aria-label]="'pwa.banner.title' | translate">
+  <img class="ib-icon" src="assets/pwa/icon-192.png" alt="" width="44" height="44"/>
+  <div class="ib-text">
+    <strong>{{ 'pwa.banner.title' | translate }}</strong>
+    <span>{{ 'pwa.banner.text' | translate }}</span>
+  </div>
+  <button type="button" class="ib-cta" (click)="onInstall()">
+    {{ (install.canPrompt() ? 'pwa.banner.install' : 'pwa.banner.howTo') | translate }}
+  </button>
+  <button type="button" class="ib-close" (click)="dismiss()"
+          [attr.aria-label]="'pwa.banner.dismiss' | translate">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" aria-hidden="true">
+      <path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>
+    </svg>
+  </button>
+</aside>
+
+<dialog #guide class="ib-guide" aria-labelledby="ib-guide-title" (click)="onGuideClick($event)">
+  <div class="ib-guide-body">
+    <h2 id="ib-guide-title">{{ 'pwa.ios.title' | translate }}</h2>
+    <app-install-steps platform="ios"></app-install-steps>
+    <p class="ib-guide-note">{{ 'pwa.ios.note' | translate }}</p>
+    <button type="button" class="ib-cta ib-cta--wide" (click)="closeGuide()">{{ 'pwa.ios.close' | translate }}</button>
+  </div>
+</dialog>

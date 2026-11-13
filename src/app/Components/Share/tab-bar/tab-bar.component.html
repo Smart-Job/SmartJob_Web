@@ -1,0 +1,22 @@
+@if (shown) {
+  <nav class="tb" [attr.aria-label]="'pwa.tabs.label' | translate">
+    @for (tab of tabs; track tab.key) {
+      <a class="tb-item" [routerLink]="linkOf(tab)"
+         routerLinkActive="active" ariaCurrentWhenActive="page">
+        <span class="tb-icon">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path [attr.d]="tab.icon"/>
+          </svg>
+          @if (tab.badge && loggedIn && chat.unreadMessages()) {
+            <span class="tb-badge" aria-hidden="true">{{ badge }}</span>
+          }
+        </span>
+        <span class="tb-label">{{ 'pwa.tabs.' + tab.key | translate }}</span>
+        @if (tab.badge && loggedIn && chat.unreadMessages()) {
+          <span class="tb-sr">{{ 'chat.unreadBadge' | translate: {count: chat.unreadMessages()} }}</span>
+        }
+      </a>
+    }
+  </nav>
+}

@@ -105,6 +105,13 @@ export const routes: Routes = [
       .then(m => m.ProfileComponent)
   },
 
+  {
+    // Hướng dẫn cài SmartJob như ứng dụng (PWA). Cố ý KHÔNG có liên kết nào
+    // trên web trỏ tới đây: đường dẫn này để gửi tay hoặc in thành mã QR.
+    path: 'cai-dat-ung-dung',
+    loadComponent: () => import('./Components/Install/install-page/install-page.component')
+      .then(m => m.InstallPageComponent)
+  },
   {path: '', redirectTo: '/home', pathMatch: 'full'},
 
   // Địa chỉ lạ (kể cả /index.html, bookmark cũ, link gõ sai): đưa về trang

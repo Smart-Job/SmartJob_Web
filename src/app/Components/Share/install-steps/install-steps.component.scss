@@ -1,0 +1,45 @@
+@use '../../../../styles/tokens' as *;
+
+.is-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  li {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 14px;
+    align-items: center;
+    font-size: 15px;
+    line-height: 1.45;
+    color: $ink;
+  }
+}
+
+.is-glyph {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #007AFF; // xanh của nút hệ thống iOS, để người dùng nhận ra đúng nút
+  background-color: #fff;
+  border: 1px solid $rule;
+  border-radius: 10px;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.is-glyph--text {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.is-steps--other .is-glyph {
+  color: $brand-deep;
+}

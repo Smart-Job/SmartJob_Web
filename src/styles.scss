@@ -3,6 +3,9 @@
 @use 'styles/tokens' as *;
 // Bộ lọc phụ của các màn danh sách; xem lý do nằm ở đây trong chính tệp đó.
 @use 'styles/filters';
+// Giao diện riêng của bản ứng dụng đã cài. Mọi luật trong đó treo dưới
+// html.is-standalone, nên tab trình duyệt thường không bị ảnh hưởng.
+@use 'styles/standalone';
 
 // Chữ gốc của tài liệu là chữ của hệ thống thiết kế. Trước đây chỗ này để
 // Times New Roman nên mọi màn phải tự khai lại sans-serif, và chỗ nào quên là

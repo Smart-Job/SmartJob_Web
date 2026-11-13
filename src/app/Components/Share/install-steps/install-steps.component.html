@@ -1,0 +1,48 @@
+<ol class="is-steps" [class.is-steps--other]="platform !== 'ios'">
+  @if (platform === 'ios') {
+    <li>
+      <span class="is-glyph" aria-hidden="true">
+        <!-- Nút Chia sẻ của Safari: ô vuông hở đầu, mũi tên đi lên. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.5 9.5H6.8a1.3 1.3 0 0 0-1.3 1.3v8.4a1.3 1.3 0 0 0 1.3 1.3h10.4a1.3 1.3 0 0 0 1.3-1.3v-8.4a1.3 1.3 0 0 0-1.3-1.3h-1.7"/>
+          <path d="M12 14.5V3.5M8.5 7 12 3.5 15.5 7"/>
+        </svg>
+      </span>
+      <span>{{ 'pwa.ios.step1' | translate }}</span>
+    </li>
+    <li>
+      <span class="is-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="3.5"/>
+          <path d="M12 8.5v7M8.5 12h7"/>
+        </svg>
+      </span>
+      <span>{{ 'pwa.ios.step2' | translate }}</span>
+    </li>
+    <li>
+      <span class="is-glyph is-glyph--text" aria-hidden="true">{{ 'pwa.ios.addWord' | translate }}</span>
+      <span>{{ 'pwa.ios.step3' | translate }}</span>
+    </li>
+  } @else {
+    <li>
+      <span class="is-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/>
+        </svg>
+      </span>
+      <span>{{ 'pwa.other.step1' | translate }}</span>
+    </li>
+    <li>
+      <span class="is-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="2.5" width="10" height="19" rx="2.5"/>
+          <path d="M12 8v6M9 11h6"/>
+        </svg>
+      </span>
+      <span>{{ 'pwa.other.step2' | translate }}</span>
+    </li>
+  }
+</ol>

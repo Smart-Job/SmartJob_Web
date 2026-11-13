@@ -14,3 +14,19 @@
 @defer (when assistantOpen) {
   <app-assistant [open]="assistantOpen" (closed)="assistantOpen = false"></app-assistant>
 }
+
+<!-- Thanh tab đáy màn hình: CHỈ khi chạy như ứng dụng đã cài. Tab trình duyệt
+     thường không dựng gì ở đây, kể cả không tải mã của nó. -->
+@if (install.standalone()) {
+  @defer {
+    <app-tab-bar></app-tab-bar>
+  }
+}
+
+<!-- Dải mời cài ứng dụng: chỉ trên trình duyệt di động, chưa cài, chưa bị tắt.
+     Nổi ở đáy (position: fixed), không đẩy bố cục trang. -->
+@if (install.showBanner()) {
+  @defer {
+    <app-install-banner></app-install-banner>
+  }
+}

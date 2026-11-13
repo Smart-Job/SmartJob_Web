@@ -3,14 +3,18 @@ import {NavigationEnd, Router, RouterModule} from '@angular/router';
 import {filter} from 'rxjs';
 import {AssistantComponent} from './Components/Assistant/assistant/assistant.component';
 import {MascotComponent} from './Components/Share/mascot/mascot.component';
+import {InstallBannerComponent} from './Components/Share/install-banner/install-banner.component';
+import {TabBarComponent} from './Components/Share/tab-bar/tab-bar.component';
 import {ToastComponent} from './Components/Share/toast/toast.component';
 import {ChatService} from './Services/chatService';
+import {InstallService} from './Services/installService';
 import {LanguageService} from './Services/languageService';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterModule, ToastComponent, MascotComponent, AssistantComponent],
+  imports: [RouterModule, ToastComponent, MascotComponent, AssistantComponent, TabBarComponent,
+    InstallBannerComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
@@ -23,6 +27,7 @@ export class AppComponent {
 
   constructor(private languageService: LanguageService,
               private chat: ChatService,
+              public install: InstallService,
               router: Router) {
     this.languageService.init();
     // Chat sống ở cấp ứng dụng: mở ngay khi đã đăng nhập sẵn, và khớp lại sau

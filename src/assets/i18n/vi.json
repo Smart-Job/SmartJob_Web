@@ -549,7 +549,7 @@
     "next": "Sau"
   },
   "jobs": {
-    "title": "Tìm việc làm",
+    "title": "Danh sách việc làm",
     "found": "{{count}} tin tuyển dụng",
     "searchPlaceholder": "Chức danh, kỹ năng hoặc công ty...",
     "search": "Tìm",
@@ -1059,6 +1059,52 @@
       "account": "Tài khoản không còn dùng được tính năng trò chuyện.",
       "tooMany": "Bạn đang mở quá nhiều tab trò chuyện. Đóng bớt rồi bấm kết nối lại.",
       "session": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để nhận tin mới."
+    }
+  },
+  "pwa": {
+    "tabs": {
+      "label": "Điều hướng chính",
+      "home": "Trang chủ",
+      "jobs": "Việc làm",
+      "applications": "Hồ sơ",
+      "messages": "Tin nhắn",
+      "profile": "Tài khoản"
+    },
+    "banner": {
+      "title": "Cài ứng dụng SmartJob",
+      "text": "Mở nhanh từ màn hình chính.",
+      "install": "Cài đặt",
+      "howTo": "Cách cài",
+      "dismiss": "Đóng, không mời cài nữa"
+    },
+    "ios": {
+      "title": "Thêm SmartJob vào màn hình chính",
+      "step1": "Chạm nút Chia sẻ trên thanh công cụ của Safari.",
+      "step2": "Kéo xuống và chọn \"Thêm vào MH chính\".",
+      "addWord": "Thêm",
+      "step3": "Chạm \"Thêm\" ở góc trên bên phải.",
+      "note": "Xong rồi mở SmartJob từ biểu tượng trên màn hình chính.",
+      "close": "Đã hiểu"
+    },
+    "other": {
+      "title": "Cài SmartJob từ trình duyệt",
+      "step1": "Mở menu của trình duyệt (nút ba chấm).",
+      "step2": "Chọn \"Cài đặt ứng dụng\" hoặc \"Thêm vào màn hình chính\"."
+    },
+    "page": {
+      "title": "Cài SmartJob như một ứng dụng",
+      "lead": "Không cần kho ứng dụng, gần như không tốn dung lượng, và mỗi lần mở luôn là bản mới nhất.",
+      "point1": "Mở thẳng từ màn hình chính, không phải gõ địa chỉ.",
+      "point2": "Toàn màn hình, thanh điều hướng ở đáy cho dễ bấm bằng một tay.",
+      "point3": "Tin nhắn và lịch phỏng vấn ngay trong tầm tay.",
+      "installButton": "Cài đặt ngay",
+      "installedDone": "Đã cài xong. Mở SmartJob từ màn hình chính nhé.",
+      "inApp": "Bạn đang dùng SmartJob dạng ứng dụng.",
+      "back": "Về trang chủ",
+      "desktopHint": "Trên máy tính, Chrome và Edge cũng cài được: bấm biểu tượng cài đặt ở cuối thanh địa chỉ. Muốn dùng trên điện thoại thì quét mã bên cạnh.",
+      "qrTitle": "Mở trên điện thoại",
+      "qrText": "Quét mã bằng camera điện thoại để mở SmartJob, rồi làm theo hướng dẫn cài đặt.",
+      "qrAlt": "Mã QR dẫn tới {{url}}"
     }
   }
 }

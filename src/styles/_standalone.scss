@@ -1,0 +1,284 @@
+// Giao diện riêng của BẢN ỨNG DỤNG ĐÃ CÀI (PWA, display-mode: standalone).
+//
+// QUY TẮC CỨNG: mọi luật trong tệp này đều bắt đầu bằng `html.is-standalone`.
+// Class đó chỉ được gắn ở src/pwa.ts → applyDisplayMode() khi trang chạy như
+// ứng dụng đã cài, nên trong tab trình duyệt thường (máy tính lẫn điện thoại)
+// không luật nào ở đây khớp và web giữ nguyên từng điểm ảnh. Đừng viết luật
+// nào ra ngoài khối dưới đây.
+//
+// Viết ở style toàn cục chứ không rải vào từng component vì hai lẽ: gom một chỗ
+// thì dễ soát lại quy tắc trên, và không đẩy bảng kiểu của các màn lớn qua
+// ngưỡng 14 kB/component. `html.is-standalone .x` (0,2,1) thắng `.x[_ngcontent]`
+// (0,2,0) của style component, nên không cần !important.
+
+@use 'tokens' as *;
+
+$tap: 44px;
+
+html.is-standalone {
+  // Chiều cao thanh tab (không tính thanh home). _tab-bar dùng chung biến này.
+  --sj-tabbar-h: 58px;
+  // Khoảng đáy phải chừa: 0 khi thanh tab ẩn (đăng nhập, đang mở hội thoại...).
+  --sj-tabbar-space: env(safe-area-inset-bottom, 0px);
+  // Chiều cao thanh đầu trang gọn của bản app (xem .site-header bên dưới).
+  --sj-header-h: calc(56px + env(safe-area-inset-top, 0px));
+
+  -webkit-tap-highlight-color: transparent;
+  // Không cho chữ tự phình khi xoay ngang trên iOS.
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  // Thanh tab chỉ có trên màn hẹp; cửa sổ ứng dụng trên máy tính giữ menu trên.
+  @media (max-width: 820px) {
+    &.sj-tabs {
+      --sj-tabbar-space: calc(var(--sj-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  body {
+    // Kéo quá đầu/cuối trang không làm cả "ứng dụng" nảy như một trang web.
+    overscroll-behavior-y: none;
+  }
+
+  app-root {
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: var(--sj-tabbar-space);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+
+  // Chân trang web (liên kết khám phá, mạng xã hội, bản quyền) không có chỗ
+  // trong một ứng dụng: điều hướng đã nằm ở thanh tab.
+  app-end-page {
+    display: none;
+  }
+
+  // Jobi đứng trên thanh tab, nhỏ lại một chút để không che nội dung.
+  app-mascot {
+    bottom: calc(12px + var(--sj-tabbar-space));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    transform: scale(.8);
+    transform-origin: 100% 100%;
+  }
+
+  // Đang mở một cuộc trò chuyện: Jobi sẽ đứng đè lên nút Gửi, nên lui hẳn.
+  &:has(.ms-shell.has-active) app-mascot {
+    display: none;
+  }
+
+  // Khung trợ lý trên điện thoại: chừa tai thỏ và thanh home.
+  @media (max-width: 620px) {
+    .ag-panel {
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  // Thông báo nổi không chui xuống dưới tai thỏ.
+  .toast-stack {
+    top: calc(var(--sj-header-h) + 10px);
+  }
+
+  // ---------- Thanh đầu trang ----------
+
+  .site-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  @media (max-width: 820px) {
+    // Một hàng duy nhất: menu, logo, rồi cụm nút. Ô tìm kiếm chung và nút tin
+    // nhắn đã có ở thanh tab (Việc làm, Tin nhắn) nên bỏ khỏi đầu trang.
+    .header-inner {
+      flex-wrap: nowrap;
+      gap: 4px;
+      min-height: 56px;
+      padding: 6px 8px;
+    }
+
+    .header-find,
+    .header-chat {
+      display: none;
+    }
+
+    .nav-toggle {
+      width: $tap;
+      height: $tap;
+      place-items: center;
+      align-items: center;
+      justify-content: center;
+
+      &::after {
+        inset: 0;
+      }
+    }
+
+    .brand {
+      padding: 7px 0;
+
+      img {
+        height: 28px;
+      }
+    }
+
+    // Màn hẹp (≤380px) đã đăng nhập: đầu trang phải chứa menu, logo, đổi ngôn
+    // ngữ, chuông và ảnh đại diện trên một hàng — logo chữ nhường chỗ cho biểu
+    // tượng ứng dụng, đúng cái người dùng vừa bấm ở màn hình chính.
+    @media (max-width: 380px) {
+      .brand {
+        padding: 7px 8px;
+      }
+
+      .brand img {
+        width: 28px;
+        content: url('/assets/logo/smartjob-icon.svg');
+      }
+    }
+
+    .input-toggle {
+      width: $tap;
+      height: $tap;
+      right: 2px;
+    }
+
+    // Chưa đăng nhập: tab Tài khoản đã dẫn tới màn đăng nhập, nên đầu trang
+    // không cần thêm một nút Đăng nhập chiếm nửa hàng.
+    &.sj-tabs .header-login {
+      display: none;
+    }
+
+    .header-actions {
+      gap: 2px;
+      margin-left: auto;
+    }
+
+    .nb-button,
+    .user-button {
+      display: grid;
+      place-items: center;
+      width: $tap;
+      height: $tap;
+    }
+
+    .header-login {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 16px;
+      margin-left: 4px;
+    }
+
+    // Đổi ngôn ngữ: bỏ lá cờ, giữ chữ VI / EN, nút đủ cao để bấm bằng ngón cái.
+    .language-switcher .flag {
+      display: none;
+    }
+
+    .language-button {
+      justify-content: center;
+      min-width: $tap;
+      min-height: 38px;
+      padding: 0 9px;
+      font-size: 13px;
+    }
+
+    .nav-panel,
+    .user-panel {
+      max-height: calc(100dvh - var(--sj-header-h) - var(--sj-tabbar-space) - 16px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .nav-panel-item,
+    .user-item {
+      min-height: $tap;
+    }
+  }
+
+  // ---------- Điện thoại: chữ, ô nhập, vùng bấm ----------
+
+  @media (max-width: 820px) {
+    // iOS phóng to cả trang khi chạm vào ô nhập chữ dưới 16px — trong một
+    // ứng dụng đó là cú giật khó chịu nhất.
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+
+    button,
+    a,
+    [role='button'] {
+      touch-action: manipulation;
+    }
+
+    // Nút và ô nhập đủ cao cho ngón cái (44px, theo HIG của Apple).
+    .btn,
+    .dp-trigger,
+    .cb-input,
+    .ms-btn,
+    .ms-composer textarea {
+      min-height: $tap;
+    }
+
+    .cs-field input,
+    .work input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
+      min-height: $tap;
+    }
+
+    .flt-more,
+    .biz-button,
+    .section-more,
+    .jb-back {
+      min-height: $tap;
+    }
+
+    // Chữ phụ dưới 12px khó đọc trên điện thoại cầm tay.
+    .jb-row-when,
+    .jb-verified,
+    .ms-row-time,
+    .ms-seen,
+    .ms-counter,
+    .ms-meta time,
+    .work .tag {
+      font-size: 12px;
+    }
+
+    // Dải trạng thái (Đã nộp, Đang xem, Phỏng vấn...): một hàng vuốt ngang
+    // thay vì ba bốn hàng chip đẩy danh sách xuống dưới màn hình.
+    .ap-tabs,
+    .iv-tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .ap-tab,
+    .iv-tab {
+      flex: none;
+      min-height: $tap;
+      padding-inline: 15px;
+      font-size: 13.5px;
+    }
+  }
+
+  // ---------- Tin nhắn: trọn chiều cao, co theo bàn phím ----------
+
+  @media (max-width: 760px) {
+    .ms-shell {
+      grid-template-columns: minmax(0, 1fr);
+      // --sj-vvh: chiều cao vùng nhìn thấy (src/pwa.ts), co lại khi bàn phím
+      // mở — kể cả trên iOS, nơi 100dvh không đổi theo bàn phím.
+      height: calc(var(--sj-vvh, 100dvh) - var(--sj-header-h) - var(--sj-tabbar-space));
+      min-height: 0;
+    }
+
+    .ms-back {
+      width: $tap;
+      height: $tap;
+    }
+  }
+}

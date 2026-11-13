@@ -549,7 +549,7 @@
     "next": "Next"
   },
   "jobs": {
-    "title": "Find jobs",
+    "title": "Job listings",
     "found": "{{count}} job posts",
     "searchPlaceholder": "Job title, skill or company...",
     "search": "Search",
@@ -1059,6 +1059,52 @@
       "account": "This account can no longer use chat.",
       "tooMany": "Too many chat tabs are open. Close some and press reconnect.",
       "session": "Your session has expired. Log in again to receive new messages."
+    }
+  },
+  "pwa": {
+    "tabs": {
+      "label": "Main navigation",
+      "home": "Home",
+      "jobs": "Jobs",
+      "applications": "Applied",
+      "messages": "Messages",
+      "profile": "Account"
+    },
+    "banner": {
+      "title": "Install the SmartJob app",
+      "text": "Open it from your home screen.",
+      "install": "Install",
+      "howTo": "How to",
+      "dismiss": "Close and don't ask again"
+    },
+    "ios": {
+      "title": "Add SmartJob to your Home Screen",
+      "step1": "Tap the Share button in Safari's toolbar.",
+      "step2": "Scroll down and choose \"Add to Home Screen\".",
+      "addWord": "Add",
+      "step3": "Tap \"Add\" in the top-right corner.",
+      "note": "Then open SmartJob from its icon on your Home Screen.",
+      "close": "Got it"
+    },
+    "other": {
+      "title": "Install SmartJob from your browser",
+      "step1": "Open your browser's menu (the three-dot button).",
+      "step2": "Choose \"Install app\" or \"Add to Home screen\"."
+    },
+    "page": {
+      "title": "Install SmartJob as an app",
+      "lead": "No app store, almost no storage, and every launch is the latest version.",
+      "point1": "Open it straight from your home screen, no typing addresses.",
+      "point2": "Full screen, with navigation at the bottom for one-handed use.",
+      "point3": "Messages and interview schedules always within reach.",
+      "installButton": "Install now",
+      "installedDone": "Installed. Open SmartJob from your home screen.",
+      "inApp": "You are using SmartJob as an app.",
+      "back": "Back to home",
+      "desktopHint": "On a computer, Chrome and Edge can install it too: click the install icon at the end of the address bar. To use it on your phone, scan the code.",
+      "qrTitle": "Open on your phone",
+      "qrText": "Scan the code with your phone's camera to open SmartJob, then follow the install steps.",
+      "qrAlt": "QR code linking to {{url}}"
     }
   }
 }

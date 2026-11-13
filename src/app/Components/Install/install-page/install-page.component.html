@@ -1,0 +1,62 @@
+<app-menu></app-menu>
+
+<main class="ip-page work">
+  <div class="ip-wrap">
+    <section class="ip-main">
+      <img class="ip-icon" src="assets/pwa/icon-192.png" alt="" width="72" height="72"/>
+      <h1>{{ 'pwa.page.title' | translate }}</h1>
+      <p class="ip-lead">{{ 'pwa.page.lead' | translate }}</p>
+
+      <ul class="ip-points">
+        <li>{{ 'pwa.page.point1' | translate }}</li>
+        <li>{{ 'pwa.page.point2' | translate }}</li>
+        <li>{{ 'pwa.page.point3' | translate }}</li>
+      </ul>
+
+      <div class="ip-action" aria-live="polite">
+        @if (justInstalled()) {
+          <p class="ip-done">{{ 'pwa.page.installedDone' | translate }}</p>
+        } @else {
+          @switch (mode()) {
+            @case ('app') {
+              <p class="ip-done">{{ 'pwa.page.inApp' | translate }}</p>
+              <a class="ip-btn ip-btn--ghost" routerLink="/home">{{ 'pwa.page.back' | translate }}</a>
+            }
+            @case ('prompt') {
+              <button type="button" class="ip-btn" [disabled]="busy()" (click)="onInstall()">
+                {{ 'pwa.page.installButton' | translate }}
+              </button>
+            }
+            @case ('ios') {
+              <h2>{{ 'pwa.ios.title' | translate }}</h2>
+              <app-install-steps platform="ios"></app-install-steps>
+              <p class="ip-note">{{ 'pwa.ios.note' | translate }}</p>
+            }
+            @case ('other') {
+              <h2>{{ 'pwa.other.title' | translate }}</h2>
+              <app-install-steps platform="other"></app-install-steps>
+            }
+            @default {
+              <p class="ip-note">{{ 'pwa.page.desktopHint' | translate }}</p>
+            }
+          }
+        }
+      </div>
+    </section>
+
+    @if (!install.mobile) {
+      <aside class="ip-qr">
+        <h2>{{ 'pwa.page.qrTitle' | translate }}</h2>
+        <p>{{ 'pwa.page.qrText' | translate }}</p>
+        <svg class="ip-qr-code" role="img" [attr.viewBox]="'0 0 ' + qrSize + ' ' + qrSize"
+             shape-rendering="crispEdges" [attr.aria-label]="'pwa.page.qrAlt' | translate: {url: siteUrl}">
+          <rect [attr.width]="qrSize" [attr.height]="qrSize" fill="#fff"/>
+          <path [attr.d]="qrPath" fill="#12190B"/>
+        </svg>
+        <code class="ip-url">{{ siteUrl }}</code>
+      </aside>
+    }
+  </div>
+</main>
+
+<app-end-page></app-end-page>
