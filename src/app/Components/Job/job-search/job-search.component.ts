@@ -18,7 +18,7 @@ import {Province, Ward} from '../../../Models/address';
 import {HomeCategory} from '../../../Models/home';
 import {Job, JobFilter, JobSalaryMode, JobSort} from '../../../Models/job';
 import {Lookup, LookupType} from '../../../Models/lookup';
-import {ResponseBackend} from '../../../Models/response';
+import {ResponseBackend, SpringPage} from '../../../Models/response';
 import {ResumeSummary} from '../../../Models/resume';
 import {AddressService} from '../../../Services/addressService';
 import {HomeService} from '../../../Services/homeService';
@@ -29,6 +29,8 @@ import {TokenService} from '../../../Services/tokenService';
 import {ToastService} from '../../../Services/toastService';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {ComboboxComponent, ComboOption} from '../../Share/combobox/combobox.component';
+import {recallListQuery, saveListQuery} from '../../../Services/listFilters';
+import {resumeComboOptions} from '../../../Services/resumeOptions';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -188,7 +190,7 @@ export class JobSearchComponent implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
     if (id) {
       this.isDetail = true;
-      this.backQuery = this.recallFilters();
+      this.backQuery = recallListQuery(LIST_QUERY_KEY);
 
       // NHƯNG /jobs/1 sang /jobs/2 là CÙNG một route: Angular dùng lại đúng
       // thành phần này và ngOnInit không chạy lần nữa. Đọc ảnh chụp một lần
@@ -262,14 +264,6 @@ export class JobSearchComponent implements OnInit {
     this.moreOpen = this.moreCount > 0;
     if (this.provinceCode) {
       this.loadWards();
-    }
-  }
-
-  private recallFilters(): Params {
-    try {
-      return JSON.parse(sessionStorage.getItem(LIST_QUERY_KEY) ?? '{}') as Params;
-    } catch {
-      return {};
     }
   }
 
@@ -386,8 +380,7 @@ export class JobSearchComponent implements OnInit {
 
   /** CV để nộp: giá trị là id dạng SỐ, như [ngValue] của ô chọn cũ. */
   get resumeOptions(): ComboOption[] {
-    const primary = this.translate.instant('cvList.primary');
-    return this.myResumes.map(cv => ({value: cv.id, label: cv.title + (cv.primary ? ' · ' + primary : '')}));
+    return resumeComboOptions(this.myResumes, this.translate.instant('cvList.primary'));
   }
 
   /** Đã nhập khoảng lương hay tiền tệ chưa — khi đó mới hỏi có giữ tin thoả thuận không. */
@@ -464,7 +457,7 @@ export class JobSearchComponent implements OnInit {
         }
         // Phần data ở đây là Page thô của Spring, không phải envelope items của
         // các API khác trong dự án.
-        const page = response.data ?? {};
+        const page = (response.data ?? {}) as Partial<SpringPage<Job>>;
         this.jobs = this.featuredFirst(page.content ?? []);
         this.totalPages = page.totalPages ?? 0;
         this.totalJobs = page.totalElements ?? 0;
@@ -775,11 +768,7 @@ export class JobSearchComponent implements OnInit {
       params['page'] = this.page + 1;
     }
     this.backQuery = params;
-    try {
-      sessionStorage.setItem(LIST_QUERY_KEY, JSON.stringify(params));
-    } catch {
-      // Trình duyệt chặn lưu trữ thì đường về mất bộ lọc, không hỏng gì thêm.
-    }
+    saveListQuery(LIST_QUERY_KEY, params);
     this.router.navigate([], {relativeTo: this.route, queryParams: params, replaceUrl: true});
   }
 

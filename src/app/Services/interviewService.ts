@@ -9,43 +9,30 @@ import {Observable} from 'rxjs';
 import {API_URL} from '../app.constants';
 import {InterviewFilter} from '../Models/interview';
 import {ResponseBackend} from '../Models/response';
-import {buildHeaders} from './apiHeader';
+import {authHeaders} from './apiHeader';
 import {compactBody} from './searchBody';
-import {TokenService} from './tokenService';
 
 export class InterviewService {
   constructor(private http: HttpClient) {
   }
 
-  apiUrl: string | undefined;
-  idToken: string | undefined;
-  tokenService: TokenService = new TokenService();
-
   searchInterviews(filter: InterviewFilter): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/search';
-    this.idToken = this.tokenService.getToken();
     // Trường rỗng không gửi: "" ở from/to là lỗi 400, không phải "không lọc".
-    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'interviews/search', compactBody(filter), {headers: authHeaders()});
   }
 
   getInterview(id: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/' + id;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'interviews/' + id, {headers: authHeaders()});
   }
 
   /** Nhận lời. Không có thân yêu cầu, nhưng vẫn phải gửi một thân rỗng. */
   confirm(id: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/' + id + '/confirm';
-    this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, {}, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'interviews/' + id + '/confirm', {}, {headers: authHeaders()});
   }
 
   /** Từ chối. Khác rút đơn ứng tuyển: ở đây lý do là bắt buộc. */
   decline(id: number, reason: string): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/' + id + '/decline';
-    this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, {reason: reason}, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'interviews/' + id + '/decline', {reason: reason}, {headers: authHeaders()});
   }
 
   /**
@@ -55,17 +42,13 @@ export class InterviewService {
    * gửi": backend chặn lần gửi đầu nếu thấy trùng, gửi lại với cờ này thì qua.
    */
   askReschedule(id: number, times: string[], reason: string, force: boolean): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/' + id + '/reschedule-request';
-    this.idToken = this.tokenService.getToken();
     const body = {proposedTimes: times, reason: reason, confirmConflict: force};
-    return this.http.post<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'interviews/' + id + '/reschedule-request', body, {headers: authHeaders()});
   }
 
   /** Rút lời xin đổi giờ đang chờ trả lời. */
   pullReschedule(id: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/' + id + '/reschedule-request/withdraw';
-    this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, {}, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'interviews/' + id + '/reschedule-request/withdraw', {}, {headers: authHeaders()});
   }
 
   /**
@@ -76,8 +59,6 @@ export class InterviewService {
    * là một hành động được chấm công, không phải mở một liên kết.
    */
   join(id: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'interviews/' + id + '/join';
-    this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, {}, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'interviews/' + id + '/join', {}, {headers: authHeaders()});
   }
 }

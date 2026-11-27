@@ -5,6 +5,7 @@ import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Component, OnInit} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {FileUpload} from '../../../Models/file';
 import {ResponseBackend} from '../../../Models/response';
 import {Profile} from '../../../Models/user';
 import {FileService, toFileUrl} from '../../../Services/fileService';
@@ -13,6 +14,7 @@ import {ProfilePatch, UserService} from '../../../Services/userService';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {formatDate, toDateKey} from '../../../Services/dateFormat';
 import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
+import {nameInitials} from '../../../Services/nameInitials';
 
 const MIN_PASSWORD = 8;
 const MAX_NAME = 100;
@@ -176,13 +178,14 @@ export class ProfileComponent implements OnInit {
     this.fileService.upload(file, 'avatar').subscribe({
       next: (response: ResponseBackend) => {
         this.uploadingAvatar = false;
-        const id = (response.data as any)?.id;
+        const upload = response.data as Partial<FileUpload> | null;
+        const id = upload?.id;
         if (!response.success || typeof id !== 'number') {
           this.toast.error(response.message || this.translate.instant('profile.avatarFailed'));
           return;
         }
         this.pickedAvatarId = id;
-        this.pickedAvatarUrl = toFileUrl((response.data as any)?.filePath ?? '');
+        this.pickedAvatarUrl = toFileUrl(upload?.filePath ?? '');
       },
       error: (error: HttpErrorResponse) => {
         this.uploadingAvatar = false;
@@ -265,13 +268,7 @@ export class ProfileComponent implements OnInit {
   }
 
   get initials(): string {
-    const parts = (this.profile?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.profile?.fullName ?? '');
   }
 
   get passwordError(): string {
@@ -322,8 +319,8 @@ export class ProfileComponent implements OnInit {
   }
 
   /** Nhận cả `data` phẳng lẫn `data.user` để khỏi phụ thuộc backend chốt kiểu nào. */
-  private readProfile(data: any): Profile | null {
-    const info = data?.user ?? data;
+  private readProfile(data: unknown): Profile | null {
+    const info = (data as {user?: unknown} | null)?.user ?? data;
     return info && typeof info === 'object' ? info as Profile : null;
   }
 }

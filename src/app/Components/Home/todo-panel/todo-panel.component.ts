@@ -26,13 +26,14 @@ import {catchError, forkJoin, map, Observable, of, Subscription, switchMap} from
 
 import {Application} from '../../../Models/application';
 import {Interview} from '../../../Models/interview';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {ApplicationService} from '../../../Services/applicationService';
 import {InterviewService} from '../../../Services/interviewService';
 import {offerLeftKey} from '../../../Services/offerCountdown';
 import {formatDateTime, weekdayName} from '../../../Services/dateFormat';
 import {buildTodo, TodoItem} from '../../../Services/todoItems';
 import {TokenService} from '../../../Services/tokenService';
+import {applicationStatusText} from '../../../Services/applicationTrack';
 
 /** Số lời đề nghị đọc chi tiết nhiều nhất: mỗi cái là một lệnh gọi riêng. */
 const OFFER_LIMIT = 5;
@@ -129,7 +130,8 @@ export class TodoPanelComponent implements OnInit, OnDestroy {
   }
 
   private pageItems<T>(response: ResponseBackend): T[] {
-    return response.success && Array.isArray(response.data?.items) ? response.data.items as T[] : [];
+    const items = (response.data as Partial<PagedItems<T>> | null)?.items;
+    return response.success && Array.isArray(items) ? items : [];
   }
 
   // ---------- Đổi dữ liệu thành chữ ----------
@@ -165,12 +167,7 @@ export class TodoPanelComponent implements OnInit, OnDestroy {
   }
 
   statusText(status: string | null | undefined): string {
-    if (!status) {
-      return '';
-    }
-    const key = 'apps.status.' + status;
-    const text = this.translate.instant(key);
-    return text === key ? status : text;
+    return applicationStatusText(this.translate, status);
   }
 
   trackItem(_: number, item: TodoItem): string {

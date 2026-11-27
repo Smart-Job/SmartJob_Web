@@ -203,13 +203,10 @@ export class CreateCvComponent implements OnInit {
       next: (response: ResponseBackend) => {
         if (response.success) {
           assign(Array.isArray(response.data) ? response.data : []);
-        } else {
-          console.log(response.message);
         }
       },
-      error: (error: HttpErrorResponse) => {
-        console.log('Error: ' + error.message);
-      }
+      // Danh mục lỗi thì ô chọn để trống, không chặn người dùng soạn CV.
+      error: () => undefined
     });
   }
 
@@ -391,11 +388,6 @@ export class CreateCvComponent implements OnInit {
   }
 
   onSave(): void {
-    console.log('save cv: ', {
-      title: this.cvTitle,
-      templateCode: this.selectedTemplate,
-      data: this.cv
-    });
     this.toast.info('Giao diện đang chạy thử, chưa nối API lưu CV.');
   }
 }

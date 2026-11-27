@@ -12,6 +12,7 @@
 import {TranslateService} from '@ngx-translate/core';
 import {Job} from '../Models/job';
 import {formatDate} from './dateFormat';
+import {nameInitials} from './nameInitials';
 
 const MS_PER_DAY = 86400000;
 
@@ -55,13 +56,7 @@ export class JobText {
 
   /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */
   initials(job: Job): string {
-    const parts = this.companyName(job).trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.companyName(job));
   }
 
   placeText(job: Job): string {

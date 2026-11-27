@@ -8,7 +8,7 @@ import {TranslateModule} from '@ngx-translate/core';
 
 /** Một lựa chọn. `value` giữ nguyên kiểu (số, chữ, null) và so bằng ===. */
 export interface ComboOption {
-  value: any;
+  value: unknown;
   label: string;
   disabled?: boolean;
   group?: string;
@@ -103,20 +103,20 @@ export class ComboboxComponent implements ControlValueAccessor, AfterViewChecked
   }
 
   @Input()
-  set value(value: any) {
+  set value(value: unknown) {
     this._value = value;
     if (!this.filtering) {
       this.syncText();
     }
   }
 
-  get value(): any {
+  get value(): unknown {
     return this._value;
   }
 
-  @Output() valueChange = new EventEmitter<any>();
+  @Output() valueChange = new EventEmitter<unknown>();
   /** Phát SAU khi model đã cập nhật: thay cho (change) / (ngModelChange) của ô select gốc. */
-  @Output() changed = new EventEmitter<any>();
+  @Output() changed = new EventEmitter<unknown>();
 
   @Input() placeholder: string = '';
   /** id gắn lên ô nhập, để <label for> trỏ tới được. */
@@ -160,7 +160,7 @@ export class ComboboxComponent implements ControlValueAccessor, AfterViewChecked
   active: number = -1;
 
   private _options: ComboOption[] = [];
-  private _value: any = null;
+  private _value: unknown = null;
   private folded: string[] = [];
   private query: string = '';
   private needsPosition: boolean = false;
@@ -169,7 +169,7 @@ export class ComboboxComponent implements ControlValueAccessor, AfterViewChecked
   private typeaheadAt: number = 0;
   private unlisten: (() => void) | null = null;
 
-  private onChange: (value: any) => void = () => {
+  private onChange: (value: unknown) => void = () => {
   };
   private onTouched: () => void = () => {
   };
@@ -179,7 +179,7 @@ export class ComboboxComponent implements ControlValueAccessor, AfterViewChecked
 
   // ---------- ControlValueAccessor ----------
 
-  writeValue(value: any): void {
+  writeValue(value: unknown): void {
     this._value = value;
     if (!this.filtering) {
       this.syncText();
@@ -187,7 +187,7 @@ export class ComboboxComponent implements ControlValueAccessor, AfterViewChecked
     this.cdr.markForCheck();
   }
 
-  registerOnChange(fn: (value: any) => void): void {
+  registerOnChange(fn: (value: unknown) => void): void {
     this.onChange = fn;
   }
 

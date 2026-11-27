@@ -13,9 +13,10 @@ import {TranslateModule} from '@ngx-translate/core';
 import {Subscription} from 'rxjs';
 
 import {PublicCompanyCard} from '../../../Models/company';
-import {ResponseBackend} from '../../../Models/response';
+import {ResponseBackend, SpringPage} from '../../../Models/response';
 import {CompanyService} from '../../../Services/companyService';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {nameInitials} from '../../../Services/nameInitials';
 
 /** Backend kẹp trong 1–100. */
 const PAGE_SIZE = 20;
@@ -77,8 +78,8 @@ export class CompanySearchComponent implements OnInit, OnDestroy {
           return;
         }
         // Page thô của Spring: content / totalElements, không phải items.
-        const data = (response.data ?? {}) as any;
-        this.companies = Array.isArray(data.content) ? data.content as PublicCompanyCard[] : [];
+        const data = (response.data ?? {}) as Partial<SpringPage<PublicCompanyCard>>;
+        this.companies = Array.isArray(data.content) ? data.content : [];
         this.totalPages = data.totalPages ?? 0;
         this.totalCompanies = data.totalElements ?? 0;
       },
@@ -122,11 +123,6 @@ export class CompanySearchComponent implements OnInit, OnDestroy {
   }
 
   initialsOf(item: PublicCompanyCard): string {
-    const parts = this.nameOf(item).trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '';
-    }
-    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : ''))
-      .toUpperCase();
+    return nameInitials(this.nameOf(item), '');
   }
 }

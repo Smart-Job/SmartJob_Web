@@ -93,7 +93,7 @@ export function refreshAccessToken(http: HttpClient): Observable<string> {
 
   refreshInFlight = userService.refreshToken().pipe(
     map(response => {
-      const accessToken = response.success ? response.data?.accessToken : null;
+      const accessToken = response.success ? (response.data as {accessToken?: string} | null)?.accessToken : null;
       if (!accessToken) {
         throw new Error('SESSION_EXPIRED');
       }

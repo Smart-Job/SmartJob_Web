@@ -9,25 +9,18 @@ import {API_URL} from '../app.constants';
 import {SubmitApplication} from '../Models/application';
 import {JobFilter} from '../Models/job';
 import {ResponseBackend} from '../Models/response';
-import {buildHeaders} from './apiHeader';
+import {authHeaders} from './apiHeader';
 import {compactBody} from './searchBody';
-import {TokenService} from './tokenService';
 
 export class JobService {
   constructor(private http: HttpClient) {
   }
 
-  apiUrl: string | undefined;
-  idToken: string | undefined;
-  tokenService: TokenService = new TokenService();
-
   // Khác các API khác của dự án: phần data ở đây là Page thô của Spring, dùng
   // content và totalElements chứ không phải items và totalItems.
   searchJobs(filter: JobFilter): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'posts/search';
-    this.idToken = this.tokenService.getToken();
     // Trường rỗng không gửi: backend từ chối "" ở các trường enum như sort, salaryMode.
-    return this.http.post<ResponseBackend>(this.apiUrl, compactBody(filter), {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'posts/search', compactBody(filter), {headers: authHeaders()});
   }
 
   /**
@@ -37,27 +30,19 @@ export class JobService {
    * tệp này, nên đừng đi tìm `.content`. `limit` backend kẹp trong 1–12.
    */
   getSimilarJobs(id: number, limit: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'posts/' + id + '/similar?limit=' + limit;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'posts/' + id + '/similar?limit=' + limit, {headers: authHeaders()});
   }
 
   getJob(id: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'posts/' + id;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'posts/' + id, {headers: authHeaders()});
   }
 
   // Hai lệnh dưới đây bắt buộc đăng nhập.
   getEligibility(postId: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'posts/' + postId + '/apply-eligibility';
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'posts/' + postId + '/apply-eligibility', {headers: authHeaders()});
   }
 
   apply(postId: number, body: SubmitApplication): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'posts/' + postId + '/applications';
-    this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'posts/' + postId + '/applications', body, {headers: authHeaders()});
   }
 }

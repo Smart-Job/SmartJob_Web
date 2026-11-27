@@ -16,6 +16,7 @@ import {toFileUrl} from '../../../Services/fileService';
 import {UserService} from '../../../Services/userService';
 import {LanguageSwitcherComponent} from '../language-switcher/language-switcher.component';
 import {NotificationBellComponent} from '../notification-bell/notification-bell.component';
+import {nameInitials} from '../../../Services/nameInitials';
 
 @Component({
   selector: 'app-menu',
@@ -103,13 +104,7 @@ export class MenuComponent {
   }
 
   get initials(): string {
-    const parts = (this.user?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.user?.fullName ?? '');
   }
 
   toggleMenu(event: MouseEvent): void {

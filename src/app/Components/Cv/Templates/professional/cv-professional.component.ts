@@ -4,6 +4,7 @@ import {CommonModule} from '@angular/common';
 import {Component, Input} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
 import {CvData, CvSectionKey, formatMonth, zonesOfTemplate} from '../../../../Models/cv';
+import {nameInitials} from '../../../../Services/nameInitials';
 
 @Component({
   selector: 'app-cv-professional',
@@ -26,12 +27,6 @@ export class CvProfessionalComponent {
   readonly month = formatMonth;
 
   get initials(): string {
-    const parts = this.cv.basics.fullName.trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '';
-    }
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.cv.basics.fullName, '');
   }
 }

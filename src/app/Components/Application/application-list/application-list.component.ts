@@ -28,7 +28,7 @@ import {
   STATUS_TRACK
 } from '../../../Models/application';
 import {Lookup} from '../../../Models/lookup';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {ResumeSource, ResumeSourceFile, ResumeSummary, ResumeVersion, toResumeContent} from '../../../Models/resume';
 import {CvSourceFileComponent, isPdfFile} from '../../Cv/cv-source-file/cv-source-file.component';
 import {ApplicationService} from '../../../Services/applicationService';
@@ -50,6 +50,10 @@ import {formatDate, formatDateTime} from '../../../Services/dateFormat';
 import {isAiPending, PendingPoller} from '../../../Services/aiAssessment';
 import {AiBadgeComponent} from '../ai-badge/ai-badge.component';
 import {AiReviewComponent} from '../ai-review/ai-review.component';
+import {nameInitials} from '../../../Services/nameInitials';
+import {recallListQuery, saveListQuery} from '../../../Services/listFilters';
+import {applicationStatusText} from '../../../Services/applicationTrack';
+import {resumeComboOptions} from '../../../Services/resumeOptions';
 
 const PAGE_SIZE = 20;
 /** Nhớ bộ lọc của danh sách, để đường về từ màn chi tiết trả đúng chỗ đã rời. */
@@ -242,7 +246,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
     if (id) {
       this.isDetail = true;
-      this.backQuery = this.recallFilters();
+      this.backQuery = recallListQuery(LIST_QUERY_KEY);
 
       // NHƯNG /applications/1 sang /applications/2 là CÙNG một route: Angular dùng lại
       // đúng thành phần này và ngOnInit không chạy lần nữa. Đọc ảnh chụp một
@@ -304,20 +308,8 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
       params['page'] = this.page + 1;
     }
     this.backQuery = params;
-    try {
-      sessionStorage.setItem(LIST_QUERY_KEY, JSON.stringify(params));
-    } catch {
-      // Trình duyệt chặn lưu trữ thì đường về mất bộ lọc, không hỏng gì thêm.
-    }
+    saveListQuery(LIST_QUERY_KEY, params);
     this.router.navigate([], {relativeTo: this.route, queryParams: params, replaceUrl: true});
-  }
-
-  private recallFilters(): Params {
-    try {
-      return JSON.parse(sessionStorage.getItem(LIST_QUERY_KEY) ?? '{}') as Params;
-    } catch {
-      return {};
-    }
   }
 
   // Khung hẹp lại thì tờ CV phải thu theo. Dùng HostListener để Angular tự gỡ
@@ -377,7 +369,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
           this.fail(response.message);
           return;
         }
-        const page = response.data ?? {};
+        const page = (response.data ?? {}) as Partial<PagedItems<Application>>;
         this.items = page.items ?? [];
         this.totalPages = page.totalPages ?? 0;
         this.totalItems = page.totalItems ?? 0;
@@ -664,8 +656,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
 
   /** Lựa chọn cho ô đổi CV: giá trị là id dạng SỐ, như [ngValue] của ô chọn cũ. */
   get resumeOptions(): ComboOption[] {
-    const primary = this.translate.instant('cvList.primary');
-    return this.myResumes.map(cv => ({value: cv.id, label: cv.title + (cv.primary ? ' · ' + primary : '')}));
+    return resumeComboOptions(this.myResumes, this.translate.instant('cvList.primary'));
   }
 
   /** CV đang chọn là CV tải lên: đổi sang nó thì tệp gốc được chia sẻ, phải nói trước. */
@@ -683,7 +674,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     this.resumeService.searchResumes(0, RESUME_LIMIT, '').subscribe({
       next: (response: ResponseBackend) => {
         this.resumesLoaded = true;
-        this.myResumes = (response.data?.items ?? []) as ResumeSummary[];
+        this.myResumes = (response.data as Partial<PagedItems<ResumeSummary>> | null)?.items ?? [];
       },
       error: () => {
         this.resumesLoaded = true;
@@ -881,7 +872,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     return this.applicationService.searchApplications(this.listFilter()).pipe(map((response: ResponseBackend) => {
       if (token === this.loadToken && response?.success) {
         const fresh = new Map<number, Application>();
-        for (const row of (response.data?.items ?? []) as Application[]) {
+        for (const row of (response.data as Partial<PagedItems<Application>> | null)?.items ?? []) {
           fresh.set(row.id, row);
         }
         for (const row of this.items) {
@@ -1026,22 +1017,11 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
 
   /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */
   initials(row: Application): string {
-    const parts = this.companyName(row).trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.companyName(row));
   }
 
   statusText(status: string | null): string {
-    if (!status) {
-      return '';
-    }
-    const key = 'apps.status.' + status;
-    const text = this.translate.instant(key);
-    return text === key ? status : text;
+    return applicationStatusText(this.translate, status);
   }
 
   /** Đơn đã dừng hẳn: bị từ chối hoặc tự rút. */

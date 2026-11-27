@@ -9,31 +9,22 @@ import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
-import {buildHeaders} from './apiHeader';
-import {TokenService} from './tokenService';
+import {authHeaders} from './apiHeader';
 
 export class ChatApi {
   constructor(private http: HttpClient) {
   }
 
-  apiUrl: string | undefined;
-  idToken: string | undefined;
-  tokenService: TokenService = new TokenService();
-
   /** Mở hoặc lấy lại hội thoại từ một hồ sơ ứng tuyển (KHÔNG phải mã bài đăng). */
   open(applicationId: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'chat/conversations';
-    this.idToken = this.tokenService.getToken();
-    return this.http.post<ResponseBackend>(this.apiUrl, {applicationId: applicationId},
-      {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'chat/conversations', {applicationId: applicationId},
+      {headers: authHeaders()});
   }
 
   /** Hộp thư: data.items (không phải data.content) cùng hai tổng chưa đọc. */
   inbox(page: number, size: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'chat/conversations';
-    this.idToken = this.tokenService.getToken();
     const params = new HttpParams().set('page', page).set('size', size);
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken), params: params});
+    return this.http.get<ResponseBackend>(API_URL + 'chat/conversations', {headers: authHeaders(), params: params});
   }
 
   /**
@@ -42,28 +33,23 @@ export class ChatApi {
    */
   messages(conversationId: number, cursor: {before?: number; after?: number} = {},
            size: number = 50): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'chat/conversations/' + conversationId + '/messages';
-    this.idToken = this.tokenService.getToken();
     let params = new HttpParams().set('size', size);
     if (cursor.before != null) {
       params = params.set('beforeSequence', cursor.before);
     } else if (cursor.after != null) {
       params = params.set('afterSequence', cursor.after);
     }
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken), params: params});
+    return this.http.get<ResponseBackend>(API_URL + 'chat/conversations/' + conversationId + '/messages',
+      {headers: authHeaders(), params: params});
   }
 
   send(conversationId: number, clientMessageId: string, content: string): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'chat/conversations/' + conversationId + '/messages';
-    this.idToken = this.tokenService.getToken();
     const body = {clientMessageId: clientMessageId, content: content};
-    return this.http.post<ResponseBackend>(this.apiUrl, body, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'chat/conversations/' + conversationId + '/messages', body, {headers: authHeaders()});
   }
 
   markRead(conversationId: number, throughSequence: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'chat/conversations/' + conversationId + '/read';
-    this.idToken = this.tokenService.getToken();
-    return this.http.patch<ResponseBackend>(this.apiUrl, {throughSequence: throughSequence},
-      {headers: buildHeaders(this.idToken)});
+    return this.http.patch<ResponseBackend>(API_URL + 'chat/conversations/' + conversationId + '/read', {throughSequence: throughSequence},
+      {headers: authHeaders()});
   }
 }

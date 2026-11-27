@@ -10,16 +10,11 @@ import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
-import {buildHeaders} from './apiHeader';
-import {TokenService} from './tokenService';
+import {authHeaders} from './apiHeader';
 
 export class CompanyService {
   constructor(private http: HttpClient) {
   }
-
-  apiUrl: string | undefined;
-  idToken: string | undefined;
-  tokenService: TokenService = new TokenService();
 
   /**
    * Công ty nổi bật cho trang chủ. `data` là MẢNG, không phải Page.
@@ -28,9 +23,7 @@ export class CompanyService {
    * theo gói rồi tới số tin mở — FE không xếp lại. `limit` bị kẹp trong 1–20.
    */
   getFeatured(limit: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'companies/featured?limit=' + limit;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'companies/featured?limit=' + limit, {headers: authHeaders()});
   }
 
   /**
@@ -40,17 +33,14 @@ export class CompanyService {
    * Backend chưa tìm được không dấu, nên "cong ty" không khớp "công ty".
    */
   searchCompanies(keyword: string, page: number, size: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'companies/search?keyword=' + encodeURIComponent(keyword)
+    const url = API_URL + 'companies/search?keyword=' + encodeURIComponent(keyword)
       + '&page=' + page + '&size=' + size;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(url, {headers: authHeaders()});
   }
 
   /** Hồ sơ công khai của một công ty. */
   getCompany(id: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'companies/' + id;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'companies/' + id, {headers: authHeaders()});
   }
 
   /**
@@ -60,8 +50,6 @@ export class CompanyService {
    * `totalElements`, không phải `items` và `totalItems`. `size` tối đa 100.
    */
   getCompanyPosts(id: number, page: number, size: number): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'companies/' + id + '/posts?page=' + page + '&size=' + size;
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'companies/' + id + '/posts?page=' + page + '&size=' + size, {headers: authHeaders()});
   }
 }

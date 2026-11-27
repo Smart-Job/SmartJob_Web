@@ -65,7 +65,7 @@ export interface ChatReadReceipt {
 export interface ChatFrame {
   type: 'ready' | 'message.created' | 'conversation.updated' | 'conversation.read'
     | 'presence.changed' | 'pong' | 'error' | string;
-  data: any;
+  data: unknown;
 }
 
 /**

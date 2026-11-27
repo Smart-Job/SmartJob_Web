@@ -12,11 +12,12 @@ import {Subscription} from 'rxjs';
 
 import {PublicCompany} from '../../../Models/company';
 import {Job} from '../../../Models/job';
-import {ResponseBackend} from '../../../Models/response';
+import {ResponseBackend, SpringPage} from '../../../Models/response';
 import {CompanyService} from '../../../Services/companyService';
 import {toFileUrl} from '../../../Services/fileService';
 import {JobText} from '../../../Services/jobText';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {nameInitials} from '../../../Services/nameInitials';
 
 const PAGE_SIZE = 20;
 
@@ -119,8 +120,8 @@ export class CompanyPageComponent implements OnInit, OnDestroy {
           return;
         }
         // Page thô của Spring: content / totalElements, không phải items.
-        const data = (response.data ?? {}) as any;
-        this.jobs = Array.isArray(data.content) ? data.content as Job[] : [];
+        const data = (response.data ?? {}) as Partial<SpringPage<Job>>;
+        this.jobs = Array.isArray(data.content) ? data.content : [];
         this.totalPages = data.totalPages ?? 0;
         this.totalJobs = data.totalElements ?? 0;
         this.page = page;
@@ -158,12 +159,7 @@ export class CompanyPageComponent implements OnInit, OnDestroy {
   }
 
   get initials(): string {
-    const parts = this.displayName.trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : ''))
-      .toUpperCase();
+    return nameInitials(this.displayName);
   }
 
   get isVerified(): boolean {

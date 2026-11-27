@@ -52,13 +52,14 @@ export function arrangeComment(plan: ArrangePlan): string {
   return `<!--${PREFIX}${encode(plan)}-->`;
 }
 
-function isPlan(value: any): value is ArrangePlan {
-  return !!value
-    && Array.isArray(value.zones)
-    && Array.isArray(value.hidden)
-    && value.hidden.every((code: any) => typeof code === 'string')
-    && value.zones.every((zone: any) =>
-      Array.isArray(zone) && zone.every((code: any) => typeof code === 'string'));
+function isPlan(value: unknown): value is ArrangePlan {
+  const plan = value as {zones?: unknown; hidden?: unknown} | null;
+  return !!plan
+    && Array.isArray(plan.zones)
+    && Array.isArray(plan.hidden)
+    && plan.hidden.every((code: unknown) => typeof code === 'string')
+    && plan.zones.every((zone: unknown) =>
+      Array.isArray(zone) && zone.every((code: unknown) => typeof code === 'string'));
 }
 
 /**

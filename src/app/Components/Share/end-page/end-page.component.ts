@@ -8,16 +8,7 @@ import {CommonModule} from '@angular/common';
 import {Component} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {TranslateModule} from '@ngx-translate/core';
-
-// ---------- Trang mạng xã hội ----------
-//
-// Thẻ nào để rỗng thì template không gắn href, nên nó hiện ra như một hình vẽ
-// — không bấm được, không nhận con trỏ bàn phím, và không dẫn ai tới trang
-// trắng. Đổi địa chỉ thì sửa đúng hai dòng này, không phải sửa template.
-//
-// Zalo: zalo.me nhận thẳng số điện thoại làm đường dẫn.
-const FACEBOOK_URL = 'https://www.facebook.com/b.d.t2004';
-const ZALO_URL = 'https://zalo.me/0362605011';
+import {FACEBOOK_URL, ZALO_URL} from '../../../app.constants';
 
 @Component({
   selector: 'app-end-page',

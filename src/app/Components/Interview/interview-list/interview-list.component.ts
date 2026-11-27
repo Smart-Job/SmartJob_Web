@@ -32,7 +32,7 @@ import {
   JoinRoom,
   RescheduleRequest
 } from '../../../Models/interview';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {buildIcs, downloadIcs} from '../../../Services/calendarIcs';
 import {InterviewService} from '../../../Services/interviewService';
 import {TokenService} from '../../../Services/tokenService';
@@ -42,6 +42,9 @@ import {roomUrl} from '../../../Services/videoRoom';
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
 import {formatDate, formatDateTime, formatTime, toDateTimeKey, weekdayName} from '../../../Services/dateFormat';
+import {GOOGLE_MAPS_SEARCH_URL} from '../../../app.constants';
+import {nameInitials} from '../../../Services/nameInitials';
+import {recallListQuery, saveListQuery} from '../../../Services/listFilters';
 
 const PAGE_SIZE = 20;
 /** Số khung giờ nhiều nhất được chào trong một lần xin đổi giờ. */
@@ -155,7 +158,7 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
     if (id) {
       this.isDetail = true;
-      this.backQuery = this.recallFilters();
+      this.backQuery = recallListQuery(LIST_QUERY_KEY);
 
       // NHƯNG /interviews/1 sang /interviews/2 là CÙNG một route: Angular dùng lại
       // đúng thành phần này và ngOnInit không chạy lần nữa. Đọc ảnh chụp một
@@ -223,20 +226,8 @@ export class InterviewListComponent implements OnInit, OnDestroy {
       params['page'] = this.page + 1;
     }
     this.backQuery = params;
-    try {
-      sessionStorage.setItem(LIST_QUERY_KEY, JSON.stringify(params));
-    } catch {
-      // Trình duyệt chặn lưu trữ thì đường về mất bộ lọc, không hỏng gì thêm.
-    }
+    saveListQuery(LIST_QUERY_KEY, params);
     this.router.navigate([], {relativeTo: this.route, queryParams: params, replaceUrl: true});
-  }
-
-  private recallFilters(): Params {
-    try {
-      return JSON.parse(sessionStorage.getItem(LIST_QUERY_KEY) ?? '{}') as Params;
-    } catch {
-      return {};
-    }
   }
 
   ngOnDestroy(): void {
@@ -292,7 +283,7 @@ export class InterviewListComponent implements OnInit, OnDestroy {
           this.fail(response.message);
           return;
         }
-        const page = response.data ?? {};
+        const page = (response.data ?? {}) as Partial<PagedItems<Interview>>;
         this.items = page.items ?? [];
         this.totalPages = page.totalPages ?? 0;
         this.totalItems = page.totalItems ?? 0;
@@ -931,13 +922,7 @@ export class InterviewListComponent implements OnInit, OnDestroy {
 
   /** Hai chữ cái đầu của tên công ty, dùng khi không có logo. */
   initials(row: Interview): string {
-    const parts = this.companyName(row).trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '?';
-    }
-    const first = parts[0].charAt(0);
-    const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.companyName(row));
   }
 
   companyName(row: Interview): string {
@@ -1077,7 +1062,7 @@ export class InterviewListComponent implements OnInit, OnDestroy {
     const query = place.latitude != null && place.longitude != null
       ? place.latitude + ',' + place.longitude
       : this.addressText(row);
-    return query ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query) : '';
+    return query ? GOOGLE_MAPS_SEARCH_URL + encodeURIComponent(query) : '';
   }
 
   /** Nhà tuyển dụng có đồng ý cho ứng viên xem kết quả không. */

@@ -14,7 +14,23 @@ import {ToastService} from '../../../Services/toastService';
 
 // Thư viện Google Identity Services nạp từ CDN trong index.html nên không có
 // kiểu TypeScript. Khai báo tạm để trình biên dịch không kêu.
-declare const google: any;
+/** Phần nhỏ của Google Identity Services mà màn đăng nhập dùng tới. */
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+declare const google: {
+  accounts?: {
+    id?: {
+      initialize(config: {
+        client_id: string;
+        callback: (response: GoogleCredentialResponse) => void;
+        cancel_on_tap_outside?: boolean;
+      }): void;
+      renderButton(parent: HTMLElement, options: Record<string, unknown>): void;
+    };
+  };
+};
 
 @Component({
   selector: 'app-login',
@@ -59,7 +75,7 @@ export class LoginComponent implements AfterViewInit {
 
   onSubmit() {
     this.userService.login(this.email, this.password).subscribe(
-      (response: any) => {
+      (response: ResponseBackend) => {
         this.message = response.message;
         this.code = response.statusCode;
         if (response.success) {
@@ -79,10 +95,9 @@ export class LoginComponent implements AfterViewInit {
 
   private renderGoogleButton(retries: number = 20): void {
     if (typeof google === 'undefined' || !google.accounts?.id) {
+      // Hết lượt thử thì thôi: màn vẫn đăng nhập được bằng mật khẩu.
       if (retries > 0) {
         setTimeout(() => this.renderGoogleButton(retries - 1), 150);
-      } else {
-        console.warn('Không tải được Google Identity Services.');
       }
       return;
     }
@@ -94,7 +109,7 @@ export class LoginComponent implements AfterViewInit {
 
     google.accounts.id.initialize({
       client_id: GOOGLE_CLIENT_ID,
-      callback: (response: any) => this.zone.run(() => this.onGoogleCredential(response)),
+      callback: (response: GoogleCredentialResponse) => this.zone.run(() => this.onGoogleCredential(response)),
       cancel_on_tap_outside: true
     });
 
@@ -112,7 +127,7 @@ export class LoginComponent implements AfterViewInit {
     });
   }
 
-  private onGoogleCredential(response: any): void {
+  private onGoogleCredential(response: GoogleCredentialResponse): void {
     const googleToken: string | undefined = response?.credential;
     if (!googleToken) {
       this.toast.error(this.translate.instant('login.failed'));
@@ -128,7 +143,7 @@ export class LoginComponent implements AfterViewInit {
           this.toast.error(result.message ?? this.translate.instant('login.failed'));
         }
       },
-      error: (error: any) => {
+      error: (error: HttpErrorResponse) => {
         this.toast.error(error?.error?.message ?? this.translate.instant('login.failed'));
       }
     });

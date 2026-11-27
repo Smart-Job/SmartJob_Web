@@ -48,7 +48,7 @@ import {
   ConversationMessage
 } from '../../../Models/agent';
 import {HomeJob} from '../../../Models/home';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend, SpringPage} from '../../../Models/response';
 import {ResumeTemplate} from '../../../Models/resume';
 import {ResumeSummary} from '../../../Models/resume';
 import {AgentService} from '../../../Services/agentService';
@@ -296,7 +296,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
           return;
         }
         this.listLoading = false;
-        this.conversations = response.data?.items ?? [];
+        this.conversations = (response.data as Partial<PagedItems<Conversation>> | null)?.items ?? [];
       },
       error: () => {
         if (token !== this.listToken) {
@@ -401,7 +401,7 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     this.resumeService.searchResumes(0, 50, '').subscribe({
       next: (response: ResponseBackend) => {
         this.resumesLoading = false;
-        const rows: ResumeSummary[] = response.data?.items ?? [];
+        const rows = (response.data as Partial<PagedItems<ResumeSummary>> | null)?.items ?? [];
         // CV chính lên đầu, nó là cái người ta muốn đính kèm trong hầu hết lần.
         this.resumes = [...rows.filter(row => row.primary), ...rows.filter(row => !row.primary)];
       },
@@ -541,13 +541,13 @@ export class AssistantComponent implements OnInit, AfterViewChecked {
     this.resumeService.searchTemplates(0, TEMPLATE_PAGE_SIZE, '').subscribe({
       next: (response: ResponseBackend) => {
         this.loadingTemplates = false;
-        const data = (response.data ?? {}) as any;
+        const data = (response.data ?? {}) as Partial<PagedItems<ResumeTemplate> & SpringPage<ResumeTemplate>>;
         const items = data.items ?? data.content;
         if (!response.success || !Array.isArray(items)) {
           this.templatesFailed = true;
           return;
         }
-        this.templates = items as ResumeTemplate[];
+        this.templates = items;
         this.templatesFailed = !this.templates.length;
       },
       error: () => {

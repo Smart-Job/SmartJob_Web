@@ -239,22 +239,22 @@ export class DatePickerComponent implements OnInit, OnChanges, OnDestroy, Contro
     this.close(true);
   }
 
-  setHour(value: string | number): void {
+  setHour(value: unknown): void {
     this.hour = Number(value);
     this.applyTime();
   }
 
-  setMinute(value: string | number): void {
+  setMinute(value: unknown): void {
     this.minute = Number(value);
     this.applyTime();
   }
 
-  setYear(value: string | number): void {
+  setYear(value: unknown): void {
     this.viewYear = Number(value);
     this.rebuild();
   }
 
-  setMonth(value: string | number): void {
+  setMonth(value: unknown): void {
     this.viewMonth = Number(value);
     this.rebuild();
   }

@@ -13,7 +13,7 @@ import {Component, Input, OnChanges} from '@angular/core';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 
 import {ApplicationHistory, ApplicationStatus, STATUS_TRACK} from '../../../Models/application';
-import {isClosedStatus, reachedStep, trackStates, TrackStepState} from '../../../Services/applicationTrack';
+import {applicationStatusText, isClosedStatus, reachedStep, trackStates, TrackStepState} from '../../../Services/applicationTrack';
 
 @Component({
   selector: 'app-status-track',
@@ -53,12 +53,7 @@ export class StatusTrackComponent implements OnChanges {
   }
 
   statusText(status: string | null | undefined): string {
-    if (!status) {
-      return '';
-    }
-    const key = 'apps.status.' + status;
-    const text = this.translate.instant(key);
-    return text === key ? status : text;
+    return applicationStatusText(this.translate, status);
   }
 
   /**

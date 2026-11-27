@@ -294,9 +294,11 @@ export class ChatService {
       case 'conversation.read':
         this.applyReceipt(frame.data as ChatReadReceipt);
         break;
-      case 'presence.changed':
-        this.setPresence(Number(frame.data?.userId), !!frame.data?.online);
+      case 'presence.changed': {
+        const presence = frame.data as {userId?: unknown; online?: unknown} | null;
+        this.setPresence(Number(presence?.userId), !!presence?.online);
         break;
+      }
       case 'conversation.updated':
         this.scheduleInboxReload();
         break;

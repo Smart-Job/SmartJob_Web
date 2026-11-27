@@ -6,6 +6,7 @@
 // danh sách không có lịch sử đơn, chi tiết thì có. Một hàm thuần thì kiểm thử
 // được mà không phải dựng cả màn.
 
+import {TranslateService} from '@ngx-translate/core';
 import {ApplicationHistory, ApplicationStatus, STATUS_TRACK} from '../Models/application';
 
 /**
@@ -68,4 +69,18 @@ export function trackStates(status: ApplicationStatus | null | undefined,
     }
     return 'next';
   });
+}
+
+/**
+ * Tên trạng thái đơn theo ngôn ngữ đang dùng. Trạng thái lạ chưa có bản dịch
+ * thì hiện nguyên mã, còn hơn hiện khoá dịch "apps.status.XYZ" ra màn hình.
+ */
+export function applicationStatusText(translate: TranslateService,
+                                      status: string | null | undefined): string {
+  if (!status) {
+    return '';
+  }
+  const key = 'apps.status.' + status;
+  const text = translate.instant(key);
+  return text === key ? status : text;
 }

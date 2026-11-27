@@ -7,7 +7,7 @@ import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {createSampleResume, ResumeTemplate} from '../../../Models/resume';
 import {renderResume} from '../../../Services/resumeRenderer';
 import {ResumeService} from '../../../Services/resumeService';
@@ -78,7 +78,7 @@ export class CvTemplatesComponent implements OnInit {
           this.fail(response.message);
           return;
         }
-        const items: ResumeTemplate[] = response.data?.items ?? [];
+        const items = (response.data as Partial<PagedItems<ResumeTemplate>> | null)?.items ?? [];
         this.cards = items.map(template => ({template: template, preview: null, state: 'loading' as const}));
         this.loadPreviews();
       },
@@ -159,7 +159,7 @@ export class CvTemplatesComponent implements OnInit {
         this.creatingId = 0;
         if (response.success) {
           this.toast.success(response.message);
-          this.router.navigate(['/cv/edit', response.data?.id]);
+          this.router.navigate(['/cv/edit', (response.data as {id?: number} | null)?.id]);
         } else {
           this.toast.error(response.message);
         }

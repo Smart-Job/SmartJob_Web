@@ -4,8 +4,7 @@ import {HttpClient} from '@angular/common/http';
 import {Observable, switchMap, throwError, timer} from 'rxjs';
 import {API_URL} from '../app.constants';
 import {ResponseBackend} from '../Models/response';
-import {buildHeaders} from './apiHeader';
-import {TokenService} from './tokenService';
+import {authHeaders} from './apiHeader';
 
 /**
  * Hạn mức tải tệp, do backend khai. Lấy từ đây chứ không đặt cứng ở FE: đổi
@@ -25,25 +24,16 @@ export class FileService {
   constructor(private http: HttpClient) {
   }
 
-  apiUrl: string | undefined;
-  idToken: string | undefined;
-  tokenService: TokenService = new TokenService();
-
   /** Cỡ tệp tối đa và danh sách đuôi tệp được nhận, theo từng loại. */
   getLimits(): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'files/limits';
-    this.idToken = this.tokenService.getToken();
-    return this.http.get<ResponseBackend>(this.apiUrl, {headers: buildHeaders(this.idToken)});
+    return this.http.get<ResponseBackend>(API_URL + 'files/limits', {headers: authHeaders()});
   }
 
   upload(file: File, type: string): Observable<ResponseBackend> {
-    this.apiUrl = API_URL + 'files/upload';
-    this.idToken = this.tokenService.getToken();
-
     const form = new FormData();
     form.append('file', file);
     form.append('type', type);
-    return this.http.post<ResponseBackend>(this.apiUrl, form, {headers: buildHeaders(this.idToken)});
+    return this.http.post<ResponseBackend>(API_URL + 'files/upload', form, {headers: authHeaders()});
   }
 
   /**
@@ -58,7 +48,7 @@ export class FileService {
       // Báo lỗi ở nhịp sau: báo ngay là đổi trạng thái màn cha giữa lúc đang kiểm tra thay đổi.
       return timer(0).pipe(switchMap(() => throwError(() => new Error('FILE_OUTSIDE_API'))));
     }
-    return this.http.get(url, {headers: buildHeaders(this.tokenService.getToken()), responseType: 'blob'});
+    return this.http.get(url, {headers: authHeaders(), responseType: 'blob'});
   }
 }
 

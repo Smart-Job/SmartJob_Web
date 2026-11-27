@@ -10,7 +10,7 @@ import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {
   ResumeContent,
   ResumeDetail,
@@ -31,6 +31,7 @@ import {MenuComponent} from '../../Share/menu/menu.component';
 import {CvSourceFileComponent} from '../cv-source-file/cv-source-file.component';
 import {DatePickerComponent} from '../../Share/date-picker/date-picker.component';
 import {formatDateTime} from '../../../Services/dateFormat';
+import {recallListQuery, saveListQuery} from '../../../Services/listFilters';
 
 const PAGE_SIZE = 12;
 /**
@@ -218,7 +219,7 @@ export class CvListComponent implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
     if (id) {
       this.isDetail = true;
-      this.backQuery = this.recallFilters();
+      this.backQuery = recallListQuery(LIST_QUERY_KEY);
       // Màn chi tiết cũng cần danh mục mẫu: CV không mang HTML thì phải tra
       // mẫu theo revisionId mới dựng lại được bản xem trước. Thiếu lệnh này là
       // hàng chờ không bao giờ được xử và tờ giấy đứng im ở "đang tải".
@@ -452,20 +453,8 @@ export class CvListComponent implements OnInit {
       params['tab'] = this.tab === 'UPLOADED' ? 'uploaded' : 'built';
     }
     this.backQuery = params;
-    try {
-      sessionStorage.setItem(LIST_QUERY_KEY, JSON.stringify(params));
-    } catch {
-      // Trình duyệt chặn lưu trữ thì đường về mất ô tìm, không hỏng gì thêm.
-    }
+    saveListQuery(LIST_QUERY_KEY, params);
     this.router.navigate([], {relativeTo: this.route, queryParams: params, replaceUrl: true});
-  }
-
-  private recallFilters(): Params {
-    try {
-      return JSON.parse(sessionStorage.getItem(LIST_QUERY_KEY) ?? '{}') as Params;
-    } catch {
-      return {};
-    }
   }
 
   /** Việc vừa làm khiến màn này không còn gì để xem nữa: về danh sách. */
@@ -487,7 +476,7 @@ export class CvListComponent implements OnInit {
           this.fail(response.message);
           return;
         }
-        const rows: ResumeSummary[] = response.data?.items ?? [];
+        const rows = (response.data as Partial<PagedItems<ResumeSummary>> | null)?.items ?? [];
         // Giữ mọi CV được đánh dấu chính, không chỉ cái đầu: backend lỗi mà trả
         // về hai cái thì vẫn phải hiện đủ, chứ không âm thầm mất một dòng.
         this.allItems = [...rows.filter(row => row.primary), ...rows.filter(row => !row.primary)];
@@ -526,7 +515,7 @@ export class CvListComponent implements OnInit {
   private loadTemplates(): void {
     this.resumeService.searchTemplates(0, 50, '').subscribe({
       next: (response: ResponseBackend) => {
-        for (const template of (response.data?.items ?? []) as ResumeTemplate[]) {
+        for (const template of (response.data as Partial<PagedItems<ResumeTemplate>> | null)?.items ?? []) {
           this.templates[template.code] = template;
           this.byRevision[template.revisionId] = template;
         }

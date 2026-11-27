@@ -25,7 +25,7 @@ import {AfterViewInit, Component, ElementRef, HostListener, OnInit, ViewChild} f
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ResponseBackend} from '../../../Models/response';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {
   blankProfile,
   ResumeContent,
@@ -250,7 +250,7 @@ export class CvEditComponent implements OnInit, AfterViewInit {
     }
     this.resumeService.searchTemplates(0, 50, '').subscribe({
       next: (response: ResponseBackend) => {
-        const items: ResumeTemplate[] = response.data?.items ?? [];
+        const items = (response.data as Partial<PagedItems<ResumeTemplate>> | null)?.items ?? [];
         const match = items.find(item => item.revisionId === detail.version.templateRevisionId);
         if (!match) {
           // Danh mục chỉ trả bản mới nhất của mỗi mẫu: bản mà CV này gắn vào đã

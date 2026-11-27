@@ -22,8 +22,8 @@ import {Params, Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Province} from '../../../Models/address';
 import {PublicCompanyCard} from '../../../Models/company';
-import {HomeCategory, HomeFeaturedJobs, HomeJob, HomeKeyword, HomeStats} from '../../../Models/home';
-import {ResponseBackend} from '../../../Models/response';
+import {HomeCategory, HomeData, HomeFeaturedJobs, HomeJob, HomeKeyword, HomeStats} from '../../../Models/home';
+import {PagedItems, ResponseBackend} from '../../../Models/response';
 import {ResumeSummary} from '../../../Models/resume';
 import {AddressService} from '../../../Services/addressService';
 import {CompanyService} from '../../../Services/companyService';
@@ -36,6 +36,7 @@ import {ComboboxComponent, ComboOption} from '../../Share/combobox/combobox.comp
 import {MenuComponent} from '../../Share/menu/menu.component';
 import {TodoPanelComponent} from '../todo-panel/todo-panel.component';
 import {EmployerBandComponent} from '../employer-band/employer-band.component';
+import {nameInitials} from '../../../Services/nameInitials';
 
 const FEATURED_LIMIT = 6;
 const CATEGORY_LIMIT = 6;
@@ -158,12 +159,7 @@ export class HomeComponent implements OnInit {
   }
 
   companyInitials(item: PublicCompanyCard): string {
-    const parts = this.companyName(item).trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) {
-      return '';
-    }
-    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : ''))
-      .toUpperCase();
+    return nameInitials(this.companyName(item), '');
   }
 
   loadHome(): void {
@@ -177,11 +173,12 @@ export class HomeComponent implements OnInit {
           this.failed = true;
           return;
         }
-        this.stats = response.data.stats ?? null;
-        this.keywords = this.trimKeywords(response.data.popularKeywords ?? []);
+        const data = response.data as Partial<HomeData>;
+        this.stats = data.stats ?? null;
+        this.keywords = this.trimKeywords(data.popularKeywords ?? []);
         // Chỉ hiện nhóm đang có tin: ô nhóm ngành là đường dẫn sang bộ lọc, dẫn
         // sang một danh sách rỗng thì thà đừng hiện.
-        this.categories = (response.data.topCategories ?? [])
+        this.categories = (data.topCategories ?? [])
           .filter((row: HomeCategory) => row.jobCount > 0)
           .slice(0, CATEGORY_LIMIT);
       },
@@ -243,7 +240,7 @@ export class HomeComponent implements OnInit {
     // chung — khối việc không được biến mất chỉ vì người ta chưa tạo CV.
     this.resumeService.searchResumes(0, 1, '', true).subscribe({
       next: (response: ResponseBackend) => {
-        const rows: ResumeSummary[] = response.data?.items ?? [];
+        const rows = (response.data as Partial<PagedItems<ResumeSummary>> | null)?.items ?? [];
         this.askFeatured(rows[0]?.id ?? 0);
       },
       error: () => this.askFeatured(0)

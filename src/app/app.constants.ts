@@ -21,5 +21,14 @@ export const VIDEO_ROOM_URL = 'https://embed.videosdk.live/rtc-js-prebuilt/0.3.4
 // biết một cái tên khoá.
 export const AGENT_CHAT_STORE_KEY = 'agent.chat';
 
+// Trang mạng xã hội ở chân trang. Để rỗng thì chân trang hiện hình vẽ mà không
+// gắn đường dẫn, nên không ai bị dẫn tới trang trắng. Zalo nhận thẳng số điện
+// thoại làm đường dẫn.
+export const FACEBOOK_URL = 'https://www.facebook.com/b.d.t2004';
+export const ZALO_URL = 'https://zalo.me/0362605011';
+
+// Gốc đường dẫn tìm kiếm của Google Maps; nối thêm toạ độ hoặc địa chỉ đã mã hoá.
+export const GOOGLE_MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=';
+
 export const SUPPORTED_LANGUAGES = ['vi', 'en'] as const;
 export const DEFAULT_LANGUAGE = 'vi';

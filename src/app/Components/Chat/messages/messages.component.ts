@@ -28,6 +28,7 @@ import {CHAT_MAX_LENGTH, lastSavedSequence} from '../../../Services/chatState';
 import {dateKeyInZone, formatDateTimeInZone, formatTimeInZone} from '../../../Services/dateFormat';
 import {TokenService} from '../../../Services/tokenService';
 import {MenuComponent} from '../../Share/menu/menu.component';
+import {nameInitials} from '../../../Services/nameInitials';
 
 /** Cách đáy bao nhiêu px thì vẫn coi là "đang xem tin cuối". */
 const NEAR_BOTTOM_PX = 80;
@@ -137,10 +138,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   initials(row: ChatConversation): string {
-    const words = this.title(row).trim().split(/\s+/).filter(Boolean);
-    const first = words[0]?.charAt(0) ?? '?';
-    const last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
-    return (first + last).toUpperCase();
+    return nameInitials(this.title(row));
   }
 
   isMine(message: {senderId: number}): boolean {
