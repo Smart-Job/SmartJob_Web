@@ -61,9 +61,12 @@ export const routes: Routes = [
       .then(m => m.InterviewListComponent)
   },
   {
+    // Soạn CV không theo mẫu tạm ẩn vì backend chưa có API lưu nó. Ai giữ link
+    // cũ thì đưa về chọn mẫu. Có API thì đổi lại thành:
+    //   loadComponent: () => import('./Components/Cv/create-cv/create-cv.component')
+    //     .then(m => m.CreateCvComponent)
     path: 'cv/create',
-    loadComponent: () => import('./Components/Cv/create-cv/create-cv.component')
-      .then(m => m.CreateCvComponent)
+    redirectTo: 'cv/templates'
   },
   {
     path: 'cv/templates',

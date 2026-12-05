@@ -61,13 +61,9 @@ export class MenuComponent {
       labelKey: 'menu.cvTemplates',
       link: '/cv/templates',
       icon: 'M3 3.5h6v6H3Z M11 3.5h6v6h-6Z M3 11.5h6v5H3Z M11 11.5h6v5h-6Z'
-    },
-    {
-      labelKey: 'menu.createCv',
-      link: '/cv/create',
-      icon: 'M11.5 2.5H6A1.5 1.5 0 0 0 4.5 4v12A1.5 1.5 0 0 0 6 17.5h8a1.5 1.5 0 0 0 1.5-1.5V6.5Z '
-        + 'M11.5 2.5v4h4 M10 10v4 M8 12h4'
     }
+    // "Tạo CV" (soạn không theo mẫu, /cv/create) tạm ẩn: backend chưa có API
+    // lưu CV loại này. Có API thì thêm lại mục menu ở đây.
   ];
 
   menuOpen: boolean = false;
