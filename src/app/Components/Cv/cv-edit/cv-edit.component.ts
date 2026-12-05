@@ -162,6 +162,7 @@ export class CvEditComponent implements OnInit, AfterViewInit {
   /** Loại thẻ bọc của từng khối, chỉ dùng để đặt tên khối trên bảng. */
   zoneKinds: ZoneKind[] = [];
 
+  
   arrangeOpen: boolean = true;
 
   private content: ResumeContent = {
